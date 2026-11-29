@@ -297,6 +297,7 @@ export interface DualDocumentDetectionResult {
     contrastScore: number;
     edgeScore: number;
     detectedCount: number;
+    panDiagnostics?: any;
   };
 }
 

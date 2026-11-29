@@ -148,47 +148,39 @@ function drawDashedVLine(buffer, x, yStart, yEnd, dashLen = 8, gapLen = 6, color
 }
 
 describe("TEST 1: PAN Card Document-Specific Detection", () => {
-  test("accurately detects front and back cards in lower portion and ignores upper content", () => {
-    // US Letter proportional page: 510 x 660 px (scaled from 2550 x 3300 px)
-    const W = 510;
-    const H = 660;
-    const buffer = createBuffer(W, H, [250, 250, 250]);
+  test("accurately detects front and back blue card panels on A4 reference document at 600 DPI matching acceptance criteria within ±1 px", () => {
+    // Authoritative A4 reference dimensions: 4959 x 7017 px at 600 DPI
+    const W = 4959;
+    const H = 7017;
+    const buffer = createBuffer(W, H, [255, 255, 255]);
 
-    // 1. Add upper content (letterhead, instructions, header text) at Y in [0.05, 0.65]
-    fillRect(buffer, 40, 50, 430, 20, [30, 30, 30]); // Title
-    fillRect(buffer, 40, 90, 430, 10, [100, 100, 100]); // Subtitle
-    fillRect(buffer, 40, 140, 400, 150, [180, 180, 180]); // Large text block
-    fillRect(buffer, 40, 320, 400, 80, [170, 170, 170]); // Another upper section
+    // 1. Upper letter / instructions content (Y in [0.05, 0.65]) to verify upper section is strictly ignored
+    fillRect(buffer, 200, 300, 4500, 150, [30, 30, 30]); // Header title
+    fillRect(buffer, 200, 600, 4000, 100, [80, 80, 80]); // Subtitle
+    fillRect(buffer, 200, 900, 4200, 1500, [150, 150, 150]); // Table data & QR code
+    fillRect(buffer, 200, 2600, 4500, 800, [170, 170, 170]); // Instructions & notices
 
-    // 2. Dashed cut box in lower portion: Y ~ [0.78, 0.96] -> Y ~ [515, 638]
-    // Normalized bounds: Front X: 0.101-0.475, Back X: 0.527-0.902
-    const boxY1 = Math.round(0.774 * H); // ~511
-    const boxY2 = Math.round(0.967 * H); // ~638
-    const boxX1 = Math.round(0.084 * W); // ~43
-    const boxX2 = Math.round(0.917 * W); // ~468
-    const foldX = Math.round(0.5018 * W); // ~256
+    // 2. Dashed cut box and fold line measurements (Section 4):
+    // Left: 544, Right: 4547, Top: 5386, Bottom: 6691, Fold: 2545.5
+    drawDashedHLine(buffer, 5386, 544, 4547, 16, 12, [40, 40, 40]);
+    drawDashedHLine(buffer, 6691, 544, 4547, 16, 12, [40, 40, 40]);
+    drawDashedVLine(buffer, 544, 5386, 6691, 16, 12, [40, 40, 40]);
+    drawDashedVLine(buffer, 4547, 5386, 6691, 16, 12, [40, 40, 40]);
+    drawDashedVLine(buffer, 2545, 5386, 6691, 16, 12, [40, 40, 40]); // Central fold
 
-    // Draw dashed cut box perimeter and central fold
-    drawDashedHLine(buffer, boxY1, boxX1, boxX2);
-    drawDashedHLine(buffer, boxY2, boxX1, boxX2);
-    drawDashedVLine(buffer, boxX1, boxY1, boxY2);
-    drawDashedVLine(buffer, boxX2, boxY1, boxY2);
-    drawDashedVLine(buffer, foldX, boxY1, boxY2);
+    // 3. Blue PAN Card panels (Ground Truth from Section 3):
+    // Front: X 571..2522, Y 5425..6652 (1951 x 1227 px, aspect ~1.590)
+    fillRect(buffer, 571, 5425, 1951, 1227, [210, 230, 250]); // Light blue PAN front
 
-    // 3. Colored PAN cards inside each half (saturated/contrasting content)
-    // Front card: X ~ [0.101, 0.475], Y ~ [0.782, 0.963]
-    const frontX = Math.round(PAN_CARD_MEASUREMENTS.front.xMin * W);
-    const frontY = Math.round(PAN_CARD_MEASUREMENTS.front.yMin * H);
-    const frontW = Math.round((PAN_CARD_MEASUREMENTS.front.xMax - PAN_CARD_MEASUREMENTS.front.xMin) * W);
-    const frontH = Math.round((PAN_CARD_MEASUREMENTS.front.yMax - PAN_CARD_MEASUREMENTS.front.yMin) * H);
-    fillRect(buffer, frontX, frontY, frontW, frontH, [210, 230, 250]); // Light blue PAN front
+    // Add internal card features: white signature box, photo, and text
+    fillRect(buffer, 650, 6400, 500, 180, [255, 255, 255]); // Signature box
+    fillRect(buffer, 650, 5600, 320, 400, [140, 100, 80]); // Photo
+    fillRect(buffer, 1100, 5550, 1200, 40, [30, 30, 30]); // Header text
 
-    // Back card: X ~ [0.527, 0.902], Y ~ [0.783, 0.964]
-    const backX = Math.round(PAN_CARD_MEASUREMENTS.back.xMin * W);
-    const backY = Math.round(PAN_CARD_MEASUREMENTS.back.yMin * H);
-    const backW = Math.round((PAN_CARD_MEASUREMENTS.back.xMax - PAN_CARD_MEASUREMENTS.back.xMin) * W);
-    const backH = Math.round((PAN_CARD_MEASUREMENTS.back.yMax - PAN_CARD_MEASUREMENTS.back.yMin) * H);
-    fillRect(buffer, backX, backY, backW, backH, [230, 240, 250]); // PAN back
+    // Back: X 2571..4522, Y 5425..6652 (1951 x 1227 px, aspect ~1.590)
+    fillRect(buffer, 2571, 5425, 1951, 1227, [230, 240, 250]); // Light blue PAN back
+    fillRect(buffer, 4000, 5500, 400, 400, [255, 255, 255]); // Hologram box
+    fillRect(buffer, 2700, 5600, 1200, 30, [40, 40, 40]); // Back text
 
     // Execute PAN-specific detector
     const result = detectPanCardInPixelBuffer(buffer);
@@ -197,65 +189,102 @@ describe("TEST 1: PAN Card Document-Specific Detection", () => {
     assert.ok(result.strategyUsed?.includes("pan"), "Should use PAN-specific strategy");
     assert.ok(result.backCrop !== null, "Back crop must be detected");
 
-    // Check Front card coordinates: must be in lower portion Y > 0.70
-    const frontNormY = result.frontCrop.y / H;
-    const backNormY = result.backCrop.y / H;
-    assert.ok(frontNormY >= 0.70, `Front card Y (${frontNormY}) must be in lower portion (>= 0.70)`);
-    assert.ok(backNormY >= 0.70, `Back card Y (${backNormY}) must be in lower portion (>= 0.70)`);
+    // Acceptance Criteria 1 & 2: Front and Back coordinates match reference within ±1 px
+    assert.ok(Math.abs(result.frontCrop.x - 571) <= 1, `Front X (${result.frontCrop.x}) must match reference 571 within ±1 px`);
+    assert.ok(Math.abs(result.frontCrop.y - 5425) <= 1, `Front Y (${result.frontCrop.y}) must match reference 5425 within ±1 px`);
+    assert.ok(Math.abs(result.frontCrop.width - 1951) <= 1, `Front width (${result.frontCrop.width}) must match reference 1951 within ±1 px`);
+    assert.ok(Math.abs(result.frontCrop.height - 1227) <= 1, `Front height (${result.frontCrop.height}) must match reference 1227 within ±1 px`);
 
-    // Verify Front card is to the left of fold, Back card is to the right
-    assert.ok(result.frontCrop.x + result.frontCrop.width <= foldX + 10);
-    assert.ok(result.backCrop.x >= foldX - 10);
+    assert.ok(Math.abs(result.backCrop.x - 2571) <= 1, `Back X (${result.backCrop.x}) must match reference 2571 within ±1 px`);
+    assert.ok(Math.abs(result.backCrop.y - 5425) <= 1, `Back Y (${result.backCrop.y}) must match reference 5425 within ±1 px`);
+    assert.ok(Math.abs(result.backCrop.width - 1951) <= 1, `Back width (${result.backCrop.width}) must match reference 1951 within ±1 px`);
+    assert.ok(Math.abs(result.backCrop.height - 1227) <= 1, `Back height (${result.backCrop.height}) must match reference 1227 within ±1 px`);
 
-    // Aspect ratio check: between 1.50 and 1.70
+    // Acceptance Criteria 3: Identical measured dimensions
+    assert.equal(result.frontCrop.width, result.backCrop.width, "Front and Back must share identical width");
+    assert.equal(result.frontCrop.height, result.backCrop.height, "Front and Back must share identical height");
+
+    // Acceptance Criteria 4: Aspect ratio preserved (~1.590)
     const frontAspect = result.frontCrop.width / result.frontCrop.height;
     const backAspect = result.backCrop.width / result.backCrop.height;
-    assert.ok(frontAspect >= 1.50 && frontAspect <= 1.70, `Front aspect ratio ${frontAspect} should be ~1.60`);
-    assert.ok(backAspect >= 1.50 && backAspect <= 1.70, `Back aspect ratio ${backAspect} should be ~1.60`);
+    assert.ok(Math.abs(frontAspect - 1.590) < 0.005, `Front aspect ratio ${frontAspect.toFixed(3)} must be ~1.590`);
+    assert.ok(Math.abs(backAspect - 1.590) < 0.005, `Back aspect ratio ${backAspect.toFixed(3)} must be ~1.590`);
+
+    // Acceptance Criteria 5 & 6: Fold gap (2522 to 2571) must NOT be included in either card
+    assert.ok(result.frontCrop.x + result.frontCrop.width <= 2523, "Front capture right edge must not include fold gap");
+    assert.ok(result.backCrop.x >= 2570, "Back capture left edge must not include fold gap");
+
+    // Acceptance Criteria 7: External dashed cut lines excluded
+    assert.ok(result.frontCrop.x > 544, "Front capture left edge must exclude left cut line (544)");
+    assert.ok(result.backCrop.x + result.backCrop.width < 4547, "Back capture right edge must exclude right cut line (4547)");
+    assert.ok(result.frontCrop.y > 5386, "Top edge must exclude top cut line (5386)");
+    assert.ok(result.frontCrop.y + result.frontCrop.height < 6691, "Bottom edge must exclude bottom cut line (6691)");
   });
 
-  test("expands capturing area from 1792 x 1130 px to 1881 x 1186 px while preserving exact CR80 aspect ratio and fold line", () => {
-    const nativeW = 5100;
-    const nativeH = 6600;
-    const foldX = 2554; // Central vertical fold line
+  test("verifies A4 fallback fractions, default cut-box parameters, and CR80 non-distorting scaling", () => {
+    // 1. Fallback positions match A4 fractions (Section 6)
+    const W = 4959;
+    const H = 7017;
+    const ref = PAN_CARD_MEASUREMENTS;
 
-    // Base auto-detected core region (~1792 x 1130 px)
-    const baseCoreCrop = {
-      x: 762,
-      y: 5160,
-      width: 1792,
-      height: 1130,
-    };
+    assert.equal(ref.front.xMin, 0.1151);
+    assert.equal(ref.front.xMax, 0.5086);
+    assert.equal(ref.front.yMin, 0.7731);
+    assert.equal(ref.front.yMax, 0.9480);
 
-    // Expand front capturing area
-    const expandedFront = expandPanCardCaptureArea(baseCoreCrop, "front", foldX, nativeW, nativeH);
+    assert.equal(ref.back.xMin, 0.5185);
+    assert.equal(ref.back.xMax, 0.9119);
+    assert.equal(ref.back.yMin, 0.7731);
+    assert.equal(ref.back.yMax, 0.9480);
 
-    assert.equal(expandedFront.width, 1881, "Front capture width must expand to 1881 px");
-    assert.equal(expandedFront.height, 1186, "Front capture height must expand to 1186 px");
-    assert.equal(expandedFront.x + expandedFront.width, foldX, "Front crop right edge must touch vertical fold without crossing");
-    assert.ok(expandedFront.y < baseCoreCrop.y, "Top Y must shift upward to accommodate header");
-    assert.ok(
-      expandedFront.y + expandedFront.height > baseCoreCrop.y + baseCoreCrop.height,
-      "Bottom edge must expand downward to capture signature box and DOB"
-    );
+    // Default cut-box fractions
+    assert.equal(ref.cutBox?.yMin, 0.7676);
+    assert.equal(ref.cutBox?.yMax, 0.9535);
+    assert.equal(ref.cutBox?.fold, 0.5133);
 
-    // Expand back capturing area
-    const baseBackCrop = {
-      x: foldX,
-      y: 5160,
-      width: 1792,
-      height: 1130,
-    };
-    const expandedBack = expandPanCardCaptureArea(baseBackCrop, "back", foldX, nativeW, nativeH);
+    // Fallback coordinates round to exact pixel values: 571, 5425, 1951, 1227 and 2571, 5425, 1951, 1227
+    const fbFrontX = Math.round(ref.front.xMin * W);
+    const fbFrontY = Math.round(ref.front.yMin * H);
+    const fbFrontW = Math.round((ref.front.xMax - ref.front.xMin) * W);
+    const fbFrontH = Math.round((ref.front.yMax - ref.front.yMin) * H);
 
-    assert.equal(expandedBack.width, 1881, "Back capture width must expand to 1881 px");
-    assert.equal(expandedBack.height, 1186, "Back capture height must expand to 1186 px");
-    assert.equal(expandedBack.x, foldX, "Back crop left edge must align with vertical fold");
-    assert.equal(expandedBack.y, expandedFront.y, "Front and back vertical coordinates must harmonize");
+    assert.equal(fbFrontX, 571);
+    assert.equal(fbFrontY, 5425);
+    assert.equal(fbFrontW, 1951);
+    assert.equal(fbFrontH, 1227);
 
-    // Aspect ratio check for ISO CR80 compliance
-    const aspect = expandedFront.width / expandedFront.height;
-    assert.ok(Math.abs(aspect - PAN_CARD_CAPTURE_SPEC.aspectRatio) < 0.001, "Aspect ratio must match CR80 specification");
+    const fbBackX = Math.round(ref.back.xMin * W);
+    const fbBackY = Math.round(ref.back.yMin * H);
+    const fbBackW = Math.round((ref.back.xMax - ref.back.xMin) * W);
+    const fbBackH = Math.round((ref.back.yMax - ref.back.yMin) * H);
+
+    assert.equal(fbBackX, 2571);
+    assert.equal(fbBackY, 5425);
+    assert.equal(fbBackW, 1951);
+    assert.equal(fbBackH, 1227);
+
+    // 2. CR80 normalization non-distorting scaling (Section 10)
+    // 1951 x 1227 scales to CR80 1011 x 638 @ 300 DPI:
+    // Uniform scale = min(1011/1951, 638/1227) = 1011/1951 ~ 0.5181958
+    // drawWidth = 1011, drawHeight = 636, padVertical = 2 (1 px top, 1 px bottom)
+    const cr80 = calculateCR80Scaling(1951, 1227, 300);
+    assert.equal(cr80.targetWidth, 1011);
+    assert.equal(cr80.targetHeight, 638);
+    assert.equal(cr80.drawWidth, 1011);
+    assert.equal(cr80.drawHeight, 636);
+    assert.equal(cr80.padHorizontal, 0);
+    assert.equal(cr80.padVertical, 2); // 1 px top + 1 px bottom padding
+    assert.equal(cr80.drawX, 0);
+    assert.equal(cr80.drawY, 1);
+    assert.equal(cr80.isStretched, false, "CR80 scaling must never stretch or distort content");
+
+    // 3. expandPanCardCaptureArea directly preserves detected boundaries without fixed override or fold pinning
+    const detectedPanel = { x: 571, y: 5425, width: 1951, height: 1227 };
+    const expanded = expandPanCardCaptureArea(detectedPanel, "front", 2545, W, H);
+    assert.equal(expanded.x, 571);
+    assert.equal(expanded.y, 5425);
+    assert.equal(expanded.width, 1951);
+    assert.equal(expanded.height, 1227);
   });
 });
 

@@ -300,4 +300,57 @@ describe("Aadhaar Real PDF End-to-End Detection Test", () => {
     const aspect = detection.frontCrop.width / detection.frontCrop.height;
     assert.ok(Math.abs(aspect - (1011 / 638)) <= 0.005, `Aspect ratio ${aspect} must match CR80 (1.5846)`);
   });
+
+  test("A4 real PDF at 600 DPI: detects full CR80 Aadhaar capture (2076 x 1310 px) matching green box", async () => {
+    const a4Path = "C:/Users/SK MD SAMIM/.gemini/antigravity/brain/2cda47ec-ec8d-44fb-9018-2e125005785d/.user_uploaded/media_1795881087954_3489979f.pdf";
+    if (!fs.existsSync(a4Path)) return;
+
+    const a4Buffer = fs.readFileSync(a4Path);
+    const canvasFactory = new CustomCanvasFactory();
+    const a4Doc = await pdfjs.getDocument({ data: new Uint8Array(a4Buffer), canvasFactory }).promise;
+    const page = await a4Doc.getPage(1);
+    const viewport = page.getViewport({ scale: 600 / 72 });
+    const sourceWidth = Math.round(viewport.width); // 4961
+    const sourceHeight = Math.round(viewport.height); // 7016
+
+    const pageCanvas = new SoftwareCanvas(sourceWidth, sourceHeight, true);
+    const pageCtx = new SoftwareContext(pageCanvas);
+    await page.render({ canvasContext: pageCtx, viewport, canvasFactory }).promise;
+
+    const detection = await detectDualDocumentBoundaries(
+      pageCanvas,
+      sourceWidth,
+      sourceHeight,
+      {
+        targetAspectRatio: 1011 / 638,
+        isSingleSide: false,
+        safetyMarginPercent: 1.5,
+        docTypeId: "aadhaar"
+      }
+    );
+
+    assert.ok(detection.detected, "A4 dual document detection succeeded");
+    assert.ok(detection.frontCrop, "A4 Front crop detected");
+    assert.ok(detection.backCrop, "A4 Back crop detected");
+
+    console.log("600 DPI A4 Real PDF Detection Result:");
+    console.log("  Front:", detection.frontCrop);
+    console.log("  Back: ", detection.backCrop);
+
+    // Expected ground truth at 600 DPI for A4 (4961 x 7016 px):
+    // Front: [351, 4994, 2076, 1310]
+    // Back:  [2539, 4994, 2076, 1310]
+    assert.ok(Math.abs(detection.frontCrop.width - 2076) <= 4, `A4 Front width ${detection.frontCrop.width} should be ≈ 2076`);
+    assert.ok(Math.abs(detection.frontCrop.height - 1310) <= 4, `A4 Front height ${detection.frontCrop.height} should be ≈ 1310`);
+    assert.ok(Math.abs(detection.frontCrop.x - 351) <= 4, `A4 Front x ${detection.frontCrop.x} should be ≈ 351`);
+    assert.ok(Math.abs(detection.frontCrop.y - 4994) <= 4, `A4 Front y ${detection.frontCrop.y} should be ≈ 4994`);
+
+    assert.ok(Math.abs(detection.backCrop.width - 2076) <= 4, `A4 Back width ${detection.backCrop.width} should be ≈ 2076`);
+    assert.ok(Math.abs(detection.backCrop.height - 1310) <= 4, `A4 Back height ${detection.backCrop.height} should be ≈ 1310`);
+    assert.ok(Math.abs(detection.backCrop.x - 2539) <= 4, `A4 Back x ${detection.backCrop.x} should be ≈ 2539`);
+    assert.ok(Math.abs(detection.backCrop.y - 4994) <= 4, `A4 Back y ${detection.backCrop.y} should be ≈ 4994`);
+
+    const aspect = detection.frontCrop.width / detection.frontCrop.height;
+    assert.ok(Math.abs(aspect - (1011 / 638)) <= 0.005, `Aspect ratio ${aspect} must match CR80 (1.5846)`);
+  });
 });

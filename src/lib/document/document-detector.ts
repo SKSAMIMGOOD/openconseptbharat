@@ -23,10 +23,13 @@ import type {
   DocumentTypeId,
 } from "@/types/document-studio";
 import { classifyFrontBackCrops } from "./document-content-classifier.ts";
+import { calculateCR80Scaling } from "./cr80-normalizer.ts";
 import {
   PAN_CARD_MEASUREMENTS,
   PAN_CARD_CAPTURE_SPEC,
   AADHAAR_CARD_MEASUREMENTS,
+  AADHAAR_CARD_MEASUREMENTS_A4,
+  getAadhaarReferenceMeasurements,
   AADHAAR_CARD_CAPTURE_SPEC,
   RATION_CARD_MEASUREMENTS,
   RATION_CARD_CAPTURE_SPEC,
@@ -978,36 +981,136 @@ export function findCardBoundsInRegion(
 }
 
 /**
- * 1. PAN CARD — DOCUMENT-SPECIFIC DETECTION
+ * Detects the blue PAN Card panel boundaries within a specified search region.
+ * Uses color difference (b - r) and foreground density projection to find the
+ * exact outer extent of the complete blue card panel (including text, photo,
+ * signature box and header), while excluding white paper, outer dashed cut lines,
+ * and the central vertical fold gap.
+ */
+export function findPanBluePanelBounds(
+  buffer: PixelBuffer,
+  region: CropCoordinates
+): CropCoordinates | null {
+  const { data, width, height } = buffer;
+  const startX = Math.max(0, region.x);
+  const endX = Math.min(width, region.x + region.width);
+  const startY = Math.max(0, region.y);
+  const endY = Math.min(height, region.y + region.height);
+
+  const regionW = endX - startX;
+  const regionH = endY - startY;
+  if (regionW < 10 || regionH < 10) return null;
+
+  const colCounts = new Int32Array(regionW);
+  const rowCounts = new Int32Array(regionH);
+
+  for (let y = 0; y < regionH; y++) {
+    const rowOffset = (startY + y) * width;
+    for (let x = 0; x < regionW; x++) {
+      const idx = (rowOffset + startX + x) * 4;
+      const r = data[idx];
+      const g = data[idx + 1];
+      const b = data[idx + 2];
+
+      // A pixel belongs to the PAN card panel if it is NOT neutral white/off-white background paper.
+      const isNeutralWhite =
+        r >= 235 &&
+        g >= 235 &&
+        b >= 235 &&
+        Math.abs(r - g) <= 8 &&
+        Math.abs(g - b) <= 8 &&
+        b - r < 8;
+
+      if (!isNeutralWhite) {
+        const sat = Math.max(r, g, b) - Math.min(r, g, b);
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        const isBlueTint = b - r >= 6;
+        const isForeground = lum < 215 || sat > 15;
+        if (isBlueTint || isForeground) {
+          colCounts[x]++;
+          rowCounts[y]++;
+        }
+      }
+    }
+  }
+
+  // Threshold: at least 20% of region height/width must be card pixels
+  const colThreshold = Math.max(1, Math.round(regionH * 0.20));
+  const rowThreshold = Math.max(1, Math.round(regionW * 0.20));
+
+  let firstCol = -1;
+  let lastCol = -1;
+  for (let x = 0; x < regionW; x++) {
+    if (colCounts[x] >= colThreshold) {
+      if (firstCol === -1) firstCol = x;
+      lastCol = x;
+    }
+  }
+
+  let firstRow = -1;
+  let lastRow = -1;
+  for (let y = 0; y < regionH; y++) {
+    if (rowCounts[y] >= rowThreshold) {
+      if (firstRow === -1) firstRow = y;
+      lastRow = y;
+    }
+  }
+
+  if (firstCol === -1 || firstRow === -1 || firstCol >= lastCol || firstRow >= lastRow) {
+    return null;
+  }
+
+  const x = startX + firstCol;
+  const y = startY + firstRow;
+  const x1 = startX + lastCol + 1;
+  const y1 = startY + lastRow + 1;
+
+  return {
+    x,
+    y,
+    width: x1 - x,
+    height: y1 - y,
+  };
+}
+
+/**
+ * 1. PAN CARD — DOCUMENT-SPECIFIC DETECTION (A4 Reference Calibration)
  *
- * Page: US Letter (2550 x 3300 px at 300 DPI)
+ * Page: A4 (595 x 842 pt, rendered at 600 DPI = 4959 x 7017 px)
+ * Authoritative reference document: 881133260233122_signed__1__unlocked.pdf
  * Reference measurements:
- * - Dashed cut box: X 215–2339, Y 2553–3190
- * - Vertical fold: X 1279.5 (normalized ~0.5018)
- * - Front card: X 257–1212, Y 2582–3177 (norm: X 0.101–0.475, Y 0.782–0.963)
- * - Back card: X 1345–2299, Y 2584–3180 (norm: X 0.527–0.902, Y 0.783–0.964)
- * - Cards approx 955 x 597 px, aspect ~1.60
+ * - Dashed cut box: X 544–4547, Y 5386–6691
+ * - Vertical fold: X 2545.5 (normalized ~0.5133)
+ * - Front blue card: X 571–2522, Y 5425–6652 (1951 x 1227 px, aspect ~1.58989 / 1.590)
+ * - Back blue card:  X 2571–4522, Y 5425–6652 (1951 x 1227 px, aspect ~1.58989 / 1.590)
+ *
+ * Detection Search Regions:
+ * - Front search region: X ~ 550 to ~ 2540 px, Y ~ 5390 to ~ 6687 px
+ * - Back search region:  X ~ 2552 to ~ 4543 px, Y ~ 5390 to ~ 6687 px
  *
  * Algorithm:
- * 1. Normalize coordinates relative to actual page width and height
+ * 1. Calculate resolution-independent scale factors relative to 4959 x 7017 px reference
  * 2. Search lower portion of page (Y >= 0.70 * H) for dashed cut box
- * 3. Detect dashed rows by thresholding dark pixels below grayscale 140 with high dark/light transitions
- * 4. Identify vertical dashed fold near center (around X ~ 0.50)
- * 5. Split cut box into left and right halves
- * 6. Detect card boundaries inside each half using colored pixels (saturation > 40) & edge detection
- * 7. Apply content-based Front/Back classification
- * 8. Validate aspect ratio ~1.55–1.65 and front/back dimension match within ~2%
+ * 3. Locate dashed vertical fold in window 0.46 * W to 0.54 * W (reference 0.5133 * W)
+ * 4. Detect Front and Back blue panels independently within A4 search regions
+ * 5. Apply content-based Front/Back classification
+ * 6. Capture rectangle directly uses detected blue panel boundaries without expansion or fold pinning
  */
 export function detectPanCardInPixelBuffer(
   buffer: PixelBuffer,
   options: DualDetectionOptions = {}
 ): DualDocumentDetectionResult {
   const { width: W, height: H } = buffer;
-  const targetAspect = options.targetAspectRatio ?? 1.60;
 
-  // Normalized reference coordinates (measured from US Letter 2550 x 3300 px at 300 DPI)
-  // Front: X 0.101–0.475, Y 0.782–0.963 (approx 955 x 597 px, aspect ~1.60)
-  // Back:  X 0.527–0.902, Y 0.783–0.964 (approx 955 x 597 px, aspect ~1.60)
+  // Authoritative A4 Reference dimensions (600 DPI: 4959 x 7017 px)
+  const REF_W = 4959;
+  const REF_H = 7017;
+  const scaleX = W / REF_W;
+  const scaleY = H / REF_H;
+
+  // Normalized reference coordinates (measured from A4 4959 x 7017 px at 600 DPI)
+  // Front: X 0.1151–0.5086, Y 0.7731–0.9480 (1951 x 1227 px, aspect ~1.590)
+  // Back:  X 0.5185–0.9119, Y 0.7731–0.9480 (1951 x 1227 px, aspect ~1.590)
   const ref = PAN_CARD_MEASUREMENTS;
   const defaultFrontCrop: CropCoordinates = {
     x: Math.round(ref.front.xMin * W),
@@ -1036,32 +1139,33 @@ export function detectPanCardInPixelBuffer(
   }
 
   // 1. Search lower portion of the page (Y >= 0.70 * H) for dashed horizontal lines.
-  // Upper 70-75% of the page is strictly ignored for card extraction.
+  // Upper 70% of the page is strictly ignored for card extraction.
   const lowerStartY = Math.floor(H * 0.70);
   const dashedRows = findDashedHorizontalRows(buffer, lowerStartY, H * 0.98, 8, 140);
 
-  let cutBoxTopY = Math.round(0.7736 * H);
-  let cutBoxBottomY = Math.round(0.9667 * H);
+  // Default cut-box fractions: Top ~0.7676, Bottom ~0.9535
+  let cutBoxTopY = Math.round(0.7676 * H);
+  let cutBoxBottomY = Math.round(0.9535 * H);
 
   // Validate detected dashed rows against plausible cut box bounds
   if (dashedRows.length >= 2) {
     const candidateTop = dashedRows[0];
     const candidateBottom = dashedRows[dashedRows.length - 1];
-    if (candidateTop >= H * 0.74 && candidateTop <= H * 0.82) {
+    if (candidateTop >= H * 0.73 && candidateTop <= H * 0.81) {
       cutBoxTopY = candidateTop;
     }
-    if (candidateBottom >= H * 0.93 && candidateBottom <= H * 0.98) {
+    if (candidateBottom >= H * 0.92 && candidateBottom <= H * 0.98) {
       cutBoxBottomY = candidateBottom;
     }
   } else if (dashedRows.length === 1) {
-    if (dashedRows[0] >= H * 0.74 && dashedRows[0] <= H * 0.82) {
+    if (dashedRows[0] >= H * 0.73 && dashedRows[0] <= H * 0.81) {
       cutBoxTopY = dashedRows[0];
-    } else if (dashedRows[0] >= H * 0.93 && dashedRows[0] <= H * 0.98) {
+    } else if (dashedRows[0] >= H * 0.92 && dashedRows[0] <= H * 0.98) {
       cutBoxBottomY = dashedRows[0];
     }
   }
 
-  // 2. Identify dashed vertical fold near center (around X ~ 0.5018 * W)
+  // 2. Identify dashed vertical fold near center (search window 0.46 * W to 0.54 * W, reference fold 0.5133 * W)
   const foldCol = findVerticalFoldColumn(
     buffer,
     W * 0.46,
@@ -1071,38 +1175,49 @@ export function detectPanCardInPixelBuffer(
     6,
     140
   );
-  const foldX = foldCol ?? Math.round(0.5018 * W);
+  const foldX = foldCol ?? Math.round(0.5133 * W);
 
-  // 3. Define candidate safe interior regions inside each half,
-  // excluding outer dashed borders, scissors icons, and the vertical fold itself
-  const safeLeftRegion: CropCoordinates = {
-    x: Math.round(0.095 * W),
-    y: Math.max(0, cutBoxTopY + Math.max(2, Math.round(H * 0.005))),
-    width: Math.max(20, Math.round(foldX - 0.015 * W - 0.095 * W)),
-    height: Math.max(20, Math.round((cutBoxBottomY - cutBoxTopY) * 0.92)),
+  // 3. Define detection search regions based on authoritative A4 reference:
+  // Front search region: X ~ 550 to ~ 2540 px, Y ~ 5390 to ~ 6687 px
+  // Back search region:  X ~ 2552 to ~ 4543 px, Y ~ 5390 to ~ 6687 px
+  // (Do NOT restrict search regions to foldX ± 0.015 * W or truncate height to 0.92)
+  const searchY0 = Math.max(0, Math.round(5390 * scaleY));
+  const searchY1 = Math.min(H, Math.round(6687 * scaleY));
+  const searchH = searchY1 - searchY0;
+
+  const frontSearchX0 = Math.max(0, Math.round(550 * scaleX));
+  const frontSearchX1 = Math.min(W, Math.round(2540 * scaleX));
+
+  const backSearchX0 = Math.max(0, Math.round(2552 * scaleX));
+  const backSearchX1 = Math.min(W, Math.round(4543 * scaleX));
+
+  const frontSearchRegion: CropCoordinates = {
+    x: frontSearchX0,
+    y: searchY0,
+    width: Math.max(20, frontSearchX1 - frontSearchX0),
+    height: Math.max(20, searchH),
   };
 
-  const safeRightRegion: CropCoordinates = {
-    x: Math.round(foldX + 0.015 * W),
-    y: Math.max(0, cutBoxTopY + Math.max(2, Math.round(H * 0.005))),
-    width: Math.max(20, Math.round(0.910 * W - (foldX + 0.015 * W))),
-    height: Math.max(20, Math.round((cutBoxBottomY - cutBoxTopY) * 0.92)),
+  const backSearchRegion: CropCoordinates = {
+    x: backSearchX0,
+    y: searchY0,
+    width: Math.max(20, backSearchX1 - backSearchX0),
+    height: Math.max(20, searchH),
   };
 
-  // 4. Detect card boundaries inside each half using color saturation > 40 & edge detection
-  const detectedLeft = findCardBoundsInRegion(buffer, safeLeftRegion, 40);
-  const detectedRight = findCardBoundsInRegion(buffer, safeRightRegion, 40);
+  // 4. Detect Front and Back blue panels independently
+  const detectedLeft = findPanBluePanelBounds(buffer, frontSearchRegion);
+  const detectedRight = findPanBluePanelBounds(buffer, backSearchRegion);
 
   let frontCandidate: CropCoordinates = defaultFrontCrop;
   let backCandidate: CropCoordinates = defaultBackCrop;
   let detectedCount = 0;
 
-  // Validate detected card sizes: width must be ~30%–42% of page, height ~14%–22% of page
   if (
     detectedLeft &&
     detectedLeft.width >= W * 0.28 &&
-    detectedLeft.width <= W * 0.44 &&
-    detectedLeft.height >= H * 0.13 &&
+    detectedLeft.width <= W * 0.45 &&
+    detectedLeft.height >= H * 0.12 &&
     detectedLeft.height <= H * 0.23
   ) {
     const aspect = detectedLeft.width / detectedLeft.height;
@@ -1115,8 +1230,8 @@ export function detectPanCardInPixelBuffer(
   if (
     detectedRight &&
     detectedRight.width >= W * 0.28 &&
-    detectedRight.width <= W * 0.44 &&
-    detectedRight.height >= H * 0.13 &&
+    detectedRight.width <= W * 0.45 &&
+    detectedRight.height >= H * 0.12 &&
     detectedRight.height <= H * 0.23
   ) {
     const aspect = detectedRight.width / detectedRight.height;
@@ -1126,27 +1241,7 @@ export function detectPanCardInPixelBuffer(
     }
   }
 
-  // 5. Harmonize dimensions and vertical baseline:
-  // Both Front and Back PAN cards must share identical height and baseline within 2%
-  const commonY = Math.min(frontCandidate.y, backCandidate.y);
-  const commonH = Math.round((frontCandidate.height + backCandidate.height) / 2);
-  const commonW = Math.round(commonH * targetAspect);
-
-  frontCandidate = {
-    x: Math.max(0, Math.min(foldX - commonW, frontCandidate.x)),
-    y: Math.max(0, Math.min(H - commonH, commonY)),
-    width: Math.min(W, commonW),
-    height: Math.min(H, commonH),
-  };
-
-  backCandidate = {
-    x: Math.max(foldX, Math.min(W - commonW, backCandidate.x)),
-    y: Math.max(0, Math.min(H - commonH, commonY)),
-    width: Math.min(W, commonW),
-    height: Math.min(H, commonH),
-  };
-
-  // 6. Content-based Front/Back classification
+  // 5. Content-based Front/Back classification
   const leftSub = extractSubBuffer(buffer, frontCandidate);
   const rightSub = extractSubBuffer(buffer, backCandidate);
   const classification = classifyFrontBackCrops(leftSub, rightSub, "pan");
@@ -1161,21 +1256,61 @@ export function detectPanCardInPixelBuffer(
     swapped = true;
   }
 
-  // If capture area expansion was explicitly requested
-  if (options.expandCaptureArea) {
-    finalFront = expandPanCardCaptureArea(finalFront, swapped ? "back" : "front", foldX, W, H);
-    if (finalBack) {
-      finalBack = expandPanCardCaptureArea(finalBack, swapped ? "front" : "back", foldX, W, H);
-    }
-  }
-
-  // Validate aspect ratio
-  const frontAspect = finalFront.width / finalFront.height;
-  const backAspect = finalBack.width / finalBack.height;
-  const isAspectValid =
-    frontAspect >= 1.50 && frontAspect <= 1.70 && backAspect >= 1.50 && backAspect <= 1.70;
+  // 6. Capture rectangle calculation:
+  // The final automatic capture directly uses the detected blue panel boundaries.
+  // No additional expansion, no fold pinning, no fixed-size override, and no artificial centering.
+  finalFront = {
+    x: finalFront.x,
+    y: finalFront.y,
+    width: finalFront.width,
+    height: finalFront.height,
+  };
+  finalBack = {
+    x: finalBack.x,
+    y: finalBack.y,
+    width: finalBack.width,
+    height: finalBack.height,
+  };
 
   const confidence = detectedCount === 2 ? 0.98 : detectedCount === 1 ? 0.94 : 0.91;
+
+  // 7. Diagnostic logging (Section 13)
+  const cr80Scaling = calculateCR80Scaling(finalFront.width, finalFront.height, 300);
+  const panDiagnostics = {
+    sourceDimensions: { width: W, height: H },
+    detectionSearchRegions: {
+      front: frontSearchRegion,
+      back: backSearchRegion,
+    },
+    detectedFrontBoundaries: detectedLeft ? { ...detectedLeft } : null,
+    detectedBackBoundaries: detectedRight ? { ...detectedRight } : null,
+    detectedDimensions: {
+      front: { width: finalFront.width, height: finalFront.height },
+      back: { width: finalBack.width, height: finalBack.height },
+    },
+    aspectRatio: {
+      front: Number((finalFront.width / finalFront.height).toFixed(4)),
+      back: Number((finalBack.width / finalBack.height).toFixed(4)),
+    },
+    finalSourceCaptureCoordinates: {
+      front: { ...finalFront },
+      back: { ...finalBack },
+    },
+    fallbackUsed: detectedCount < 2,
+    cr80NormalizedDimensions: {
+      targetWidth: cr80Scaling.targetWidth,
+      targetHeight: cr80Scaling.targetHeight,
+      drawWidth: cr80Scaling.drawWidth,
+      drawHeight: cr80Scaling.drawHeight,
+      padHorizontal: cr80Scaling.padHorizontal,
+      padVertical: cr80Scaling.padVertical,
+    },
+  };
+
+  if (typeof process !== "undefined" && process.env?.NODE_ENV !== "production") {
+    // Development diagnostic log without sensitive personal info
+    console.debug("[PAN Detection Diagnostics]", JSON.stringify(panDiagnostics));
+  }
 
   return {
     detected: true,
@@ -1190,57 +1325,136 @@ export function detectPanCardInPixelBuffer(
       swapped,
       reason: classification.reason,
     },
+    debugInfo: {
+      contrastScore: detectedCount === 2 ? 0.98 : 0.90,
+      edgeScore: detectedCount === 2 ? 0.98 : 0.90,
+      detectedCount,
+      panDiagnostics,
+    },
     message:
       detectedCount === 2
-        ? "PAN Card dashed cut box, central vertical fold, and card boundaries detected successfully."
+        ? "PAN Card dashed cut box, central vertical fold, and blue card boundaries detected successfully."
         : "PAN Card detected using lower cut box reference measurements and content classification.",
   };
 }
 
 /**
- * Expands the PAN Card capture area from the detected inner core (~1792 × 1130 px)
- * to the full card capturing area (1881 × 1186 px), preserving the ISO CR80 aspect ratio (~1.5860),
- * properly framing the bottom signature box, DOB text, central fold divider, and top header.
- *
- * NOTE: Does NOT alter the auto-detection position calculation or detection method.
- * Only expands the captured crop rectangle around the detected fold and card position.
+ * Obsolete PAN Card capture area expansion.
+ * In the A4 reference calibration, automatic detection directly captures the blue card panels
+ * without additional expansion, fixed-size overrides, or fold pinning.
+ * Returns the detected card crop coordinates directly.
  */
 export function expandPanCardCaptureArea(
   crop: CropCoordinates,
-  side: "front" | "back",
-  foldX: number,
-  containerW: number,
-  containerH: number
+  _side?: "front" | "back",
+  _foldX?: number,
+  containerW?: number,
+  containerH?: number
 ): CropCoordinates {
-  const TARGET_W = PAN_CARD_CAPTURE_SPEC.widthPx; // 1881
-  const TARGET_H = PAN_CARD_CAPTURE_SPEC.heightPx; // 1186
-  const BASE_W = PAN_CARD_CAPTURE_SPEC.baseWidthPx; // 1792
-  const BASE_H = PAN_CARD_CAPTURE_SPEC.baseHeightPx; // 1130
-
-  // Check if resolution is standard (near 600 DPI rendering ~4500-5200 px wide)
-  const isStandardRes = Math.abs(crop.width - BASE_W) <= 120;
-  const newW = isStandardRes ? TARGET_W : Math.round(crop.width * (TARGET_W / BASE_W));
-  const newH = isStandardRes ? TARGET_H : Math.round(crop.height * (TARGET_H / BASE_H));
-
-  const deltaH = newH - crop.height;
-  // Shift Y: ~25% upward and ~75% downward to capture bottom signature box and DOB
-  const newY = Math.max(0, crop.y - Math.round(deltaH * 0.25));
-
-  let newX: number;
-  if (side === "front") {
-    // Front card extends right up to the central fold/divider line (foldX)
-    newX = Math.max(0, foldX - newW);
-  } else {
-    // Back card starts from the central fold/divider line (foldX)
-    newX = foldX;
-  }
-
   return {
-    x: newX,
-    y: newY,
-    width: Math.min(containerW - newX, newW),
-    height: Math.min(containerH - newY, newH),
+    x: Math.max(0, crop.x),
+    y: Math.max(0, crop.y),
+    width: containerW ? Math.min(containerW - crop.x, crop.width) : crop.width,
+    height: containerH ? Math.min(containerH - crop.y, crop.height) : crop.height,
   };
+}
+
+/**
+ * Refines PAN Card blue panel boundaries on the full-resolution source image (e.g. 600 DPI A4)
+ * to achieve ±1 px accuracy directly matching the authoritative A4 calibration reference.
+ */
+export function refinePanBlueCardBoundariesOnSourceImage(
+  sourceImage: CanvasImageSource,
+  nativeWidth: number,
+  nativeHeight: number,
+  initialFrontCrop: CropCoordinates,
+  initialBackCrop: CropCoordinates | null
+): {
+  frontCrop: CropCoordinates;
+  backCrop: CropCoordinates | null;
+} {
+  try {
+    const createStripCanvas = (w: number, h: number) => {
+      if (typeof OffscreenCanvas !== "undefined") {
+        return new OffscreenCanvas(w, h);
+      }
+      if (typeof document !== "undefined") {
+        const c = document.createElement("canvas");
+        c.width = w;
+        c.height = h;
+        return c;
+      }
+      return null;
+    };
+
+    const scaleX = nativeWidth / 4959;
+    const scaleY = nativeHeight / 7017;
+
+    // The lower cut box is in Y ~ 5350 to 6720
+    const stripY0 = Math.max(0, Math.floor(5350 * scaleY));
+    const stripY1 = Math.min(nativeHeight, Math.ceil(6720 * scaleY));
+    const stripH = stripY1 - stripY0;
+
+    const stripCanvas = createStripCanvas(nativeWidth, stripH);
+    if (!stripCanvas) {
+      return { frontCrop: initialFrontCrop, backCrop: initialBackCrop };
+    }
+
+    const stripCtx = stripCanvas.getContext("2d", { willReadFrequently: true }) as
+      | CanvasRenderingContext2D
+      | OffscreenCanvasRenderingContext2D
+      | null;
+    if (!stripCtx) {
+      return { frontCrop: initialFrontCrop, backCrop: initialBackCrop };
+    }
+
+    stripCtx.drawImage(sourceImage, 0, stripY0, nativeWidth, stripH, 0, 0, nativeWidth, stripH);
+    const imgData = stripCtx.getImageData(0, 0, nativeWidth, stripH);
+    const stripBuffer: PixelBuffer = {
+      data: imgData.data,
+      width: nativeWidth,
+      height: stripH,
+    };
+
+    const frontSearchRegion: CropCoordinates = {
+      x: Math.max(0, Math.round(550 * scaleX)),
+      y: Math.max(0, Math.round(5390 * scaleY) - stripY0),
+      width: Math.max(20, Math.round((2540 - 550) * scaleX)),
+      height: Math.max(20, Math.round((6687 - 5390) * scaleY)),
+    };
+
+    const backSearchRegion: CropCoordinates = {
+      x: Math.max(0, Math.round(2552 * scaleX)),
+      y: Math.max(0, Math.round(5390 * scaleY) - stripY0),
+      width: Math.max(20, Math.round((4543 - 2552) * scaleX)),
+      height: Math.max(20, Math.round((6687 - 5390) * scaleY)),
+    };
+
+    const detectedFront = findPanBluePanelBounds(stripBuffer, frontSearchRegion);
+    const detectedBack = findPanBluePanelBounds(stripBuffer, backSearchRegion);
+
+    const refinedFront: CropCoordinates = detectedFront
+      ? {
+          x: detectedFront.x,
+          y: detectedFront.y + stripY0,
+          width: detectedFront.width,
+          height: detectedFront.height,
+        }
+      : initialFrontCrop;
+
+    const refinedBack: CropCoordinates | null = detectedBack
+      ? {
+          x: detectedBack.x,
+          y: detectedBack.y + stripY0,
+          width: detectedBack.width,
+          height: detectedBack.height,
+        }
+      : initialBackCrop;
+
+    return { frontCrop: refinedFront, backCrop: refinedBack };
+  } catch {
+    return { frontCrop: initialFrontCrop, backCrop: initialBackCrop };
+  }
 }
 
 /**
@@ -1298,8 +1512,10 @@ export function captureAadhaarFromBorders(
 export function captureAadhaarFromBorders(...args: any[]): any {
   if (args.length <= 7) {
     const [innerX0, innerX1, innerTop, innerBottom, renderDpiParam, W, H] = args;
-    const dpi = renderDpiParam ?? (W / (612 / 72));
-    const d = Math.round((0.6 * dpi) / 25.4);
+    const isA4 = (W / H) < 0.74;
+    const standardPageWidthPt = isA4 ? (595.32 / 72) : (612 / 72);
+    const dpi = renderDpiParam ?? (W / standardPageWidthPt);
+    const d = isA4 ? Math.round((0.8 * dpi) / 25.4) : Math.round((0.6 * dpi) / 25.4);
     const targetAspect = 1011 / 638;
     const innerW = innerX1 - innerX0;
     const w = innerW - 2 * d;
@@ -1316,10 +1532,32 @@ export function captureAadhaarFromBorders(...args: any[]): any {
   }
 
   const [frontInnerX0, frontInnerX1, backInnerX0, backInnerX1, innerTop, innerBottom, renderedWidthPx, renderedHeightPx, foldXParam] = args;
-  const renderDpi = renderedWidthPx / (612 / 72);
-  const d = Math.round((0.6 * renderDpi) / 25.4);
+  const isA4 = (renderedWidthPx / renderedHeightPx) < 0.74;
+  const standardPageWidthPt = isA4 ? (595.32 / 72) : (612 / 72);
+  const renderDpi = renderedWidthPx / standardPageWidthPt;
   const targetAspect = 1011 / 638;
 
+  if (isA4) {
+    // Exact A4 CR80 capture:
+    // Target CR80 card: 2076 x 1310 px at 600 DPI
+    // Margin d = 19 px (0.8 mm) centered vertically: dy = (innerH - h) / 2 = 19 px
+    // Front: x0 = 332 + 19 = 351, y0 = 4975 + 19 = 4994
+    // Back:  x0 = 4634 - 19 - 2076 = 2539, y0 = 4994
+    const d = Math.round((0.8 * renderDpi) / 25.4); // 19 px at 600 DPI
+    const w = Math.round((2076 / 600) * renderDpi);
+    const h = Math.round(w / targetAspect);
+    const innerH = innerBottom - innerTop;
+    const y0 = Math.max(0, Math.round(innerTop + Math.floor((innerH - h) / 2)));
+    const frontX0 = Math.max(0, frontInnerX0 + d);
+    const backX0 = Math.max(0, backInnerX1 - d - w);
+
+    return {
+      frontCrop: { x: frontX0, y: y0, width: w, height: h },
+      backCrop: { x: backX0, y: y0, width: w, height: h },
+    };
+  }
+
+  const d = Math.round((0.6 * renderDpi) / 25.4);
   const frontInnerW = frontInnerX1 - frontInnerX0;
   const backInnerW = backInnerX1 - backInnerX0;
   let w = Math.min(frontInnerW, backInnerW) - 2 * d;
@@ -1421,7 +1659,8 @@ export function detectAadhaarCardInPixelBuffer(
 ): DualDocumentDetectionResult {
   const { width: W, height: H } = buffer;
 
-  const ref = AADHAAR_CARD_MEASUREMENTS;
+  const isA4 = (W / H) < 0.74;
+  const ref = getAadhaarReferenceMeasurements(W, H);
   const defaultFrontCrop: CropCoordinates = {
     x: Math.round(ref.front.xMin * W),
     y: Math.round(ref.front.yMin * H),
@@ -1447,14 +1686,18 @@ export function detectAadhaarCardInPixelBuffer(
     };
   }
 
-  // 1. Search for dashed cut line around Y = 0.7224 * H (search range 0.65 * H to 0.78 * H)
-  const cutLineCandidates = findDashedHorizontalRows(buffer, H * 0.65, H * 0.78, 8, 140);
-  let cutLineY = Math.round(ref.front.yMin * H);
+  // 1. Search for dashed cut line:
+  // In A4, dashed cut line is near Y = 0.7091 * H (search range 0.64 * H to 0.75 * H)
+  // In US Letter, dashed cut line is near Y = 0.7224 * H (search range 0.65 * H to 0.78 * H)
+  const cutSearchMin = isA4 ? H * 0.64 : H * 0.65;
+  const cutSearchMax = isA4 ? H * 0.75 : H * 0.78;
+  const cutTargetY = isA4 ? Math.round(0.70909 * H) : Math.round(ref.front.yMin * H);
+  const cutLineCandidates = findDashedHorizontalRows(buffer, cutSearchMin, cutSearchMax, 8, 140);
+  let cutLineY = cutTargetY;
   if (cutLineCandidates.length > 0) {
-    const targetY = ref.front.yMin * H;
     let bestDiff = Infinity;
     for (const cy of cutLineCandidates) {
-      const diff = Math.abs(cy - targetY);
+      const diff = Math.abs(cy - cutTargetY);
       if (diff < bestDiff) {
         bestDiff = diff;
         cutLineY = cy;
@@ -1462,7 +1705,7 @@ export function detectAadhaarCardInPixelBuffer(
     }
   }
 
-  // 2. Detect vertical dashed fold near X = 0.5004 * W
+  // 2. Detect vertical dashed fold near X = 0.5003 * W
   const foldCol = findVerticalFoldColumn(
     buffer,
     W * 0.48,
@@ -1472,40 +1715,55 @@ export function detectAadhaarCardInPixelBuffer(
     6,
     140
   );
-  const foldX = foldCol ?? Math.round(0.5004 * W);
+  const foldX = foldCol ?? Math.round(isA4 ? 0.5003 * W : 0.5004 * W);
 
-  // 3. Locate bottom edge using solid dark border across card row (around Y = 0.9261 * H)
+  // 3. Locate bottom edge using solid dark border across card row:
+  // In A4, bottom border is near Y = 0.9012 * H (search range 0.85 * H to 0.94 * H)
+  // In US Letter, bottom border is near Y = 0.9261 * H (search range 0.88 * H to 0.96 * H)
   // Rejects red rows using excludeRedRows: true so the red line above the slogan does not hijack the bottom border
   // Search within front card span (0.10W to 0.45W) to avoid middle fold gap and downsampling attenuation
+  const botSearchMin = isA4 ? H * 0.85 : H * 0.88;
+  const botSearchMax = isA4 ? H * 0.94 : H * 0.96;
+  const botTargetY = isA4 ? Math.round(0.90123 * H) : Math.round(ref.front.yMax * H);
   const solidBottomRows = findSolidHorizontalBorders(
     buffer,
-    H * 0.88,
-    H * 0.96,
+    botSearchMin,
+    botSearchMax,
     W * 0.10,
     W * 0.45,
     140,
     0.35,
     true
   );
-  let bottomBorderY = Math.round(ref.front.yMax * H);
+  let bottomBorderY = botTargetY;
   if (solidBottomRows.length > 0) {
     bottomBorderY = Math.max(...solidBottomRows);
   }
 
   // 4. Locate solid vertical borders:
-  // - Left outer: 0.05W to 0.12W
+  // - Left outer: isA4 ? 0.04W to 0.10W : 0.05W to 0.12W
   // - Left inner: foldX - 0.03W to foldX - 1
   // - Right inner: foldX + 1 to foldX + 0.03W
-  // - Right outer: 0.88W to 0.95W
-  const leftOuterCols = findSolidVerticalBorders(buffer, W * 0.05, W * 0.12, cutLineY, bottomBorderY, 140, 0.35);
+  // - Right outer: isA4 ? 0.90W to 0.96W : 0.88W to 0.95W
+  const loMin = isA4 ? W * 0.04 : W * 0.05;
+  const loMax = isA4 ? W * 0.10 : W * 0.12;
+  const roMin = isA4 ? W * 0.90 : W * 0.88;
+  const roMax = isA4 ? W * 0.96 : W * 0.95;
+
+  const leftOuterCols = findSolidVerticalBorders(buffer, loMin, loMax, cutLineY, bottomBorderY, 140, 0.35);
   const leftInnerCols = findSolidVerticalBorders(buffer, foldX - W * 0.03, foldX - 1, cutLineY, bottomBorderY, 140, 0.35);
   const rightInnerCols = findSolidVerticalBorders(buffer, foldX + 1, foldX + W * 0.03, cutLineY, bottomBorderY, 140, 0.35);
-  const rightOuterCols = findSolidVerticalBorders(buffer, W * 0.88, W * 0.95, cutLineY, bottomBorderY, 140, 0.35);
+  const rightOuterCols = findSolidVerticalBorders(buffer, roMin, roMax, cutLineY, bottomBorderY, 140, 0.35);
 
-  const frontInnerX0 = leftOuterCols.length > 0 ? leftOuterCols[leftOuterCols.length - 1] + 1 : Math.round(ref.front.xMin * W);
-  const frontInnerX1 = leftInnerCols.length > 0 ? leftInnerCols[0] : Math.round(ref.front.xMax * W);
-  const backInnerX0 = rightInnerCols.length > 0 ? rightInnerCols[rightInnerCols.length - 1] + 1 : Math.round(ref.back.xMin * W);
-  const backInnerX1 = rightOuterCols.length > 0 ? rightOuterCols[0] : Math.round(ref.back.xMax * W);
+  const defFrontInnerX0 = isA4 ? Math.round(0.06692 * W) : Math.round(ref.front.xMin * W);
+  const defFrontInnerX1 = isA4 ? Math.round(0.49305 * W) : Math.round(ref.front.xMax * W);
+  const defBackInnerX0 = isA4 ? Math.round(0.50756 * W) : Math.round(ref.back.xMin * W);
+  const defBackInnerX1 = isA4 ? Math.round(0.93409 * W) : Math.round(ref.back.xMax * W);
+
+  const frontInnerX0 = leftOuterCols.length > 0 ? leftOuterCols[leftOuterCols.length - 1] + 1 : defFrontInnerX0;
+  const frontInnerX1 = leftInnerCols.length > 0 ? leftInnerCols[0] : defFrontInnerX1;
+  const backInnerX0 = rightInnerCols.length > 0 ? rightInnerCols[rightInnerCols.length - 1] + 1 : defBackInnerX0;
+  const backInnerX1 = rightOuterCols.length > 0 ? rightOuterCols[0] : defBackInnerX1;
   const innerTop = cutLineY + 1;
   const innerBottom = bottomBorderY;
 
@@ -3082,11 +3340,15 @@ export async function detectDualDocumentBoundaries(
 
   const isPan = normType === "pan";
   if (isPan && frontCrop) {
-    const foldX = backCrop ? backCrop.x : Math.round(frontCrop.x + frontCrop.width);
-    frontCrop = expandPanCardCaptureArea(frontCrop, "front", foldX, nativeWidth, nativeHeight);
-    if (backCrop) {
-      backCrop = expandPanCardCaptureArea(backCrop, "back", foldX, nativeWidth, nativeHeight);
-    }
+    const refined = refinePanBlueCardBoundariesOnSourceImage(
+      sourceImage,
+      nativeWidth,
+      nativeHeight,
+      frontCrop,
+      backCrop
+    );
+    frontCrop = refined.frontCrop;
+    backCrop = refined.backCrop;
   }
 
   const isRation = normType === "ration-card" || normType === "ration";
@@ -3100,18 +3362,27 @@ export async function detectDualDocumentBoundaries(
 
   const isAadhaar = normType === "aadhaar";
   if (isAadhaar && frontCrop) {
+    const isA4 = (nativeWidth / nativeHeight) < 0.74;
     const foldX = backCrop ? backCrop.x : Math.round(frontCrop.x + frontCrop.width);
-    const ref = AADHAAR_CARD_MEASUREMENTS;
 
     // Initial inner boundaries derived from reference card layout
-    const initialBorders = {
-      frontInnerX0: Math.round(ref.front.xMin * nativeWidth),
-      frontInnerX1: Math.round(ref.front.xMax * nativeWidth),
-      backInnerX0: Math.round(ref.back.xMin * nativeWidth),
-      backInnerX1: Math.round(ref.back.xMax * nativeWidth),
-      innerTop: Math.round(ref.front.yMin * nativeHeight) + Math.round((4771 - 4768) * (nativeHeight / 6600)),
-      innerBottom: Math.round(ref.front.yMax * nativeHeight),
-    };
+    const initialBorders = isA4
+      ? {
+          frontInnerX0: Math.round(0.06692 * nativeWidth),
+          frontInnerX1: Math.round(0.49305 * nativeWidth),
+          backInnerX0: Math.round(0.50756 * nativeWidth),
+          backInnerX1: Math.round(0.93409 * nativeWidth),
+          innerTop: Math.round(0.70909 * nativeHeight),
+          innerBottom: Math.round(0.90123 * nativeHeight),
+        }
+      : {
+          frontInnerX0: Math.round(0.07961 * nativeWidth),
+          frontInnerX1: Math.round(0.49216 * nativeWidth),
+          backInnerX0: Math.round(0.50863 * nativeWidth),
+          backInnerX1: Math.round(0.92118 * nativeWidth),
+          innerTop: Math.round(0.72242 * nativeHeight) + Math.round((4771 - 4768) * (nativeHeight / 6600)),
+          innerBottom: Math.round(0.92606 * nativeHeight),
+        };
 
     // Full-resolution border re-scan within ±15 px
     const refined = refineAadhaarBordersOnSourceImage(sourceImage, nativeWidth, nativeHeight, initialBorders);

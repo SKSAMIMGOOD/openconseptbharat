@@ -52,46 +52,60 @@ export const CR80_STANDARD_SPEC = {
 };
 
 /**
- * Exact Measured Normalized Coordinates for PAN Card (US Letter 2550 x 3300 px at 300 DPI)
+ * Exact Measured Normalized Coordinates for PAN Card (A4 4959 x 7017 px at 600 DPI)
+ * Reference document: 881133260233122_signed__1__unlocked.pdf (A4: 595 x 842 pt)
  * Reference measurements:
- * - Dashed cut box: X 215–2339, Y 2553–3190
- * - Vertical fold: X 1279.5 (normalized ~0.5018)
- * - Front card: X 257–1212, Y 2582–3177 (approx 955 x 597 px, aspect ~1.60)
- * - Back card: X 1345–2299, Y 2584–3180 (approx 955 x 597 px, aspect ~1.60)
+ * - Dashed cut box: X 544–4547, Y 5386–6691
+ * - Vertical fold: X 2545.5 (normalized ~0.5133)
+ * - Front blue card: X 571–2522, Y 5425–6652 (1951 x 1227 px, aspect ~1.58989 / 1.590)
+ * - Back blue card:  X 2571–4522, Y 5425–6652 (1951 x 1227 px, aspect ~1.58989 / 1.590)
+ * Fallback fractions:
+ * - Front: X [0.1151, 0.5086], Y [0.7731, 0.9480]
+ * - Back:  X [0.5185, 0.9119], Y [0.7731, 0.9480]
  */
-export const PAN_CARD_MEASUREMENTS: DocumentReferenceMeasurement = {
+export const PAN_CARD_MEASUREMENTS: DocumentReferenceMeasurement & {
+  cutBox: NormalizedCardCoordinates & { fold: number };
+} = {
   front: {
-    xMin: 0.101, // 257 / 2550
-    xMax: 0.475, // 1212 / 2550
-    yMin: 0.782, // 2582 / 3300
-    yMax: 0.963, // 3177 / 3300
+    xMin: 0.1151, // 571 / 4959
+    xMax: 0.5086, // 2522 / 4959
+    yMin: 0.7731, // 5425 / 7017
+    yMax: 0.9480, // 6652 / 7017
   },
   back: {
-    xMin: 0.527, // 1345 / 2550
-    xMax: 0.902, // 2299 / 2550
-    yMin: 0.783, // 2584 / 3300
-    yMax: 0.964, // 3180 / 3300
+    xMin: 0.5185, // 2571 / 4959
+    xMax: 0.9119, // 4522 / 4959
+    yMin: 0.7731, // 5425 / 7017
+    yMax: 0.9480, // 6652 / 7017
   },
-  approxWidthPx: 955,
-  approxHeightPx: 597,
-  aspectRatio: 1.6,
-  description: "PAN Card Microsoft Print to PDF raster layout with dashed cut box and central fold",
+  approxWidthPx: 1951,
+  approxHeightPx: 1227,
+  aspectRatio: 1951 / 1227, // ~1.58989 (1.590)
+  description: "PAN Card A4 reference layout with blue Front and Back panels inside dashed cut box",
+  cutBox: {
+    xMin: 544 / 4959, // ~0.1097
+    xMax: 4547 / 4959, // ~0.9169
+    yMin: 0.7676, // 5386 / 7017
+    yMax: 0.9535, // 6691 / 7017
+    fold: 0.5133, // 2545.5 / 4959
+  },
 };
 
 /**
  * Standard Capture Area Specifications for PAN Card in Document Studio:
- * - Base auto-detected core region: ~1792 × 1130 px (aspect ratio ~1.5858)
- * - Expanded capturing area: 1881 × 1186 px (aspect ratio ~1.5860 ISO/IEC 7810 ID-1 CR80)
- * - Captures the full card including bottom signature box, DOB text, central fold divider, and top header
+ * Exact A4 Reference Dimensions (600 DPI):
+ * - Target blue panel width: 1951 px
+ * - Target blue panel height: 1227 px
+ * - Aspect ratio: 1951 / 1227 ~ 1.58989 (1.590)
  */
 export const PAN_CARD_CAPTURE_SPEC = {
-  widthPx: 1881,
-  heightPx: 1186,
-  baseWidthPx: 1792,
-  baseHeightPx: 1130,
-  aspectRatio: 1881 / 1186, // ~1.5860 (CR80 standard: 85.60 mm x 53.98 mm)
-  scaleWidth: 1881 / 1792, // ~1.049665
-  scaleHeight: 1186 / 1130, // ~1.049557
+  widthPx: 1951,
+  heightPx: 1227,
+  baseWidthPx: 1951,
+  baseHeightPx: 1227,
+  aspectRatio: 1951 / 1227, // ~1.58989 (~1.590)
+  scaleWidth: 1.0,
+  scaleHeight: 1.0,
 } as const;
 
 /**
@@ -120,6 +134,43 @@ export const AADHAAR_CARD_MEASUREMENTS: DocumentReferenceMeasurement = {
   aspectRatio: 1011 / 638, // ISO CR80 aspect ratio ~1.5846
   description: "Aadhaar Card lower PVC card section with dashed cut line Y~0.7224 and solid card borders",
 };
+
+/**
+ * Exact Measured Normalized Coordinates for Aadhaar Card on A4 (4961 x 7016 px at 600 DPI)
+ * Reference measurements:
+ * - Dashed cut line: Y ~ 4973–4977 (normalized ~0.7091)
+ * - Vertical fold: X ~ 2482 (normalized ~0.5003)
+ * - Front card capture: X 351–2427, Y 4994–6304 (2076 x 1310 px)
+ * - Back card capture: X 2539–4615, Y 4994–6304 (2076 x 1310 px)
+ */
+export const AADHAAR_CARD_MEASUREMENTS_A4: DocumentReferenceMeasurement = {
+  front: {
+    xMin: 0.0707, // 351 / 4961
+    xMax: 0.4892, // 2427 / 4961
+    yMin: 0.7118, // 4994 / 7016
+    yMax: 0.8985, // 6304 / 7016
+  },
+  back: {
+    xMin: 0.5118, // 2539 / 4961
+    xMax: 0.9303, // 4615 / 4961
+    yMin: 0.7118, // 4994 / 7016
+    yMax: 0.8985, // 6304 / 7016
+  },
+  approxWidthPx: 2076,
+  approxHeightPx: 1310,
+  aspectRatio: 1011 / 638, // ISO CR80 aspect ratio ~1.5846
+  description: "Aadhaar Card lower PVC card section on A4 (4961 x 7016 px at 600 DPI)",
+};
+
+/**
+ * Selects Aadhaar reference measurements based on document aspect ratio:
+ * - A4 (W/H < 0.74): AADHAAR_CARD_MEASUREMENTS_A4
+ * - US Letter (W/H >= 0.74): AADHAAR_CARD_MEASUREMENTS
+ */
+export function getAadhaarReferenceMeasurements(width: number, height: number): DocumentReferenceMeasurement {
+  const isA4 = (width / height) < 0.74;
+  return isA4 ? AADHAAR_CARD_MEASUREMENTS_A4 : AADHAAR_CARD_MEASUREMENTS;
+}
 
 /**
  * Standard Capture Area Specifications for Aadhaar Card in Document Studio:
