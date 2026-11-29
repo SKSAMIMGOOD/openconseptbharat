@@ -809,6 +809,7 @@ export function findVerticalFoldColumn(
 
 /**
  * Detects solid horizontal border lines (continuous dark pixels with low transition count).
+ * Optional excludeRedRows flag rejects red/colored horizontal lines (e.g. red line above slogan).
  */
 export function findSolidHorizontalBorders(
   buffer: PixelBuffer,
@@ -817,7 +818,8 @@ export function findSolidHorizontalBorders(
   xMin: number,
   xMax: number,
   darkThreshold: number = 140,
-  minDarkRatio: number = 0.6
+  minDarkRatio: number = 0.6,
+  excludeRedRows: boolean = false
 ): number[] {
   const { data, width, height } = buffer;
   const solidRows: number[] = [];
@@ -832,16 +834,29 @@ export function findSolidHorizontalBorders(
     let darkCount = 0;
     let transitions = 0;
     let isDark = false;
+    let redCount = 0;
 
     for (let x = startX; x <= endX; x++) {
       const idx = (y * width + x) * 4;
-      const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+      const r = data[idx];
+      const g = data[idx + 1];
+      const b = data[idx + 2];
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
       const pixelDark = lum < darkThreshold;
       if (pixelDark) darkCount++;
       if (pixelDark !== isDark) {
         transitions++;
         isDark = pixelDark;
       }
+      // Check if pixel is predominantly red: R is significantly higher than G and B
+      if (r > 120 && r > g * 1.4 && r > b * 1.4) {
+        redCount++;
+      }
+    }
+
+    // If excludeRedRows requested and row has significant red pixel density (> 20%), skip it
+    if (excludeRedRows && redCount / span > 0.20) {
+      continue;
     }
 
     // Solid border has high dark percentage and few alternating transitions
@@ -1229,48 +1244,161 @@ export function expandPanCardCaptureArea(
 }
 
 /**
- * Expands the Aadhaar Card capture area from the detected inner core (~1913 × 1206 px)
- * to the full card capturing area (2072 × 1307 px), preserving the ISO CR80 aspect ratio (~1.5853),
- * properly framing the bottom slogan "मेरा आधार, मेरी पहचान", central fold divider, and top emblem/header.
+ * Calculates Aadhaar Card capture rectangle from border coordinates
+ * using the border-relative calculation:
  *
- * NOTE: Does NOT alter the auto-detection position calculation or detection method.
- * Only expands the captured crop rectangle around the detected fold and card position.
+ * d = Math.round(0.6 * renderDpi / 25.4)
+ * aspect = 1011 / 638
+ * w = (innerX1 - innerX0) - 2 * d
+ * h = Math.round(w / aspect)
+ * x0 = innerX0 + d
+ * y0 = Math.round(innerTop + ((innerBottom - innerTop) - h) / 2)
+ * yMin = innerTop + d
+ * y = Math.max(y0, yMin)
+ *
+ * Both Front and Back sides share identical Y and height.
+ */
+/**
+ * Calculates Front and Back Aadhaar Card capture rectangles from card boundaries
+ * in a resolution-independent manner (CR80 standard 1011 / 638 ~ 1.5846).
+ *
+ * Page: US Letter (612 x 792 pt, rendered at 600 DPI = 5100 x 6600 px).
+ * Formula:
+ *   renderDpi = renderedWidthPx / (612 / 72)
+ *   d = Math.round(0.6 * renderDpi / 25.4)
+ *   frontInnerW = frontInnerX1 - frontInnerX0
+ *   backInnerW = backInnerX1 - backInnerX0
+ *   w = Math.min(frontInnerW, backInnerW) - 2 * d
+ *   h = Math.round(w / (1011 / 638))
+ *   front x0 = frontInnerX0 + d
+ *   back x0 = backInnerX0 + d
+ *   y0 = Math.round(innerTop + ((innerBottom - innerTop) - h) / 2)
+ *   y0 = Math.max(y0, innerTop + d)
+ */
+export function captureAadhaarFromBorders(
+  frontInnerX0: number,
+  frontInnerX1: number,
+  backInnerX0: number,
+  backInnerX1: number,
+  innerTop: number,
+  innerBottom: number,
+  renderedWidthPx: number,
+  renderedHeightPx: number,
+  foldX?: number
+): { frontCrop: CropCoordinates; backCrop: CropCoordinates };
+export function captureAadhaarFromBorders(
+  innerX0: number,
+  innerX1: number,
+  innerTop: number,
+  innerBottom: number,
+  renderDpi: number,
+  W: number,
+  H: number
+): CropCoordinates;
+export function captureAadhaarFromBorders(...args: any[]): any {
+  if (args.length <= 7) {
+    const [innerX0, innerX1, innerTop, innerBottom, renderDpiParam, W, H] = args;
+    const dpi = renderDpiParam ?? (W / (612 / 72));
+    const d = Math.round((0.6 * dpi) / 25.4);
+    const targetAspect = 1011 / 638;
+    const innerW = innerX1 - innerX0;
+    const w = innerW - 2 * d;
+    const h = Math.round(w / targetAspect);
+    const x0 = innerX0 + d;
+    const innerH = innerBottom - innerTop;
+    const y0 = Math.max(innerTop + d, Math.round(innerTop + Math.floor((innerH - h) / 2)));
+    return {
+      x: Math.max(0, x0),
+      y: Math.max(0, y0),
+      width: Math.min(w, W - x0),
+      height: Math.min(h, H - y0),
+    };
+  }
+
+  const [frontInnerX0, frontInnerX1, backInnerX0, backInnerX1, innerTop, innerBottom, renderedWidthPx, renderedHeightPx, foldXParam] = args;
+  const renderDpi = renderedWidthPx / (612 / 72);
+  const d = Math.round((0.6 * renderDpi) / 25.4);
+  const targetAspect = 1011 / 638;
+
+  const frontInnerW = frontInnerX1 - frontInnerX0;
+  const backInnerW = backInnerX1 - backInnerX0;
+  let w = Math.min(frontInnerW, backInnerW) - 2 * d;
+  let h = Math.round(w / targetAspect);
+
+  let frontX0 = frontInnerX0 + d;
+  let backX0 = backInnerX0 + d;
+
+  const innerH = innerBottom - innerTop;
+  let y0 = Math.round(innerTop + Math.floor((innerH - h) / 2));
+  y0 = Math.max(y0, innerTop + d);
+
+  const foldX = foldXParam ?? Math.round(renderedWidthPx * 0.5004);
+
+  // Safety clamps
+  if (frontX0 < 0) frontX0 = 0;
+  if (backX0 + w > renderedWidthPx) {
+    w = renderedWidthPx - backX0;
+    h = Math.round(w / targetAspect);
+  }
+  if (frontX0 + w > foldX) {
+    w = foldX - frontX0;
+    h = Math.round(w / targetAspect);
+  }
+  if (backX0 < foldX) {
+    backX0 = foldX;
+  }
+  if (y0 < 0) y0 = 0;
+  if (y0 + h > renderedHeightPx) {
+    h = renderedHeightPx - y0;
+    w = Math.round(h * targetAspect);
+  }
+
+  return {
+    frontCrop: { x: frontX0, y: y0, width: w, height: h },
+    backCrop: { x: backX0, y: y0, width: w, height: h },
+  };
+}
+
+/**
+ * Calculates Front and Back Aadhaar Card capture rectangles from card boundaries
+ * in a resolution-independent manner.
  */
 export function expandAadhaarCardCaptureArea(
   crop: CropCoordinates,
   side: "front" | "back",
   foldX: number,
   containerW: number,
-  containerH: number
+  containerH: number,
+  renderDpi?: number,
+  commonVerticalBounds?: { innerTop: number; innerBottom: number }
 ): CropCoordinates {
-  const TARGET_W = AADHAAR_CARD_CAPTURE_SPEC.widthPx; // 2072
-  const TARGET_H = AADHAAR_CARD_CAPTURE_SPEC.heightPx; // 1307
-  const BASE_W = AADHAAR_CARD_CAPTURE_SPEC.baseWidthPx; // 1913
-  const BASE_H = AADHAAR_CARD_CAPTURE_SPEC.baseHeightPx; // 1206
+  const dpi = renderDpi ?? (containerW / (612 / 72));
+  const d = Math.round((0.6 * dpi) / 25.4);
+  const targetAspect = 1011 / 638;
 
-  // Check if resolution is standard (near 600 DPI rendering ~4500-5200 px wide)
-  const isStandardRes = Math.abs(crop.width - BASE_W) <= 120;
-  const newW = isStandardRes ? TARGET_W : Math.round(crop.width * (TARGET_W / BASE_W));
-  const newH = isStandardRes ? TARGET_H : Math.round(crop.height * (TARGET_H / BASE_H));
+  const innerTop = commonVerticalBounds?.innerTop ?? crop.y;
+  const innerBottom = commonVerticalBounds?.innerBottom ?? (crop.y + crop.height);
+  const innerW = crop.width;
+  let w = innerW - 2 * d;
+  let h = Math.round(w / targetAspect);
 
-  const deltaH = newH - crop.height;
-  // Shift Y: ~22% upward and ~78% downward to capture bottom slogan "मेरा आधार, मेरी पहचान" and red bar
-  const newY = Math.max(0, crop.y - Math.round(deltaH * 0.22));
+  let x0 = crop.x + d;
+  const innerH = innerBottom - innerTop;
+  let y0 = Math.round(innerTop + Math.floor((innerH - h) / 2));
+  y0 = Math.max(y0, innerTop + d);
 
-  let newX: number;
-  if (side === "front") {
-    // Front card extends right up to the central fold/divider line (foldX)
-    newX = Math.max(0, foldX - newW);
-  } else {
-    // Back card starts from the central fold/divider line (foldX)
-    newX = foldX;
+  if (side === "front" && x0 + w > foldX) {
+    w = foldX - x0;
+    h = Math.round(w / targetAspect);
+  } else if (side === "back" && x0 < foldX) {
+    x0 = foldX;
   }
 
   return {
-    x: newX,
-    y: newY,
-    width: Math.min(containerW - newX, newW),
-    height: Math.min(containerH - newY, newH),
+    x: Math.max(0, x0),
+    y: Math.max(0, y0),
+    width: Math.min(w, containerW - x0),
+    height: Math.min(h, containerH - y0),
   };
 }
 
@@ -1319,11 +1447,20 @@ export function detectAadhaarCardInPixelBuffer(
     };
   }
 
-  // 1. Search for lowest full-width dashed cut line around Y = 0.722 * H (search range 0.65 * H to 0.78 * H)
+  // 1. Search for dashed cut line around Y = 0.7224 * H (search range 0.65 * H to 0.78 * H)
   const cutLineCandidates = findDashedHorizontalRows(buffer, H * 0.65, H * 0.78, 8, 140);
-  const cutLineY = cutLineCandidates.length > 0
-    ? cutLineCandidates[cutLineCandidates.length - 1]
-    : Math.round(0.7224 * H);
+  let cutLineY = Math.round(ref.front.yMin * H);
+  if (cutLineCandidates.length > 0) {
+    const targetY = ref.front.yMin * H;
+    let bestDiff = Infinity;
+    for (const cy of cutLineCandidates) {
+      const diff = Math.abs(cy - targetY);
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        cutLineY = cy;
+      }
+    }
+  }
 
   // 2. Detect vertical dashed fold near X = 0.5004 * W
   const foldCol = findVerticalFoldColumn(
@@ -1338,77 +1475,57 @@ export function detectAadhaarCardInPixelBuffer(
   const foldX = foldCol ?? Math.round(0.5004 * W);
 
   // 3. Locate bottom edge using solid dark border across card row (around Y = 0.9261 * H)
+  // Rejects red rows using excludeRedRows: true so the red line above the slogan does not hijack the bottom border
+  // Search within front card span (0.10W to 0.45W) to avoid middle fold gap and downsampling attenuation
   const solidBottomRows = findSolidHorizontalBorders(
     buffer,
     H * 0.88,
     H * 0.96,
-    W * 0.1,
-    W * 0.9,
+    W * 0.10,
+    W * 0.45,
     140,
-    0.55
+    0.35,
+    true
   );
-  const bottomBorderY = solidBottomRows.length > 0
-    ? solidBottomRows[solidBottomRows.length - 1]
-    : Math.round(0.9261 * H);
-
-  // 4. Locate solid vertical borders (outer left ~0.08W, inner left ~0.49W, inner right ~0.51W, outer right ~0.92W)
-  const cardHeight = Math.max(20, bottomBorderY - cutLineY);
-  const leftOuterCols = findSolidVerticalBorders(buffer, W * 0.05, W * 0.12, cutLineY, bottomBorderY, 140, 0.5);
-  const leftInnerCols = findSolidVerticalBorders(buffer, foldX - W * 0.04, foldX - 1, cutLineY, bottomBorderY, 140, 0.5);
-  const rightInnerCols = findSolidVerticalBorders(buffer, foldX + 1, foldX + W * 0.04, cutLineY, bottomBorderY, 140, 0.5);
-  const rightOuterCols = findSolidVerticalBorders(buffer, W * 0.88, W * 0.95, cutLineY, bottomBorderY, 140, 0.5);
-
-  const leftX1 = leftOuterCols.length > 0 ? leftOuterCols[0] : Math.round(0.0796 * W);
-  const leftX2 = leftInnerCols.length > 0 ? leftInnerCols[leftInnerCols.length - 1] : Math.round(0.4922 * W);
-  const rightX1 = rightInnerCols.length > 0 ? rightInnerCols[0] : Math.round(0.5086 * W);
-  const rightX2 = rightOuterCols.length > 0 ? rightOuterCols[rightOuterCols.length - 1] : Math.round(0.9212 * W);
-
-  // Inset crop by 2–4 pixels to remove border residue and scissors symbols
-  const inset = Math.max(2, Math.round(Math.min(W, H) * 0.002));
-
-  let frontCandidate: CropCoordinates = {
-    x: Math.max(0, leftX1 + inset),
-    y: Math.max(0, cutLineY + inset),
-    width: Math.max(20, leftX2 - leftX1 - inset * 2),
-    height: Math.max(20, cardHeight - inset * 2),
-  };
-
-  let backCandidate: CropCoordinates = {
-    x: Math.max(0, rightX1 + inset),
-    y: Math.max(0, cutLineY + inset),
-    width: Math.max(20, rightX2 - rightX1 - inset * 2),
-    height: Math.max(20, cardHeight - inset * 2),
-  };
-
-  // If solid border detection failed, check for colored bounding box
-  const hasSolidDetection = leftOuterCols.length > 0 && rightOuterCols.length > 0;
-  if (!hasSolidDetection) {
-    const leftColored = findCardBoundsInRegion(buffer, defaultFrontCrop, 35);
-    const rightColored = findCardBoundsInRegion(buffer, defaultBackCrop, 35);
-    if (leftColored && leftColored.width >= W * 0.25) frontCandidate = leftColored;
-    if (rightColored && rightColored.width >= W * 0.25) backCandidate = rightColored;
+  let bottomBorderY = Math.round(ref.front.yMax * H);
+  if (solidBottomRows.length > 0) {
+    bottomBorderY = Math.max(...solidBottomRows);
   }
 
-  // 5. Dimension harmonization and aspect ratio enforcement (~1.565):
-  // Ensure front and back crops have matching dimensions within 2% and aligned baseline
-  const commonY = Math.min(frontCandidate.y, backCandidate.y);
-  const commonH = Math.round((frontCandidate.height + backCandidate.height) / 2);
-  const targetAspect = 1052 / 672; // ~1.565
-  const commonW = Math.round(commonH * targetAspect);
+  // 4. Locate solid vertical borders:
+  // - Left outer: 0.05W to 0.12W
+  // - Left inner: foldX - 0.03W to foldX - 1
+  // - Right inner: foldX + 1 to foldX + 0.03W
+  // - Right outer: 0.88W to 0.95W
+  const leftOuterCols = findSolidVerticalBorders(buffer, W * 0.05, W * 0.12, cutLineY, bottomBorderY, 140, 0.35);
+  const leftInnerCols = findSolidVerticalBorders(buffer, foldX - W * 0.03, foldX - 1, cutLineY, bottomBorderY, 140, 0.35);
+  const rightInnerCols = findSolidVerticalBorders(buffer, foldX + 1, foldX + W * 0.03, cutLineY, bottomBorderY, 140, 0.35);
+  const rightOuterCols = findSolidVerticalBorders(buffer, W * 0.88, W * 0.95, cutLineY, bottomBorderY, 140, 0.35);
 
-  frontCandidate = {
-    x: Math.max(0, Math.min(foldX - commonW, frontCandidate.x)),
-    y: Math.max(Math.round(H * 0.70), Math.min(H - commonH, commonY)),
-    width: Math.min(W, commonW),
-    height: Math.min(H, commonH),
-  };
+  const frontInnerX0 = leftOuterCols.length > 0 ? leftOuterCols[leftOuterCols.length - 1] + 1 : Math.round(ref.front.xMin * W);
+  const frontInnerX1 = leftInnerCols.length > 0 ? leftInnerCols[0] : Math.round(ref.front.xMax * W);
+  const backInnerX0 = rightInnerCols.length > 0 ? rightInnerCols[rightInnerCols.length - 1] + 1 : Math.round(ref.back.xMin * W);
+  const backInnerX1 = rightOuterCols.length > 0 ? rightOuterCols[0] : Math.round(ref.back.xMax * W);
+  const innerTop = cutLineY + 1;
+  const innerBottom = bottomBorderY;
 
-  backCandidate = {
-    x: Math.max(foldX, Math.min(W - commonW, backCandidate.x)),
-    y: Math.max(Math.round(H * 0.70), Math.min(H - commonH, commonY)),
-    width: Math.min(W, commonW),
-    height: Math.min(H, commonH),
-  };
+  // Solid border detection status
+  const hasSolidDetection = leftOuterCols.length > 0 && rightOuterCols.length > 0 && solidBottomRows.length > 0;
+
+  // 5. Calculate CR80 capture area directly from detected inner boundaries
+  const captured = captureAadhaarFromBorders(
+    frontInnerX0,
+    frontInnerX1,
+    backInnerX0,
+    backInnerX1,
+    innerTop,
+    innerBottom,
+    W,
+    H,
+    foldX
+  );
+  let frontCandidate = captured.frontCrop;
+  let backCandidate = captured.backCrop;
 
   // 6. Content-based Front/Back confirmation
   const leftSub = extractSubBuffer(buffer, frontCandidate);
@@ -1425,14 +1542,6 @@ export function detectAadhaarCardInPixelBuffer(
     swapped = true;
   }
 
-  // If capture area expansion was explicitly requested
-  if (options.expandCaptureArea) {
-    finalFront = expandAadhaarCardCaptureArea(finalFront, swapped ? "back" : "front", foldX, W, H);
-    if (finalBack) {
-      finalBack = expandAadhaarCardCaptureArea(finalBack, swapped ? "front" : "back", foldX, W, H);
-    }
-  }
-
   return {
     detected: true,
     confidence: hasSolidDetection ? 0.98 : 0.93,
@@ -1440,6 +1549,11 @@ export function detectAadhaarCardInPixelBuffer(
     backCrop: finalBack,
     layout: "aadhaar",
     strategyUsed: "aadhaar-cutline-borders-lower-pvc",
+    debugInfo: {
+      contrastScore: 0.9,
+      edgeScore: hasSolidDetection ? 0.95 : 0.8,
+      detectedCount: 2,
+    },
     contentClassification: {
       frontConfidence: classification.confidence,
       backConfidence: classification.confidence,
@@ -2697,6 +2811,195 @@ export function detectBottomDualDocumentInPixelBuffer(
 }
 
 /**
+ * Refines Aadhaar Card borders on the full-resolution image within ±15 px of initial estimates.
+ */
+function refineAadhaarBordersOnSourceImage(
+  sourceImage: CanvasImageSource,
+  nativeWidth: number,
+  nativeHeight: number,
+  initialBorders: {
+    frontInnerX0: number;
+    frontInnerX1: number;
+    backInnerX0: number;
+    backInnerX1: number;
+    innerTop: number;
+    innerBottom: number;
+  }
+): {
+  frontInnerX0: number;
+  frontInnerX1: number;
+  backInnerX0: number;
+  backInnerX1: number;
+  innerTop: number;
+  innerBottom: number;
+} {
+  let { frontInnerX0, frontInnerX1, backInnerX0, backInnerX1, innerTop, innerBottom } = initialBorders;
+
+  try {
+    const createStripCanvas = (w: number, h: number) => {
+      if (typeof OffscreenCanvas !== "undefined") {
+        return new OffscreenCanvas(w, h);
+      }
+      if (typeof document !== "undefined") {
+        const c = document.createElement("canvas");
+        c.width = w;
+        c.height = h;
+        return c;
+      }
+      return null;
+    };
+
+    const stripCanvas = createStripCanvas(nativeWidth, 35);
+    if (!stripCanvas) return initialBorders;
+    const stripCtx = stripCanvas.getContext("2d", { willReadFrequently: true }) as
+      | CanvasRenderingContext2D
+      | OffscreenCanvasRenderingContext2D
+      | null;
+    if (!stripCtx) return initialBorders;
+
+    // 1. Refine dashed cut line (innerTop - 1)
+    const cutSearchMinY = Math.max(0, innerTop - 16);
+    const cutSearchH = Math.min(32, nativeHeight - cutSearchMinY);
+    stripCanvas.width = nativeWidth;
+    stripCanvas.height = cutSearchH;
+    stripCtx.drawImage(sourceImage, 0, cutSearchMinY, nativeWidth, cutSearchH, 0, 0, nativeWidth, cutSearchH);
+    const cutImgData = stripCtx.getImageData(0, 0, nativeWidth, cutSearchH);
+    const cutRows = findDashedHorizontalRows(
+      { data: cutImgData.data, width: nativeWidth, height: cutSearchH },
+      0,
+      cutSearchH,
+      8,
+      140
+    );
+    if (cutRows.length > 0) {
+      const targetLocalY = innerTop - 1 - cutSearchMinY;
+      let bestLocalY = cutRows[0];
+      let minDiff = Infinity;
+      for (const cy of cutRows) {
+        const diff = Math.abs(cy - targetLocalY);
+        if (diff < minDiff) {
+          minDiff = diff;
+          bestLocalY = cy;
+        }
+      }
+      innerTop = cutSearchMinY + bestLocalY + 1;
+    }
+
+    // 2. Refine solid bottom border
+    const botSearchMinY = Math.max(0, innerBottom - 16);
+    const botSearchH = Math.min(32, nativeHeight - botSearchMinY);
+    const botSampleX = Math.round(nativeWidth * 0.10);
+    const botSampleW = Math.round(nativeWidth * 0.35);
+    stripCanvas.width = botSampleW;
+    stripCanvas.height = botSearchH;
+    stripCtx.drawImage(sourceImage, botSampleX, botSearchMinY, botSampleW, botSearchH, 0, 0, botSampleW, botSearchH);
+    const botImgData = stripCtx.getImageData(0, 0, botSampleW, botSearchH);
+    const botRows = findSolidHorizontalBorders(
+      { data: botImgData.data, width: botSampleW, height: botSearchH },
+      0,
+      botSearchH,
+      0,
+      botSampleW,
+      140,
+      0.35,
+      true
+    );
+    if (botRows.length > 0) {
+      const bestLocalY = Math.max(...botRows);
+      innerBottom = botSearchMinY + bestLocalY;
+    }
+
+    // 3. Refine vertical borders between innerTop and innerBottom
+    const vertH = Math.min(100, Math.max(20, innerBottom - innerTop));
+    const vertY = innerTop + Math.round((innerBottom - innerTop) * 0.2);
+
+    // 3a. Left outer border
+    const loSearchMinX = Math.max(0, frontInnerX0 - 16);
+    const loSearchW = Math.min(32, nativeWidth - loSearchMinX);
+    stripCanvas.width = loSearchW;
+    stripCanvas.height = vertH;
+    stripCtx.drawImage(sourceImage, loSearchMinX, vertY, loSearchW, vertH, 0, 0, loSearchW, vertH);
+    const loImgData = stripCtx.getImageData(0, 0, loSearchW, vertH);
+    const loCols = findSolidVerticalBorders(
+      { data: loImgData.data, width: loSearchW, height: vertH },
+      0,
+      loSearchW,
+      0,
+      vertH,
+      140,
+      0.35
+    );
+    if (loCols.length > 0) {
+      frontInnerX0 = loSearchMinX + loCols[loCols.length - 1] + 1;
+    }
+
+    // 3b. Left inner border
+    const liSearchMinX = Math.max(0, frontInnerX1 - 16);
+    const liSearchW = Math.min(32, nativeWidth - liSearchMinX);
+    stripCanvas.width = liSearchW;
+    stripCanvas.height = vertH;
+    stripCtx.drawImage(sourceImage, liSearchMinX, vertY, liSearchW, vertH, 0, 0, liSearchW, vertH);
+    const liImgData = stripCtx.getImageData(0, 0, liSearchW, vertH);
+    const liCols = findSolidVerticalBorders(
+      { data: liImgData.data, width: liSearchW, height: vertH },
+      0,
+      liSearchW,
+      0,
+      vertH,
+      140,
+      0.35
+    );
+    if (liCols.length > 0) {
+      frontInnerX1 = liSearchMinX + liCols[0];
+    }
+
+    // 3c. Right inner border
+    const riSearchMinX = Math.max(0, backInnerX0 - 16);
+    const riSearchW = Math.min(32, nativeWidth - riSearchMinX);
+    stripCanvas.width = riSearchW;
+    stripCanvas.height = vertH;
+    stripCtx.drawImage(sourceImage, riSearchMinX, vertY, riSearchW, vertH, 0, 0, riSearchW, vertH);
+    const riImgData = stripCtx.getImageData(0, 0, riSearchW, vertH);
+    const riCols = findSolidVerticalBorders(
+      { data: riImgData.data, width: riSearchW, height: vertH },
+      0,
+      riSearchW,
+      0,
+      vertH,
+      140,
+      0.35
+    );
+    if (riCols.length > 0) {
+      backInnerX0 = riSearchMinX + riCols[riCols.length - 1] + 1;
+    }
+
+    // 3d. Right outer border
+    const roSearchMinX = Math.max(0, backInnerX1 - 16);
+    const roSearchW = Math.min(32, nativeWidth - roSearchMinX);
+    stripCanvas.width = roSearchW;
+    stripCanvas.height = vertH;
+    stripCtx.drawImage(sourceImage, roSearchMinX, vertY, roSearchW, vertH, 0, 0, roSearchW, vertH);
+    const roImgData = stripCtx.getImageData(0, 0, roSearchW, vertH);
+    const roCols = findSolidVerticalBorders(
+      { data: roImgData.data, width: roSearchW, height: vertH },
+      0,
+      roSearchW,
+      0,
+      vertH,
+      140,
+      0.35
+    );
+    if (roCols.length > 0) {
+      backInnerX1 = roSearchMinX + roCols[0];
+    }
+  } catch (e) {
+    // Fall back gracefully to initial borders if canvas extraction is not supported
+  }
+
+  return { frontInnerX0, frontInnerX1, backInnerX0, backInnerX1, innerTop, innerBottom };
+}
+
+/**
  * Runs dual document detection on a CanvasImageSource in browser environments.
  * Scales detected front and back crops accurately back to native image dimensions.
  */
@@ -2798,10 +3101,35 @@ export async function detectDualDocumentBoundaries(
   const isAadhaar = normType === "aadhaar";
   if (isAadhaar && frontCrop) {
     const foldX = backCrop ? backCrop.x : Math.round(frontCrop.x + frontCrop.width);
-    frontCrop = expandAadhaarCardCaptureArea(frontCrop, "front", foldX, nativeWidth, nativeHeight);
-    if (backCrop) {
-      backCrop = expandAadhaarCardCaptureArea(backCrop, "back", foldX, nativeWidth, nativeHeight);
-    }
+    const ref = AADHAAR_CARD_MEASUREMENTS;
+
+    // Initial inner boundaries derived from reference card layout
+    const initialBorders = {
+      frontInnerX0: Math.round(ref.front.xMin * nativeWidth),
+      frontInnerX1: Math.round(ref.front.xMax * nativeWidth),
+      backInnerX0: Math.round(ref.back.xMin * nativeWidth),
+      backInnerX1: Math.round(ref.back.xMax * nativeWidth),
+      innerTop: Math.round(ref.front.yMin * nativeHeight) + Math.round((4771 - 4768) * (nativeHeight / 6600)),
+      innerBottom: Math.round(ref.front.yMax * nativeHeight),
+    };
+
+    // Full-resolution border re-scan within ±15 px
+    const refined = refineAadhaarBordersOnSourceImage(sourceImage, nativeWidth, nativeHeight, initialBorders);
+
+    const captured = captureAadhaarFromBorders(
+      refined.frontInnerX0,
+      refined.frontInnerX1,
+      refined.backInnerX0,
+      refined.backInnerX1,
+      refined.innerTop,
+      refined.innerBottom,
+      nativeWidth,
+      nativeHeight,
+      foldX
+    );
+
+    frontCrop = captured.frontCrop;
+    backCrop = captured.backCrop;
   }
 
   return {

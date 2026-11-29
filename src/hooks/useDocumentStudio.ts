@@ -922,14 +922,16 @@ export function useDocumentStudio(
           rendered.width,
           rendered.height,
           targetAspect,
-          isSingleSided
+          isSingleSided,
+          sourceLayoutMode,
+          selectedDocType
         );
       } catch (err) {
         const classified = classifyPdfLoadError(err);
         setSource((prev) => ({ ...prev, isLoading: false, error: classified.message }));
       }
     },
-    [source.file, source.fileType, source.pageCount, source.previewUrl, targetAspect, isSingleSided, executeDetectionAndCropping]
+    [source.file, source.fileType, source.pageCount, source.previewUrl, targetAspect, isSingleSided, sourceLayoutMode, selectedDocType, executeDetectionAndCropping]
   );
 
   /**
@@ -1172,10 +1174,10 @@ export function useDocumentStudio(
       targetAspect,
       isSingleSided,
       sourceLayoutMode,
-      undefined,
+      selectedDocType,
       false // Manual crops override automatic detection
     );
-  }, [source.previewUrl, source.dimensions, targetAspect, isSingleSided, sourceLayoutMode, executeDetectionAndCropping]);
+  }, [source.previewUrl, source.dimensions, targetAspect, isSingleSided, sourceLayoutMode, selectedDocType, executeDetectionAndCropping]);
 
   /**
    * Switches the active source layout mode and immediately re-evaluates crops.
@@ -1191,12 +1193,12 @@ export function useDocumentStudio(
           targetAspect,
           isSingleSided,
           mode,
-          undefined,
+          selectedDocType,
           true // Force reset manual crops
         );
       }
     },
-    [source.previewUrl, source.dimensions, targetAspect, isSingleSided, executeDetectionAndCropping]
+    [source.previewUrl, source.dimensions, targetAspect, isSingleSided, selectedDocType, executeDetectionAndCropping]
   );
 
   /**
@@ -1326,10 +1328,10 @@ export function useDocumentStudio(
       targetAspect,
       isSingleSided,
       sourceLayoutMode,
-      undefined,
+      selectedDocType,
       true // Force reset manual crops
     );
-  }, [source.previewUrl, source.dimensions, targetAspect, isSingleSided, sourceLayoutMode, executeDetectionAndCropping]);
+  }, [source.previewUrl, source.dimensions, targetAspect, isSingleSided, sourceLayoutMode, selectedDocType, executeDetectionAndCropping]);
 
   /**
    * Updates an individual enhancement property for a specific side (front or back).

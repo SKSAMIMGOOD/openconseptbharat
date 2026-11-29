@@ -95,46 +95,38 @@ export const PAN_CARD_CAPTURE_SPEC = {
 } as const;
 
 /**
- * Exact Measured Normalized Coordinates for Aadhaar Card (US Letter 2550 x 3300 px at 300 DPI)
+ * Exact Measured Normalized Coordinates for Aadhaar Card (US Letter 5100 x 6600 px at 600 DPI)
  * Reference measurements:
- * - Horizontal dashed cut line: Y ~ 2382–2383 (normalized ~0.722)
- * - Vertical fold: X ~ 1275–1277 (normalized ~0.5004)
- * - Front card: X 203–1255, Y 2384–3056 (approx 1052 x 672 px)
- * - Back card: X 1297–2349, Y 2384–3056 (approx 1052 x 672 px)
+ * - Dashed cut line: Y ~ 4766–4770 (normalized ~0.7224)
+ * - Vertical fold: X ~ 2551.5 (normalized ~0.5004)
+ * - Front card: X 406–2511, Y 4771–6112 (norm: X 0.0796–0.4922, Y 0.7224–0.9261)
+ * - Back card: X 2594–4698, Y 4771–6112 (norm: X 0.5086–0.9212, Y 0.7224–0.9261)
  */
 export const AADHAAR_CARD_MEASUREMENTS: DocumentReferenceMeasurement = {
   front: {
-    xMin: 0.0796, // 203 / 2550
-    xMax: 0.4922, // 1255 / 2550
-    yMin: 0.7224, // 2384 / 3300
-    yMax: 0.9261, // 3056 / 3300
+    xMin: 0.0796, // 406 / 5100
+    xMax: 0.4922, // 2510 / 5100
+    yMin: 0.7224, // 4768 / 6600
+    yMax: 0.9261, // 6112 / 6600
   },
   back: {
-    xMin: 0.5086, // 1297 / 2550
-    xMax: 0.9212, // 2349 / 2550
-    yMin: 0.7224, // 2384 / 3300
-    yMax: 0.9261, // 3056 / 3300
+    xMin: 0.5086, // 2594 / 5100
+    xMax: 0.9212, // 4698 / 5100
+    yMin: 0.7224, // 4768 / 6600
+    yMax: 0.9261, // 6112 / 6600
   },
-  approxWidthPx: 1052,
-  approxHeightPx: 672,
-  aspectRatio: 1052 / 672, // ~1.565
-  description: "Aadhaar Card lower PVC card section with dashed cut line Y~0.722 and solid card borders",
+  approxWidthPx: 2105,
+  approxHeightPx: 1341,
+  aspectRatio: 1011 / 638, // ISO CR80 aspect ratio ~1.5846
+  description: "Aadhaar Card lower PVC card section with dashed cut line Y~0.7224 and solid card borders",
 };
 
 /**
  * Standard Capture Area Specifications for Aadhaar Card in Document Studio:
- * - Base auto-detected core region: ~1913 × 1206 px (aspect ratio ~1.5862)
- * - Expanded capturing area: 2072 × 1307 px (aspect ratio ~1.5853 ISO/IEC 7810 ID-1 CR80)
- * - Captures the full card including bottom slogan "मेरा आधार, मेरी पहचान", central fold divider, and top emblem/header
+ * - Target aspect ratio: ISO/IEC 7810 ID-1 CR80 standard (1011 / 638 ~ 1.5846)
  */
 export const AADHAAR_CARD_CAPTURE_SPEC = {
-  widthPx: 2072,
-  heightPx: 1307,
-  baseWidthPx: 1913,
-  baseHeightPx: 1206,
-  aspectRatio: 2072 / 1307, // ~1.5853 (CR80 standard: 85.60 mm x 53.98 mm)
-  scaleWidth: 2072 / 1913, // ~1.0831155
-  scaleHeight: 1307 / 1206, // ~1.0837479
+  aspectRatio: 1011 / 638, // ~1.5846 (CR80 standard: 85.60 mm x 53.98 mm)
 } as const;
 
 /**

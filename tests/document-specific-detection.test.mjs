@@ -29,6 +29,7 @@ import {
   expandPanCardCaptureArea,
   expandRationCardCaptureArea,
   expandAadhaarCardCaptureArea,
+  captureAadhaarFromBorders,
 } from "../src/lib/document/document-detector.ts";
 
 import {
@@ -321,50 +322,101 @@ describe("TEST 2: Aadhaar Card Document-Specific Detection", () => {
     assert.ok(hDiff < 0.05, `Height difference between sides (${hDiff}) should be < 5%`);
   });
 
-  test("expands Aadhaar Card capturing area from detected core (~1913 x 1206) to full card (2072 x 1307 px) conforming to ISO CR80", () => {
-    // Verified against user reference document:
-    // Native document rendered at high resolution
-    const nativeW = 4961;
-    const nativeH = 7016;
-    const foldX = 2482;
+  test("calculates Aadhaar Card capturing area from detected borders for US Letter reference document at 600 DPI", () => {
+    // Ground truth from Section 2 & 4:
+    // Rendered width: 5100 px, height: 6600 px at 600 DPI (US Letter: 612 x 792 pt)
+    const nativeW = 5100;
+    const nativeH = 6600;
+    const foldX = 2552;
+    const renderDpi = nativeW / (612 / 72); // 600 DPI
 
-    // Detected core crop (1913 x 1206 px)
-    const baseCoreCrop = {
-      x: 569,
-      y: 5080,
-      width: 1913,
-      height: 1206,
-    };
+    // Inner boundaries:
+    // Front: innerLeft = 406, innerRight = 2511
+    // Back:  innerLeft = 2594, innerRight = 4698
+    // Shared: innerTop = 4771, innerBottom = 6112
+    const innerTop = 4771;
+    const innerBottom = 6112;
+    const commonVerticalBounds = { innerTop, innerBottom };
 
-    // Expand front capturing area
-    const expandedFront = expandAadhaarCardCaptureArea(baseCoreCrop, "front", foldX, nativeW, nativeH);
+    const frontInner = { x: 406, y: innerTop, width: 2511 - 406, height: innerBottom - innerTop };
+    const backInner = { x: 2594, y: innerTop, width: 4698 - 2594, height: innerBottom - innerTop };
 
-    assert.equal(expandedFront.width, 2072, "Front capture width must expand to 2072 px");
-    assert.equal(expandedFront.height, 1307, "Front capture height must expand to 1307 px");
-    assert.equal(expandedFront.x + expandedFront.width, foldX, "Front crop right edge must touch vertical fold without crossing");
-    assert.ok(expandedFront.y < baseCoreCrop.y, "Top Y must shift upward to accommodate emblem");
-    assert.ok(
-      expandedFront.y + expandedFront.height > baseCoreCrop.y + baseCoreCrop.height,
-      "Bottom edge must expand downward to capture 'मेरा आधार, मेरी पहचान' slogan"
+    const captured = captureAadhaarFromBorders(
+      frontInner.x,
+      frontInner.x + frontInner.width,
+      backInner.x,
+      backInner.x + backInner.width,
+      innerTop,
+      innerBottom,
+      nativeW,
+      nativeH,
+      foldX
+    );
+    const frontCapture = captured.frontCrop;
+    const backCapture = captured.backCrop;
+
+    // Expected US Letter Target Coordinates (Section 2):
+    // Front: x: 420, y: 4786, x1: 2496, y1: 6096, width: 2076, height: 1310
+    // Back:  x: 2608, y: 4786, x1: 4684, y1: 6096, width: 2076, height: 1310
+    assert.equal(frontCapture.x, 420, "Front X must match 420");
+    assert.equal(frontCapture.y, 4786, "Front Y must match 4786");
+    assert.equal(frontCapture.x + frontCapture.width, 2496, "Front X1 must match 2496");
+    assert.equal(frontCapture.y + frontCapture.height, 6096, "Front Y1 must match 6096");
+    assert.equal(frontCapture.width, 2076, "Front width must match 2076");
+    assert.equal(frontCapture.height, 1310, "Front height must match 1310");
+
+    assert.equal(backCapture.x, 2608, "Back X must match 2608");
+    assert.equal(backCapture.y, 4786, "Back Y must match 4786");
+    assert.equal(backCapture.x + backCapture.width, 4684, "Back X1 must match 4684");
+    assert.equal(backCapture.y + backCapture.height, 6096, "Back Y1 must match 6096");
+    assert.equal(backCapture.width, 2076, "Back width must match 2076");
+    assert.equal(backCapture.height, 1310, "Back height must match 1310");
+
+    // Acceptance criteria validations:
+    // 1. Both sides share identical Y and height
+    assert.equal(frontCapture.y, backCapture.y, "Both sides must have identical Y");
+    assert.equal(frontCapture.height, backCapture.height, "Both sides must have identical height");
+    assert.equal(frontCapture.width, backCapture.width, "Both sides must have identical width");
+
+    // 2. Aspect ratio equals 1011 / 638 (~1.5847)
+    const aspect = frontCapture.width / frontCapture.height;
+    assert.ok(Math.abs(aspect - 1011 / 638) < 0.001, "Aspect ratio must match CR80 (1011 / 638)");
+
+    // 3. Margin d = round(0.6 * 600 / 25.4) = 14 px clearance from inner boundaries
+    assert.equal(frontCapture.x - frontInner.x, 14, "Left clearance must be 14 px");
+
+    // 4. Stays inside actual card borders, excludes fold line and cut line
+    assert.ok(frontCapture.x + frontCapture.width < foldX, "Front must not cross fold line");
+    assert.ok(backCapture.x > foldX, "Back must not cross fold line");
+    assert.ok(frontCapture.y > 4770, "Capture must exclude dashed cut line");
+    assert.ok(frontCapture.y + frontCapture.height < 6112, "Capture must stay above black bottom border");
+  });
+
+  test("verifies resolution-independent Aadhaar margin calculation at 300 DPI", () => {
+    // 300 DPI: renderedWidth ~2550 px
+    const renderDpi = 300;
+    const d = Math.round((0.6 * renderDpi) / 25.4);
+    assert.equal(d, 7, "Margin d at 300 DPI must be 7 px");
+
+    const innerTop = 2386;
+    const innerBottom = 3056;
+    const commonVerticalBounds = { innerTop, innerBottom };
+
+    const frontInner = { x: 203, y: innerTop, width: 1255 - 203, height: innerBottom - innerTop };
+
+    const frontCapture = expandAadhaarCardCaptureArea(
+      frontInner,
+      "front",
+      1276,
+      2550,
+      3300,
+      renderDpi,
+      commonVerticalBounds
     );
 
-    // Expand back capturing area
-    const baseBackCrop = {
-      x: foldX,
-      y: 5080,
-      width: 1913,
-      height: 1206,
-    };
-    const expandedBack = expandAadhaarCardCaptureArea(baseBackCrop, "back", foldX, nativeW, nativeH);
-
-    assert.equal(expandedBack.width, 2072, "Back capture width must expand to 2072 px");
-    assert.equal(expandedBack.height, 1307, "Back capture height must expand to 1307 px");
-    assert.equal(expandedBack.x, foldX, "Back crop left edge must align with vertical fold");
-    assert.equal(expandedBack.y, expandedFront.y, "Front and back vertical coordinates must harmonize");
-
-    // Aspect ratio check for ISO CR80 compliance
-    const aspect = expandedFront.width / expandedFront.height;
-    assert.ok(Math.abs(aspect - AADHAAR_CARD_CAPTURE_SPEC.aspectRatio) < 0.001, "Aspect ratio must match CR80 specification");
+    assert.equal(frontCapture.x, frontInner.x + 7, "Front X start must have 7 px clearance at 300 DPI");
+    const aspect = frontCapture.width / frontCapture.height;
+    assert.ok(Math.abs(aspect - 1011 / 638) < 0.002, "Aspect ratio must be preserved at 300 DPI");
   });
 });
 
