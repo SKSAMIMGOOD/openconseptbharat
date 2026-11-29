@@ -9,6 +9,7 @@ import type {
   DocumentSide,
   CustomSidesMode,
   DocumentReferenceMeasurement,
+  NormalizedCardCoordinates,
 } from "@/types/document-studio";
 
 export const ALLOWED_IMAGE_MIME_TYPES = [
