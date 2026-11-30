@@ -952,7 +952,7 @@ describe("PHASE 4: Document Studio — Print Layout Settings", () => {
       assert.equal(backRatio, expectedRatio);
     });
 
-    test("centers cards independently within their respective halves when alignment is center", () => {
+    test("maintains exactly 1mm gap between front and back sections for 4x6 foldable layout", () => {
       const front = createMockSideResult();
       const back = createMockSideResult();
       const layout = {
@@ -973,15 +973,42 @@ describe("PHASE 4: Document Studio — Print Layout Settings", () => {
       const frontItem = result.items[0];
       const backItem = result.items[1];
 
-      // Front vertical center in [0, 76.2]:
-      // Center Y should be close to 76.2 / 2 = 38.1
-      const frontCenterY = frontItem.yMm + frontItem.heightMm / 2;
-      assert.ok(Math.abs(frontCenterY - foldLineY / 2) < 2.0);
+      // Separation gap between front bottom and back top must be exactly 1mm
+      const gapMm = Number((backItem.yMm - (frontItem.yMm + frontItem.heightMm)).toFixed(2));
+      assert.equal(gapMm, 1.0, "Gap between front and back sections must be exactly 1mm");
 
-      // Back vertical center in [76.2, 152.4]:
-      // Center Y should be close to 76.2 + 76.2 / 2 = 114.3
-      const backCenterY = backItem.yMm + backItem.heightMm / 2;
-      assert.ok(Math.abs(backCenterY - (foldLineY + foldLineY / 2)) < 2.0);
+      // Symmetrical 0.5mm clearance on each side of the fold line
+      const frontDistToFold = Number((foldLineY - (frontItem.yMm + frontItem.heightMm)).toFixed(2));
+      const backDistToFold = Number((backItem.yMm - foldLineY).toFixed(2));
+      assert.equal(frontDistToFold, 0.5, "Front card must end 0.5mm before the fold line");
+      assert.equal(backDistToFold, 0.5, "Back card must start 0.5mm after the fold line");
+    });
+
+    test("consistently applies 1mm gap on 4x6 combined mode across all document types (Aadhaar, PAN, Ration, Voter)", () => {
+      const docTypes = ["aadhaar", "pan", "ration-card", "voter-id"];
+      const layout = {
+        ...createDefaultPrintLayoutSettings(),
+        paperSize: "4x6",
+      };
+
+      for (const docType of docTypes) {
+        const front = createMockSideResult({ printSettings: createDefaultPrintSettings(docType) });
+        const back = createMockSideResult({ printSettings: createDefaultPrintSettings(docType) });
+
+        const result = calculatePrintPaperLayout({
+          layout,
+          mode: "combined",
+          arrangement: "vertical",
+          front,
+          back,
+        });
+
+        const frontItem = result.items[0];
+        const backItem = result.items[1];
+        const gapMm = Number((backItem.yMm - (frontItem.yMm + frontItem.heightMm)).toFixed(2));
+
+        assert.equal(gapMm, 1.0, `Document type ${docType} must have exactly 1mm gap`);
+      }
     });
 
     test("single-sided printing on 4x6 (front-only or back-only) prints upright with rotation 0", () => {

@@ -1018,9 +1018,9 @@ export function findPanBluePanelBounds(
     }
   }
 
-  // Threshold: at least 20% of region height/width must be non-white card pixels
-  const colThreshold = Math.max(1, Math.round(regionH * 0.20));
-  const rowThreshold = Math.max(1, Math.round(regionW * 0.20));
+  // Threshold: at least 75% of region height/width must be non-white card pixels
+  const colThreshold = Math.max(1, Math.round(regionH * 0.75));
+  const rowThreshold = Math.max(1, Math.round(regionW * 0.75));
 
   let firstCol = -1;
   let lastCol = -1;
@@ -1423,25 +1423,25 @@ export function refinePanBlueCardBoundariesOnSourceImage(
     const W = nativeWidth;
 
     // Edge refinement helper within +/- 15 px:
-    // Non-white card pixel condition: min(R, G, B) <= 240 with at least 20% density
+    // Non-white card pixel condition: min(R, G, B) <= 240 with at least 75% density
     const refineBoundary = (initX0: number, initX1: number, initY0: number, initY1: number) => {
       // Relative strip Y coordinates:
       const relY0 = initY0 - stripY0;
       const relY1 = initY1 - stripY0;
-      const sampleH = Math.max(10, relY1 - relY0 - 40);
-      const sampleW = Math.max(10, initX1 - initX0 - 40);
+      const cardH = Math.max(1, relY1 - relY0);
+      const cardW = Math.max(1, initX1 - initX0);
 
-      // Left edge x0:
+      // Left edge x0: scan from initX0 - 15 to initX0 + 15
       let bestX0 = initX0;
       for (let x = initX0 - 15; x <= initX0 + 15; x++) {
         if (x < 0 || x >= W) continue;
         let nonWhite = 0;
-        for (let y = relY0 + 20; y <= relY1 - 20; y++) {
+        for (let y = relY0; y < relY1; y++) {
           if (y < 0 || y >= stripH) continue;
           const idx = (y * W + x) * 4;
           if (Math.min(data[idx], data[idx + 1], data[idx + 2]) <= 240) nonWhite++;
         }
-        if (nonWhite / sampleH >= 0.20) {
+        if (nonWhite / cardH >= 0.75) {
           bestX0 = x;
           break;
         }
@@ -1449,19 +1449,19 @@ export function refinePanBlueCardBoundariesOnSourceImage(
 
       // Right edge x1 (exclusive):
       // Scan outward from inside the card (initX1 - 15) towards the right.
-      // Stop when nonWhite density drops below 0.20 to avoid jumping across white margin to dashed cut line.
+      // Stop when nonWhite density drops below 0.75 to avoid jumping across white margin to dashed cut line.
       let bestX1 = initX1;
       let insideFound = false;
       for (let x = initX1 - 15; x <= initX1 + 15; x++) {
         if (x < 0 || x >= W) continue;
         let nonWhite = 0;
-        for (let y = relY0 + 20; y <= relY1 - 20; y++) {
+        for (let y = relY0; y < relY1; y++) {
           if (y < 0 || y >= stripH) continue;
           const idx = (y * W + x) * 4;
           if (Math.min(data[idx], data[idx + 1], data[idx + 2]) <= 240) nonWhite++;
         }
-        const density = nonWhite / sampleH;
-        if (density >= 0.20) {
+        const density = nonWhite / cardH;
+        if (density >= 0.75) {
           insideFound = true;
           bestX1 = x + 1;
         } else if (insideFound) {
@@ -1470,36 +1470,36 @@ export function refinePanBlueCardBoundariesOnSourceImage(
         }
       }
 
-      // Top edge y0:
+      // Top edge y0: scan from initY0 - 15 to initY0 + 15
       let bestY0 = initY0;
       for (let y = relY0 - 15; y <= relY0 + 15; y++) {
         if (y < 0 || y >= stripH) continue;
         let nonWhite = 0;
-        for (let x = initX0 + 20; x <= initX1 - 20; x++) {
+        for (let x = initX0; x < initX1; x++) {
           if (x < 0 || x >= W) continue;
           const idx = (y * W + x) * 4;
           if (Math.min(data[idx], data[idx + 1], data[idx + 2]) <= 240) nonWhite++;
         }
-        if (nonWhite / sampleW >= 0.20) {
-          bestY0 = stripY0 + y;
+        if (nonWhite / cardW >= 0.50) {
+          bestY0 = stripY0 + y + 1;
           break;
         }
       }
 
       // Bottom edge y1 (exclusive):
       // Scan outward from inside the card (relY1 - 15) downwards.
-      // Stop when nonWhite density drops below 0.20 to avoid jumping across white margin to dashed cut line.
+      // Stop when nonWhite density drops below 20% to avoid jumping across white margin to dashed cut line.
       let bestY1 = initY1;
       let insideBottomFound = false;
       for (let y = relY1 - 15; y <= relY1 + 15; y++) {
         if (y < 0 || y >= stripH) continue;
         let nonWhite = 0;
-        for (let x = initX0 + 20; x <= initX1 - 20; x++) {
+        for (let x = initX0; x < initX1; x++) {
           if (x < 0 || x >= W) continue;
           const idx = (y * W + x) * 4;
           if (Math.min(data[idx], data[idx + 1], data[idx + 2]) <= 240) nonWhite++;
         }
-        const density = nonWhite / sampleW;
+        const density = nonWhite / cardW;
         if (density >= 0.20) {
           insideBottomFound = true;
           bestY1 = stripY0 + y + 1;
@@ -1543,36 +1543,57 @@ export function refinePanBlueCardBoundariesOnSourceImage(
     // Front and Back share the exact same y0 and y1
     const commonY0 = Math.round((fRef.y0 + bRef.y0) / 2);
     const commonY1 = Math.round((fRef.y1 + bRef.y1) / 2);
-    const commonHeight = commonY1 - commonY0;
+
+    // Capture inset = round(0.2 * renderDpi / 25.4) on all four sides (5 px at 600 DPI)
+    const isA4 = (nativeWidth / nativeHeight) < 0.74;
+    const pageWidthPt = isA4 ? 595.28 : 612;
+    const renderDpi = nativeWidth / (pageWidthPt / 72);
+    const inset = Math.round((0.2 * renderDpi) / 25.4);
+
+    const finalY0 = commonY0 + inset;
+    const finalY1 = commonY1 - inset;
+    const finalHeight = finalY1 - finalY0;
 
     const refinedFront: CropCoordinates = {
-      x: fRef.x0,
-      y: commonY0,
-      width: fRef.x1 - fRef.x0,
-      height: commonHeight,
+      x: fRef.x0 + inset,
+      y: finalY0,
+      width: (fRef.x1 - inset) - (fRef.x0 + inset),
+      height: finalHeight,
     };
 
     const refinedBack: CropCoordinates = {
-      x: bRef.x0,
-      y: commonY0,
-      width: bRef.x1 - bRef.x0,
-      height: commonHeight,
+      x: bRef.x0 + inset,
+      y: finalY0,
+      width: (bRef.x1 - inset) - (bRef.x0 + inset),
+      height: finalHeight,
     };
 
     return { frontCrop: refinedFront, backCrop: refinedBack };
   } catch {
+    const isA4 = (nativeWidth / nativeHeight) < 0.74;
+    const pageWidthPt = isA4 ? 595.28 : 612;
+    const renderDpi = nativeWidth / (pageWidthPt / 72);
+    const inset = Math.round((0.2 * renderDpi) / 25.4);
+
     const ref = PAN_CARD_MEASUREMENTS;
+    const rawFrontX0 = Math.round(ref.front.xMin * nativeWidth);
+    const rawFrontX1 = Math.round(ref.front.xMax * nativeWidth);
+    const rawBackX0 = Math.round(ref.back.xMin * nativeWidth);
+    const rawBackX1 = Math.round(ref.back.xMax * nativeWidth);
+    const rawY0 = Math.round(ref.front.yMin * nativeHeight);
+    const rawY1 = Math.round(ref.front.yMax * nativeHeight);
+
     const fallbackFront: CropCoordinates = {
-      x: Math.round(ref.front.xMin * nativeWidth),
-      y: Math.round(ref.front.yMin * nativeHeight),
-      width: Math.round((ref.front.xMax - ref.front.xMin) * nativeWidth),
-      height: Math.round((ref.front.yMax - ref.front.yMin) * nativeHeight),
+      x: rawFrontX0 + inset,
+      y: rawY0 + inset,
+      width: (rawFrontX1 - inset) - (rawFrontX0 + inset),
+      height: (rawY1 - inset) - (rawY0 + inset),
     };
     const fallbackBack: CropCoordinates = {
-      x: Math.round(ref.back.xMin * nativeWidth),
-      y: Math.round(ref.back.yMin * nativeHeight),
-      width: Math.round((ref.back.xMax - ref.back.xMin) * nativeWidth),
-      height: Math.round((ref.back.yMax - ref.back.yMin) * nativeHeight),
+      x: rawBackX0 + inset,
+      y: rawY0 + inset,
+      width: (rawBackX1 - inset) - (rawBackX0 + inset),
+      height: (rawY1 - inset) - (rawY0 + inset),
     };
     return { frontCrop: fallbackFront, backCrop: fallbackBack };
   }

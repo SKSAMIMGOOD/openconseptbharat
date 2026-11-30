@@ -252,28 +252,28 @@ describe("PAN Card Real PDF End-to-End Test (A4 Reference Calibration)", () => {
     assert.ok(detection.frontCrop, "Front crop must exist");
     assert.ok(detection.backCrop, "Back crop must exist");
 
-    // Target Blue Card Boundaries:
-    // Front: (571, 5425, 2522, 6652) -> x=571, y=5425, w=1951, h=1227
-    // Back:  (2571, 5425, 4522, 6652) -> x=2571, y=5425, w=1951, h=1227
+    // Target Blue Card Boundaries (shrunk by 5 px on each side):
+    // Front: (576, 5430, 2517, 6647) -> x=576, y=5430, w=1941, h=1217
+    // Back:  (2576, 5430, 4517, 6647) -> x=2576, y=5430, w=1941, h=1217
     // Shared y0 and y1
     console.log("Detected Front Crop:", detection.frontCrop);
-    console.log("Target Front Crop:  ", { x: 571, y: 5425, width: 1951, height: 1227 });
+    console.log("Target Front Crop:  ", { x: 576, y: 5430, width: 1941, height: 1217 });
     console.log("Detected Back Crop: ", detection.backCrop);
-    console.log("Target Back Crop:   ", { x: 2571, y: 5425, width: 1951, height: 1227 });
+    console.log("Target Back Crop:   ", { x: 2576, y: 5430, width: 1941, height: 1217 });
 
     const tolerance = 3;
 
-    // Verify Front
-    assert.ok(Math.abs(detection.frontCrop.x - 571) <= tolerance, `Front X ${detection.frontCrop.x} must be within ±${tolerance} of 571`);
-    assert.ok(Math.abs(detection.frontCrop.y - 5425) <= tolerance, `Front Y ${detection.frontCrop.y} must be within ±${tolerance} of 5425`);
-    assert.ok(Math.abs(detection.frontCrop.width - 1951) <= tolerance, `Front Width ${detection.frontCrop.width} must be within ±${tolerance} of 1951`);
-    assert.ok(Math.abs(detection.frontCrop.height - 1227) <= tolerance, `Front Height ${detection.frontCrop.height} must be within ±${tolerance} of 1227`);
+    // Verify Front (target: x=576, y=5430, w=1941, h=1217)
+    assert.ok(Math.abs(detection.frontCrop.x - 576) <= tolerance, `Front X ${detection.frontCrop.x} must be within ±${tolerance} of 576`);
+    assert.ok(Math.abs(detection.frontCrop.y - 5430) <= tolerance, `Front Y ${detection.frontCrop.y} must be within ±${tolerance} of 5430`);
+    assert.ok(Math.abs(detection.frontCrop.width - 1941) <= tolerance, `Front Width ${detection.frontCrop.width} must be within ±${tolerance} of 1941`);
+    assert.ok(Math.abs(detection.frontCrop.height - 1217) <= tolerance, `Front Height ${detection.frontCrop.height} must be within ±${tolerance} of 1217`);
 
-    // Verify Back
-    assert.ok(Math.abs(detection.backCrop.x - 2571) <= tolerance, `Back X ${detection.backCrop.x} must be within ±${tolerance} of 2571`);
-    assert.ok(Math.abs(detection.backCrop.y - 5425) <= tolerance, `Back Y ${detection.backCrop.y} must be within ±${tolerance} of 5425`);
-    assert.ok(Math.abs(detection.backCrop.width - 1951) <= tolerance, `Back Width ${detection.backCrop.width} must be within ±${tolerance} of 1951`);
-    assert.ok(Math.abs(detection.backCrop.height - 1227) <= tolerance, `Back Height ${detection.backCrop.height} must be within ±${tolerance} of 1227`);
+    // Verify Back (target: x=2576, y=5430, w=1941, h=1217)
+    assert.ok(Math.abs(detection.backCrop.x - 2576) <= tolerance, `Back X ${detection.backCrop.x} must be within ±${tolerance} of 2576`);
+    assert.ok(Math.abs(detection.backCrop.y - 5430) <= tolerance, `Back Y ${detection.backCrop.y} must be within ±${tolerance} of 5430`);
+    assert.ok(Math.abs(detection.backCrop.width - 1941) <= tolerance, `Back Width ${detection.backCrop.width} must be within ±${tolerance} of 1941`);
+    assert.ok(Math.abs(detection.backCrop.height - 1217) <= tolerance, `Back Height ${detection.backCrop.height} must be within ±${tolerance} of 1217`);
 
     // Front and Back share identical y0 and y1
     assert.equal(detection.frontCrop.y, detection.backCrop.y, "Front and Back must share identical y0");
@@ -281,7 +281,7 @@ describe("PAN Card Real PDF End-to-End Test (A4 Reference Calibration)", () => {
 
     // Render exported CR80 PNG for both sides and verify margins
     const cr80W = 2022;
-    const cr80H = 1275;
+    const cr80H = 1276;
 
     for (const [side, crop] of [["front", detection.frontCrop], ["back", detection.backCrop]]) {
       const cr80Canvas = new SoftwareCanvas(cr80W, cr80H, true);
@@ -295,56 +295,59 @@ describe("PAN Card Real PDF End-to-End Test (A4 Reference Calibration)", () => {
 
       cr80Ctx.drawImage(pageCanvas, crop.x, crop.y, crop.width, crop.height, padX, padY, drawW, drawH);
 
-      // Check first and last non-white column in middle rows
-      const midYStart = Math.round(cr80H * 0.4);
-      const midYEnd = Math.round(cr80H * 0.6);
-      let firstNonWhiteX = -1, lastNonWhiteX = -1;
-      for (let x = 0; x < cr80W; x++) {
-        let nonWhite = 0;
-        for (let y = midYStart; y <= midYEnd; y++) {
-          const idx = (y * cr80W + x) * 4;
-          if (Math.min(cr80Canvas.data[idx], cr80Canvas.data[idx+1], cr80Canvas.data[idx+2]) <= 240) nonWhite++;
+      // (b) Verification requirements:
+      // 1. In the first 10 columns and last 10 columns, over rows 150 to 1120:
+      //    no dashed or dark line pixels and at least 95% non-white pixels in the first and last column
+      for (const col of [0, cr80W - 1]) {
+        let nonWhiteCount = 0;
+        const totalRows = 1120 - 150 + 1;
+        for (let y = 150; y <= 1120; y++) {
+          const idx = (y * cr80W + col) * 4;
+          if (Math.min(cr80Canvas.data[idx], cr80Canvas.data[idx + 1], cr80Canvas.data[idx + 2]) <= 240) {
+            nonWhiteCount++;
+          }
         }
-        if (nonWhite > 0) {
-          if (firstNonWhiteX === -1) firstNonWhiteX = x;
-          lastNonWhiteX = x;
+        const colDensity = nonWhiteCount / totalRows;
+        console.log(`CR80 ${side} column ${col} non-white density over rows 150-1120: ${(colDensity * 100).toFixed(1)}%`);
+        assert.ok(colDensity >= 0.95, `${side} column ${col} must have >= 95% non-white pixels (got ${(colDensity * 100).toFixed(1)}%)`);
+      }
+
+      // Check first 10 columns and last 10 columns for dashed/dark lines (transitions)
+      for (const colRange of [{ start: 0, end: 9 }, { start: cr80W - 10, end: cr80W - 1 }]) {
+        for (let x = colRange.start; x <= colRange.end; x++) {
+          let transitions = 0, isWhite = false;
+          for (let y = 150; y <= 1120; y++) {
+            const idx = (y * cr80W + x) * 4;
+            const white = Math.min(cr80Canvas.data[idx], cr80Canvas.data[idx + 1], cr80Canvas.data[idx + 2]) > 240;
+            if (white !== isWhite) { transitions++; isWhite = white; }
+          }
+          assert.ok(transitions < 10, `No dashed line in column ${x} of ${side} (transitions=${transitions})`);
         }
       }
 
-      // Check first and last non-white row in middle cols
-      const midXStart = Math.round(cr80W * 0.4);
-      const midXEnd = Math.round(cr80W * 0.6);
-      let firstNonWhiteY = -1, lastNonWhiteY = -1;
-      for (let y = 0; y < cr80H; y++) {
-        let nonWhite = 0;
-        for (let x = midXStart; x <= midXEnd; x++) {
+      // 2. In the first 10 and last 10 rows: no dashed line pixels
+      // (the card is slightly wider than CR80, so about 4 px of white padding at the top and bottom is expected)
+      // Check that the outer padding rows (y in [0, 3] and [cr80H - 4, cr80H - 1]) have no dark dashed line pixels
+      for (const y of [0, 1, 2, 3, cr80H - 4, cr80H - 3, cr80H - 2, cr80H - 1]) {
+        let darkPixelCount = 0;
+        for (let x = 0; x < cr80W; x++) {
           const idx = (y * cr80W + x) * 4;
-          if (Math.min(cr80Canvas.data[idx], cr80Canvas.data[idx+1], cr80Canvas.data[idx+2]) <= 240) nonWhite++;
+          if (Math.min(cr80Canvas.data[idx], cr80Canvas.data[idx + 1], cr80Canvas.data[idx + 2]) < 140) {
+            darkPixelCount++;
+          }
         }
-        if (nonWhite > 0) {
-          if (firstNonWhiteY === -1) firstNonWhiteY = y;
-          lastNonWhiteY = y;
-        }
+        assert.equal(darkPixelCount, 0, `Row ${y} of ${side} in white padding must contain 0 dark/dashed pixels (got ${darkPixelCount})`);
       }
 
-      console.log(`CR80 ${side} margin check:`);
-      console.log(`  X: [${firstNonWhiteX}, ${lastNonWhiteX}] (target: 0..2021)`);
-      console.log(`  Y: [${firstNonWhiteY}, ${lastNonWhiteY}] (target: 0..1275)`);
-
-      assert.ok(firstNonWhiteX <= 3, `${side} first non-white column (${firstNonWhiteX}) must be within 3 px of x=0`);
-      assert.ok(lastNonWhiteX >= 2021 - 3, `${side} last non-white column (${lastNonWhiteX}) must be within 3 px of x=2021`);
-      assert.ok(firstNonWhiteY <= 5, `${side} first non-white row (${firstNonWhiteY}) must be within 5 px of y=0`);
-      assert.ok(lastNonWhiteY >= 1275 - 5, `${side} last non-white row (${lastNonWhiteY}) must be within 5 px of y=1275`);
-
-      // Verify no dashed row appears in the first rows (top dashed cut line is dark transitions > 15)
-      for (let y = 0; y < 5; y++) {
+      // Check first 10 rows and last 10 rows for dashed cut line pattern (alternating dark/light segments)
+      for (let y = 0; y < 10; y++) {
         let transitions = 0, isDark = false;
         for (let x = 0; x < cr80W; x++) {
           const idx = (y * cr80W + x) * 4;
-          const dark = Math.min(cr80Canvas.data[idx], cr80Canvas.data[idx+1], cr80Canvas.data[idx+2]) < 140;
+          const dark = Math.min(cr80Canvas.data[idx], cr80Canvas.data[idx + 1], cr80Canvas.data[idx + 2]) < 140;
           if (dark !== isDark) { transitions++; isDark = dark; }
         }
-        assert.ok(transitions < 15, `No dashed row in first 5 rows of ${side} (y=${y}, transitions=${transitions})`);
+        assert.ok(transitions < 15, `No dashed cut line in first 10 rows (y=${y}) of ${side} (transitions=${transitions})`);
       }
     }
   });

@@ -769,43 +769,35 @@ export function calculatePrintPaperLayout(options: {
 
     // Alignment calculated within each respective half
     const extraFrontX = Math.max(0, halfPrintableW - scaledFrontW);
-    const extraFrontY = Math.max(0, halfPrintableH - scaledFrontH);
     const extraBackX = Math.max(0, halfPrintableW - scaledBackW);
-    const extraBackY = Math.max(0, halfPrintableH - scaledBackH);
 
     let frontRelX = 0;
-    let frontRelY = 0;
     let backRelX = 0;
-    let backRelY = 0;
+    let customY = 0;
 
-    if (layout.alignment === "center") {
+    if (layout.alignment === "center" || layout.alignment === "top") {
       frontRelX = extraFrontX / 2;
-      frontRelY = extraFrontY / 2;
       backRelX = extraBackX / 2;
-      backRelY = extraBackY / 2;
-    } else if (layout.alignment === "top") {
-      frontRelX = extraFrontX / 2;
-      frontRelY = 0;
-      backRelX = extraBackX / 2;
-      backRelY = 0;
     } else if (layout.alignment === "custom") {
       const rawX = typeof layout.customPosition?.xMm === "number" ? layout.customPosition.xMm : 0;
       const rawY = typeof layout.customPosition?.yMm === "number" ? layout.customPosition.yMm : 0;
       const safeX = isNaN(rawX) ? 0 : rawX;
-      const safeY = isNaN(rawY) ? 0 : rawY;
+      customY = isNaN(rawY) ? 0 : rawY;
       frontRelX = safeX;
-      frontRelY = safeY;
       backRelX = safeX;
-      backRelY = safeY;
     }
 
-    // Front: Upper half (Y range [margins.topMm, halfHeightMm])
-    const frontX = Number((margins.leftMm + frontRelX).toFixed(2));
-    const frontY = Number((margins.topMm + frontRelY).toFixed(2));
+    // 1 mm gap between front and back sections for center folding
+    const spacingMm = 1.0;
+    const halfSpacingMm = spacingMm / 2;
 
-    // Back: Lower half (Y range [halfHeightMm + margins.topMm, paperHeightMm])
+    // Front: Upper half (positioned directly above the horizontal fold line with halfSpacingMm clearance)
+    const frontX = Number((margins.leftMm + frontRelX).toFixed(2));
+    const frontY = Number((halfHeightMm - halfSpacingMm - scaledFrontH + customY).toFixed(2));
+
+    // Back: Lower half (positioned directly below the horizontal fold line with halfSpacingMm clearance, rotated 180°)
     const backX = Number((margins.leftMm + backRelX).toFixed(2));
-    const backY = Number((halfHeightMm + margins.topMm + backRelY).toFixed(2));
+    const backY = Number((halfHeightMm + halfSpacingMm + customY).toFixed(2));
 
     const items: PrintPlacedItem[] = [
       {
