@@ -18,6 +18,11 @@ import {
   User,
   Wrench,
   XCircle,
+  FileCheck,
+  Table,
+  Layers,
+  FileText,
+  Lock,
 } from "lucide-react";
 import { GUIDES, getGuideBySlug } from "@/constants/guides";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
@@ -226,6 +231,88 @@ export default function GuidePage({ params }: GuidePageProps) {
           </p>
         </section>
 
+        {/* Perspective Explanation Section (When Present) */}
+        {guide.perspectiveExplanation && (
+          <section
+            aria-label="Perspective Geometry Explanation"
+            className="bg-white dark:bg-surface-900 border border-surface-200/90 dark:border-surface-800 rounded-2xl p-6 sm:p-8 shadow-xs space-y-5"
+          >
+            <div className="space-y-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">
+                Core Geometry Concepts
+              </span>
+              <h2 className="text-xl sm:text-2xl font-bold text-surface-900 dark:text-surface-100 tracking-tight">
+                {guide.perspectiveExplanation.heading}
+              </h2>
+              <p className="text-xs sm:text-sm text-surface-600 dark:text-surface-300 leading-relaxed">
+                {guide.perspectiveExplanation.description}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+              {guide.perspectiveExplanation.differences.map((diff, idx) => (
+                <div
+                  key={idx}
+                  className="bg-surface-50 dark:bg-surface-800/60 p-4 sm:p-5 rounded-xl border border-surface-200/70 dark:border-surface-700/70 space-y-2"
+                >
+                  <h3 className="text-sm font-bold text-surface-900 dark:text-surface-100">
+                    {diff.title}
+                  </h3>
+                  <p className="text-xs text-surface-600 dark:text-surface-400 leading-relaxed">
+                    {diff.explanation}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Visual Workflow Diagram Pipeline (When Present) */}
+        {guide.visualDiagrams && guide.visualDiagrams.length > 0 && (
+          <section
+            aria-label="Visual Processing Pipeline"
+            className="bg-white dark:bg-surface-900 border border-surface-200/90 dark:border-surface-800 rounded-2xl p-6 sm:p-8 shadow-xs space-y-6"
+          >
+            <div className="space-y-1">
+              <span className="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">
+                Visual Inspection
+              </span>
+              <h2 className="text-xl sm:text-2xl font-bold text-surface-900 dark:text-surface-100 tracking-tight">
+                Document Straightening Visual Workflow
+              </h2>
+              <p className="text-xs sm:text-sm text-surface-500 dark:text-surface-400">
+                How four-point projective geometry maps angled smartphone camera pixels into a calibrated flat document rectangle:
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {guide.visualDiagrams.map((item, idx) => (
+                <div
+                  key={idx}
+                  className="bg-surface-50 dark:bg-surface-800/60 p-4 rounded-xl border border-surface-200/70 dark:border-surface-700/70 flex flex-col justify-between space-y-3"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold text-brand-600 dark:text-brand-400">
+                        {item.step}
+                      </span>
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-surface-200 dark:bg-surface-700 text-surface-700 dark:text-surface-300">
+                        {item.badge}
+                      </span>
+                    </div>
+                    <h3 className="text-sm font-bold text-surface-900 dark:text-surface-100">
+                      {item.title}
+                    </h3>
+                    <p className="text-xs text-surface-600 dark:text-surface-400 leading-relaxed">
+                      {item.description}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* Key Specifications Grid */}
         {guide.keySpecs && guide.keySpecs.length > 0 && (
           <section
@@ -264,7 +351,7 @@ export default function GuidePage({ params }: GuidePageProps) {
               Step-by-Step Instructions
             </h2>
             <p className="text-xs sm:text-sm text-surface-500 dark:text-surface-400">
-              Follow these practical steps to prepare and export your files with 100% precision.
+              Follow these practical steps to prepare and export your files with high accuracy.
             </p>
           </div>
 
@@ -301,6 +388,97 @@ export default function GuidePage({ params }: GuidePageProps) {
             ))}
           </div>
         </section>
+
+        {/* Supported Documents & Use Cases (When Present) */}
+        {guide.supportedDocuments && (
+          <section
+            aria-label="Supported Documents"
+            className="bg-white dark:bg-surface-900 border border-surface-200/90 dark:border-surface-800 rounded-2xl p-6 sm:p-8 shadow-xs space-y-5"
+          >
+            <div className="space-y-1">
+              <span className="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">
+                Document Formats
+              </span>
+              <h2 className="text-xl sm:text-2xl font-bold text-surface-900 dark:text-surface-100 tracking-tight">
+                {guide.supportedDocuments.heading}
+              </h2>
+              <p className="text-xs sm:text-sm text-surface-500 dark:text-surface-400">
+                {guide.supportedDocuments.description}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
+              {guide.supportedDocuments.items.map((item, idx) => (
+                <div
+                  key={idx}
+                  className="bg-surface-50 dark:bg-surface-800/60 p-4 rounded-xl border border-surface-200/70 dark:border-surface-700/70 space-y-1.5"
+                >
+                  <h3 className="text-xs sm:text-sm font-bold text-surface-900 dark:text-surface-100 flex items-center gap-2">
+                    <FileCheck className="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0" />
+                    <span>{item.name}</span>
+                  </h3>
+                  <p className="text-xs text-surface-600 dark:text-surface-400 leading-relaxed pl-6">
+                    {item.useCase}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <p className="text-[11px] text-surface-400 dark:text-surface-500 italic pt-2 border-t border-surface-100 dark:border-surface-800">
+              {guide.supportedDocuments.disclaimer}
+            </p>
+          </section>
+        )}
+
+        {/* Comparison Table: Ordinary Crop vs Perspective Correction (When Present) */}
+        {guide.comparisonTable && (
+          <section
+            aria-label="Comparison Table"
+            className="bg-white dark:bg-surface-900 border border-surface-200/90 dark:border-surface-800 rounded-2xl p-6 sm:p-8 shadow-xs space-y-5"
+          >
+            <div className="space-y-1">
+              <span className="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">
+                Feature Comparison
+              </span>
+              <h2 className="text-xl sm:text-2xl font-bold text-surface-900 dark:text-surface-100 tracking-tight">
+                {guide.comparisonTable.heading}
+              </h2>
+              <p className="text-xs sm:text-sm text-surface-500 dark:text-surface-400">
+                {guide.comparisonTable.description}
+              </p>
+            </div>
+
+            <div className="overflow-x-auto rounded-xl border border-surface-200/80 dark:border-surface-800">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-surface-100 dark:bg-surface-800/80 text-surface-700 dark:text-surface-300 font-bold border-b border-surface-200/80 dark:border-surface-800">
+                  <tr>
+                    <th scope="col" className="p-3.5 sm:p-4">Editing Challenge</th>
+                    <th scope="col" className="p-3.5 sm:p-4">Ordinary Image Crop</th>
+                    <th scope="col" className="p-3.5 sm:p-4 text-brand-600 dark:text-brand-400">4-Corner Homography</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-surface-100 dark:divide-surface-800/60">
+                  {guide.comparisonTable.rows.map((row, idx) => (
+                    <tr
+                      key={idx}
+                      className={idx % 2 === 0 ? "bg-white dark:bg-surface-900" : "bg-surface-50/60 dark:bg-surface-850"}
+                    >
+                      <td className="p-3.5 sm:p-4 font-semibold text-surface-900 dark:text-surface-100">
+                        {row.feature}
+                      </td>
+                      <td className="p-3.5 sm:p-4 text-surface-600 dark:text-surface-400">
+                        {row.ordinaryCrop}
+                      </td>
+                      <td className="p-3.5 sm:p-4 font-medium text-emerald-700 dark:text-emerald-400">
+                        {row.perspectiveCorrection}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
 
         {/* Common Mistakes & Practical Tips */}
         {guide.commonMistakes && guide.commonMistakes.length > 0 && (
@@ -339,6 +517,90 @@ export default function GuidePage({ params }: GuidePageProps) {
                       {item.fix}
                     </p>
                   </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Output Formats & Quality Section (When Present) */}
+        {guide.outputAndQuality && (
+          <section
+            aria-label="Output Formats and Quality"
+            className="bg-white dark:bg-surface-900 border border-surface-200/90 dark:border-surface-800 rounded-2xl p-6 sm:p-8 shadow-xs space-y-5"
+          >
+            <div className="space-y-1">
+              <span className="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">
+                Technical Output Specifications
+              </span>
+              <h2 className="text-xl sm:text-2xl font-bold text-surface-900 dark:text-surface-100 tracking-tight">
+                {guide.outputAndQuality.heading}
+              </h2>
+              <p className="text-xs sm:text-sm text-surface-500 dark:text-surface-400">
+                {guide.outputAndQuality.description}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {guide.outputAndQuality.formats.map((fmt, idx) => (
+                <div
+                  key={idx}
+                  className="bg-surface-50 dark:bg-surface-800/60 p-4 sm:p-5 rounded-xl border border-surface-200/70 dark:border-surface-700/70 space-y-2"
+                >
+                  <div className="flex items-center gap-2">
+                    <FileText className="w-4 h-4 text-brand-600 dark:text-brand-400" />
+                    <h3 className="text-sm font-bold text-surface-900 dark:text-surface-100">
+                      {fmt.format}
+                    </h3>
+                  </div>
+                  <p className="text-xs text-surface-600 dark:text-surface-400 leading-relaxed">
+                    {fmt.details}
+                  </p>
+                  <p className="text-[11px] font-semibold text-brand-700 dark:text-brand-300">
+                    {fmt.suitability}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <div className="p-4 rounded-xl bg-surface-100/80 dark:bg-surface-800/80 border border-surface-200/80 dark:border-surface-700/80 text-xs text-surface-700 dark:text-surface-300 leading-relaxed flex items-start gap-2.5">
+              <Info className="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0 mt-0.5" />
+              <span>{guide.outputAndQuality.searchableTextNote}</span>
+            </div>
+          </section>
+        )}
+
+        {/* Privacy & In-Browser Processing (When Present) */}
+        {guide.privacyAndProcessing && (
+          <section
+            aria-label="Client-Side Privacy"
+            className="bg-white dark:bg-surface-900 border border-surface-200/90 dark:border-surface-800 rounded-2xl p-6 sm:p-8 shadow-xs space-y-5"
+          >
+            <div className="space-y-1">
+              <span className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                Architectural Privacy Guarantee
+              </span>
+              <h2 className="text-xl sm:text-2xl font-bold text-surface-900 dark:text-surface-100 tracking-tight">
+                {guide.privacyAndProcessing.heading}
+              </h2>
+              <p className="text-xs sm:text-sm text-surface-500 dark:text-surface-400">
+                {guide.privacyAndProcessing.description}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {guide.privacyAndProcessing.points.map((pt, idx) => (
+                <div
+                  key={idx}
+                  className="bg-emerald-50/40 dark:bg-emerald-950/20 p-4 sm:p-5 rounded-xl border border-emerald-200/60 dark:border-emerald-800/60 space-y-2"
+                >
+                  <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300 font-bold text-xs">
+                    <ShieldCheck className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                    <span>{pt.title}</span>
+                  </div>
+                  <p className="text-xs text-surface-600 dark:text-surface-400 leading-relaxed">
+                    {pt.detail}
+                  </p>
                 </div>
               ))}
             </div>

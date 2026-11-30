@@ -35,6 +35,19 @@ export interface GuideRelatedTool {
   badge: string;
 }
 
+export interface GuideComparisonRow {
+  feature: string;
+  ordinaryCrop: string;
+  perspectiveCorrection: string;
+}
+
+export interface GuideVisualDiagram {
+  step: string;
+  title: string;
+  description: string;
+  badge: string;
+}
+
 export interface GuideItem {
   slug: string;
   title: string;
@@ -54,6 +67,34 @@ export interface GuideItem {
   faqs: GuideFaq[];
   relatedTool: GuideRelatedTool;
   relatedGuides: string[]; // slugs
+  perspectiveExplanation?: {
+    heading: string;
+    description: string;
+    differences: { title: string; explanation: string }[];
+  };
+  supportedDocuments?: {
+    heading: string;
+    description: string;
+    items: { name: string; useCase: string }[];
+    disclaimer: string;
+  };
+  comparisonTable?: {
+    heading: string;
+    description: string;
+    rows: GuideComparisonRow[];
+  };
+  visualDiagrams?: GuideVisualDiagram[];
+  outputAndQuality?: {
+    heading: string;
+    description: string;
+    formats: { format: string; details: string; suitability: string }[];
+    searchableTextNote: string;
+  };
+  privacyAndProcessing?: {
+    heading: string;
+    description: string;
+    points: { title: string; detail: string }[];
+  };
 }
 
 export const GUIDES: GuideItem[] = [
@@ -486,105 +527,299 @@ export const GUIDES: GuideItem[] = [
   {
     slug: "straighten-crooked-document-photo",
     title: "How to Straighten a Crooked Document Photo Online",
-    seoTitle: "How to Straighten a Crooked Document Photo Online | Print Ready Designs",
+    seoTitle: "Straighten Crooked Document Photos Online | Print Ready Designs",
     metaDescription:
-      "Learn how to fix perspective-distorted and tilted mobile photos of certificates, contracts, and ID cards. 4-corner homography unwarping, contrast enhancement, and PDF export.",
-    primaryKeyword: "how to straighten a crooked document photo",
+      "Straighten crooked document photos online with four-corner perspective correction. Fix tilted camera snapshots and convert document photos to clean PDF.",
+    primaryKeyword: "straighten crooked document photo online",
     category: "Document Processing",
-    readTime: "5 min read",
+    readTime: "7 min read",
     publishedAt: "2026-10-28",
-    updatedAt: "2026-11-21",
+    updatedAt: "2026-11-30",
     author: "Print Ready Designs Editorial Team",
     summary:
-      "Step-by-step guide to correcting tilted, perspective-distorted smartphone photos of documents, certificates, and ID cards using interactive 4-corner unwarping and contrast filters.",
+      "Learn how to straighten crooked document photos online using four-corner perspective correction. Fix tilted smartphone camera snapshots, remove perspective distortion, and convert document photos into clean, print-ready PDF or high-resolution PNG files without server uploads.",
     introduction:
-      "When you photograph a document, contract, or ID card with a smartphone camera, the paper is almost always captured from a slight angle. This perspective distortion makes the document appear trapezoidal or skewed, with uneven lighting, grey cast shadows, and tilted text lines that look unprofessional and are rejected by official portals. This guide explains how to use four-corner homography perspective correction to flatten, unskew, and brighten crooked document photos into clean rectangular scans.",
+      "When you photograph a paper document, certificate, receipt, or ID card with a smartphone camera, the paper almost always appears tilted, skewed, or trapezoidal. Because the camera lens is rarely held exactly parallel to the physical surface, lines of text converge toward the edges and the rectangular page is distorted into an uneven quadrilateral. Standard rectangular cropping cannot fix this distortion because cropping only trims the outer perimeter without realigning internal angles. Four-corner perspective transformation mathematically unwarps the angled photo back into a true flat rectangle, restoring parallel margins, sharp letterforms, and balanced proportions ready for export as a clean PDF or high-resolution PNG.",
     keySpecs: [
       { label: "Correction Method", value: "Planar 4-Point Homography Transformation (3×3 Projective Matrix)" },
-      { label: "Precision Tool", value: "Circular pixel-magnifying loupe for corner positioning" },
-      { label: "Aspect Ratio Presets", value: "A4 Document (1:1.414), ID-1 Card (1:1.586), or Original Ratio" },
-      { label: "Enhancement Pipeline", value: "Adaptive contrast, shadow reduction & text sharpening" },
-      { label: "Export Formats", value: "Print-ready vector-wrapped PDF & High-Resolution PNG" },
-      { label: "Privacy Protection", value: "Zero upload — WebAssembly/Canvas processing on device" },
+      { label: "Precision Corner Loupe", value: "Real-time circular 3× magnification loupe for sub-pixel pin placement" },
+      { label: "Aspect Ratio Presets", value: "Auto Natural Ratio, ISO A4 Document (1:1.414), or ISO ID-1 Card (1:1.586)" },
+      { label: "Enhancement Pipeline", value: "Adaptive contrast thresholding, background whitening & text darkening" },
+      { label: "Dual-Side Processing", value: "Independent Front and Back workspaces with single-sheet print layouts" },
+      { label: "Export Formats", value: "Vector-wrapped PDF (image-wrapped) & 300 DPI high-resolution PNG" },
+      { label: "Privacy Architecture", value: "100% in-browser Canvas/WebAssembly processing — zero server uploads" },
+    ],
+    perspectiveExplanation: {
+      heading: "What Is Document Perspective Correction?",
+      description:
+        "When digitizing flat documents without a flatbed scanner, understanding how image geometry works helps you choose the right corrective technique. Everyday photo editing tools offer three distinct operations:",
+      differences: [
+        {
+          title: "1. Normal Image Cropping",
+          explanation:
+            "Standard cropping simply cuts off the outer edges of an image along rigid horizontal and vertical rectangular boundaries. If a document was photographed at a 15-degree tilt or trapezoidal angle, a standard crop forces you to either chop off valid text corners or keep dark, distracting tabletop edges inside your frame.",
+        },
+        {
+          title: "2. Image Rotation",
+          explanation:
+            "Rotation spins the entire image canvas clockwise or counterclockwise around a central pivot point. While rotation can level a document photographed straight-on but tilted sideways, it cannot compensate for perspective foreshortening where the top of the paper is farther from the camera than the bottom.",
+        },
+        {
+          title: "3. Four-Corner Perspective Transformation (Homography)",
+          explanation:
+            "Perspective transformation calculates an exact 3×3 projective homography matrix based on four user-defined corner points. It mathematically stretches, unwarps, and maps the irregular quadrilateral back into a standardized rectangular plane with 90-degree corners, parallel borders, and uniform text height across the entire document.",
+        },
+      ],
+    },
+    supportedDocuments: {
+      heading: "Supported Documents and Practical Use Cases",
+      description:
+        "Document perspective correction is designed for flat paper items, cards, and printed records frequently digitized using mobile phone cameras:",
+      items: [
+        {
+          name: "Academic Marksheets & Certificates",
+          useCase: "Degree certificates, school mark sheets, transcripts, and diplomas for job portals and admissions.",
+        },
+        {
+          name: "Government Identity Cards (Aadhaar, PAN & Voter ID)",
+          useCase: "Front and back photographs of laminated cards taken for KYC verification or PVC reprinting.",
+        },
+        {
+          name: "Printed Office Forms & Applications",
+          useCase: "Handwritten or printed registration forms, job application slips, and survey sheets.",
+        },
+        {
+          name: "Official Letters & Legal Contracts",
+          useCase: "Rental agreements, appointment letters, bank confirmation slips, and typed memos.",
+        },
+        {
+          name: "Payment Receipts, Invoices & Utility Bills",
+          useCase: "Electricity bills, GST invoices, POS cash register receipts, and rent receipts for reimbursement.",
+        },
+        {
+          name: "WhatsApp & Mobile Messenger Snapshots",
+          useCase: "Quick snapshots sent by clients, colleagues, or family members requiring straightening before printing.",
+        },
+      ],
+      disclaimer:
+        "Note: Print Ready Designs provides image processing and perspective correction tools. This tool does not verify document authenticity, alter recorded data, or guarantee acceptance by government authorities or statutory portals.",
+    },
+    comparisonTable: {
+      heading: "Ordinary Crop vs Four-Corner Perspective Correction",
+      description:
+        "Comparing standard rectangular image editing with planar four-point projective homography for angled document photographs:",
+      rows: [
+        {
+          feature: "Tilted & Angled Paper",
+          ordinaryCrop: "Leaves ugly wedge-shaped dark background borders or clips text corners",
+          perspectiveCorrection: "Squares all four corners into clean, parallel 90-degree margins",
+        },
+        {
+          feature: "Trapezoidal Distortion (Foreshortening)",
+          ordinaryCrop: "Cannot correct top-to-bottom depth differences; text remains skewed",
+          perspectiveCorrection: "Mathematically rescales converging perspective into uniform proportions",
+        },
+        {
+          feature: "Standard Aspect Ratios (A4 / ID-1)",
+          ordinaryCrop: "Forces arbitrary aspect ratio or stretches content unpredictably",
+          perspectiveCorrection: "Locks output to standardized A4 (1:1.414) or ID-1 (1:1.586) geometries",
+        },
+        {
+          feature: "Background Removal Outside Paper",
+          ordinaryCrop: "Requires manual brush erasing or leaves desk textures visible",
+          perspectiveCorrection: "Automatically excludes everything outside the four designated corner pins",
+        },
+        {
+          feature: "Dual-Side Card Alignment",
+          ordinaryCrop: "Front and back sides end up at different angles and mismatched dimensions",
+          perspectiveCorrection: "Standardizes both front and back sides to identical print dimensions",
+        },
+        {
+          feature: "Print & Submission Readiness",
+          ordinaryCrop: "Looks like an amateur smartphone photo on white paper",
+          perspectiveCorrection: "Produces a clean, flat scan appearance suitable for digital filing and printing",
+        },
+      ],
+    },
+    visualDiagrams: [
+      {
+        step: "Original Input",
+        title: "1. Crooked / Angled Photograph",
+        description: "Mobile snapshot captured at an angle on a desk with perspective distortion and converging borders.",
+        badge: "Camera Raw",
+      },
+      {
+        step: "Corner Pinning",
+        title: "2. 4-Corner Loupe Alignment",
+        description: "Interactive draggable pins placed on paper vertices with 3× circular magnifying loupe assistance.",
+        badge: "Homography Quad",
+      },
+      {
+        step: "Warp Matrix",
+        title: "3. Planar Perspective Unwarping",
+        description: "Bilinear projective interpolation maps quadrilateral into a true rectangular canvas buffer.",
+        badge: "Projective Math",
+      },
+      {
+        step: "Final Output",
+        title: "4. Straightened PDF / PNG Export",
+        description: "Parallel borders, enhanced text contrast, and standardized A4 or ID-1 aspect ratio ready to save.",
+        badge: "Clean Document",
+      },
     ],
     steps: [
       {
         stepNumber: 1,
-        title: "Photograph Your Document in Good Light",
+        title: "Photograph or Upload Supported Document Image",
         description:
-          "Place your paper or card on a contrasting flat surface (e.g. a dark table for white paper). Hold your phone directly above the paper as level as possible with all four corners visible in the frame.",
-        tip: "Avoid casting your own body or phone shadow across the text by angling nearby lamps or standing sideways to a window.",
+          "Open the Free Document Straightener tool and upload your snapshot (JPEG, PNG, or WebP up to 30 MB). For the best correction results, capture the paper flat on a contrasting surface with all four corners clearly visible inside the camera frame.",
+        tip: "Avoid casting hard body shadows directly across the document; diffuse side lighting or natural window light produces the most legible results.",
       },
       {
         stepNumber: 2,
-        title: "Upload to Document Straightener",
+        title: "Position the Four Corners Using the Precision Magnifier Loupe",
         description:
-          "Open the Free Document Straightener and upload your snapshot (JPEG, PNG, or WebP). The interactive canvas loads your photo with four movable corner pins positioned near the document perimeter.",
-        tip: "Both single-sided documents and dual-sided identity cards are supported in independent tabs.",
+          "Drag each of the four corner pins (Top-Left, Top-Right, Bottom-Right, Bottom-Left) to the physical vertices of the document. As you click and drag a pin, an on-screen circular magnifying loupe automatically activates, providing a 3× zoomed view of the pixels directly under your touch or cursor for exact corner placement.",
+        tip: "Pin precisely to the paper edge, excluding any background desk, tabletop, or fabric surface outside.",
       },
       {
         stepNumber: 3,
-        title: "Pin the Four Paper Corners with the Loupe",
+        title: "Select Output Aspect Ratio (A4, ID-1, or Auto)",
         description:
-          "Click and drag each of the four corner pins to the physical vertex of the paper. As you drag, an on-screen circular magnifying loupe provides a zoomed-in preview of the pixels under your cursor for exact corner placement.",
-        tip: "Place the pin exactly on the paper tip, ignoring any dark background or desk surface outside.",
+          "Choose the appropriate geometric preset for your document type: select 'A4 Document' (1:1.414) for certificates, letters, marksheets, and legal forms; select 'ID-1 Card' (1:1.586) for PAN, Aadhaar, and driving licenses; or select 'Auto' to retain the calculated natural proportions of the paper.",
+        tip: "Using the A4 preset automatically prevents vertical elongation or horizontal squishing when exporting to standard office sheets.",
       },
       {
         stepNumber: 4,
-        title: "Select Output Aspect Ratio & Apply Enhancement",
+        title: "Apply Scan Enhancement and Background Whitening",
         description:
-          "Select standard A4 for certificates, letters, and marksheets, or select ID-1 for PAN and Aadhaar cards. Toggle the document enhancement filter to whiten dingy grey backgrounds and deepen faded print text.",
-        tip: "The filter eliminates uneven smartphone shadows while keeping stamps, signatures, and logos colorful.",
+          "Activate the built-in document enhancement filters in the workspace. The adaptive filter brightens dingy grey background shadows caused by room lighting, whitens paper tones, and sharpens faded print text while keeping stamps, seals, and coloured signatures legible.",
+        tip: "You can toggle the before/after preview at any time to compare the raw unwarped image against the enhanced result.",
       },
       {
         stepNumber: 5,
-        title: "Download Rectified PDF or PNG",
+        title: "Preview and Export Straightened Document as PDF or PNG",
         description:
-          "Click Download to export your straightened document. The resulting file is a true flat rectangle with parallel margins and razor-sharp text ready for email submission or printing.",
-        tip: "PDF export embeds the rectified image at native resolution for crisp multi-page printing.",
+          "Review the rectified document on the workspace preview canvas. When satisfied, export your corrected document as a high-resolution PNG or compile it directly into a print-ready A4 PDF. Both single-sided documents and dual-sided front/back ID cards are supported.",
+        tip: "Exported PDFs embed the high-resolution rectified image inside a calibrated PDF page, ready for emailing or immediate printing.",
       },
     ],
     commonMistakes: [
       {
         mistake: "Placing corner pins on the edges of the table or bedsheet",
-        fix: "The algorithm maps whatever quadrilateral you select into a perfect rectangle. If you include part of your desk, the desk will be stretched into the final document. Always pin the paper corners themselves.",
+        fix: "The projective algorithm maps whatever quadrilateral you define into a rectangle. If you include table edges or blank floor tiles, those background surfaces will be stretched into your final document. Always place pins directly on the document vertices.",
       },
       {
-        mistake: "Attempting to photograph curled or bent paper",
-        fix: "Homography assumes a flat plane. If paper has heavy folds or curls, gently smooth it with your hand or place a clean ruler near the edge before capturing the shot.",
+        mistake: "Attempting to photograph heavily curved, folded, or wavy paper",
+        fix: "Planar homography assumes the document surface is a flat plane. For sheets with tight folds or rolled edges, flatten them gently under a clean flat surface or hold edges flat before capturing the photo.",
       },
       {
-        mistake: "Uploading sensitive legal documents to cloud servers",
-        fix: "Many free scanner websites upload your documents to third-party servers. Print Ready Designs executes all perspective math in your browser memory, keeping your documents 100% private.",
+        mistake: "White paper against a white or light-coloured background",
+        fix: "When paper blends into the surface beneath it, finding the true corners becomes difficult. Place white documents on a dark wooden desk, dark cloth, or mousepad so paper vertices are distinctly visible.",
+      },
+      {
+        mistake: "Assuming blurry camera photos will automatically sharpen into legible text",
+        fix: "Perspective correction realigns geometry and enhances tonal contrast, but optical camera blur or out-of-focus text cannot be reconstructed. Always ensure the original photograph is in sharp focus before straightening.",
+      },
+      {
+        mistake: "Selecting the wrong aspect ratio preset",
+        fix: "Applying an ID card aspect ratio (1:1.586) to a tall A4 certificate (1:1.414) causes visible vertical compression. Always match the preset to the true physical document format.",
+      },
+      {
+        mistake: "Uploading sensitive personal documents to third-party cloud servers",
+        fix: "Many online image tools upload your personal files to remote cloud storage. Print Ready Designs executes all homography math in client-side browser memory with zero network uploads.",
       },
     ],
+    outputAndQuality: {
+      heading: "Output Formats, Print Quality and Technical Behavior",
+      description:
+        "The Document Straightener provides two primary export pathways tailored for digital submission and physical printing:",
+      formats: [
+        {
+          format: "Print-Ready Vector-Wrapped PDF",
+          details:
+            "Generated in browser memory using pdf-lib. The rectified document image is embedded at native high resolution onto a standardized page size (e.g. A4) with calibrated margins and optional cutting guide lines.",
+          suitability: "Best for email attachments, college/job portal document uploads, and direct printing.",
+        },
+        {
+          format: "High-Resolution PNG / JPEG",
+          details:
+            "Saved as a lossless PNG or high-quality JPEG derived directly from the rectified HTML5 Canvas buffer, preserving original pixel densities up to 300 DPI.",
+          suitability: "Best for photo editors, archive folders, and embedding into digital design projects.",
+        },
+      ],
+      searchableTextNote:
+        "Important Note on Searchable Text (OCR): Exported PDF files from this tool contain high-resolution image-wrapped pages of your straightened document. They do not contain an embedded optical character recognition (OCR) text layer, meaning text cannot be highlighted or searched with Ctrl+F unless subsequently processed through a dedicated OCR software suite.",
+    },
+    privacyAndProcessing: {
+      heading: "Client-Side Processing & Privacy Guarantees",
+      description:
+        "Print Ready Designs is architected around strict client-side data sovereignty. Here is how your files are handled during perspective correction:",
+      points: [
+        {
+          title: "100% In-Browser Execution",
+          detail:
+            "All four-corner homography matrix calculations, bilinear interpolation, canvas pixel transformations, and PDF generation run entirely in your local browser runtime via JavaScript and Canvas APIs.",
+        },
+        {
+          title: "Zero File Uploads to Cloud Servers",
+          detail:
+            "Your document photographs are never transmitted to external servers, cloud databases, or third-party APIs. You can verify this independently by opening your browser's Network inspection tab (F12) while processing files.",
+        },
+        {
+          title: "Ephemeral Memory Management",
+          detail:
+            "Image previews utilize local browser Object URLs (blob: protocol) that reside only in temporary device RAM and are revoked automatically when you clear the workspace or close the browser tab.",
+        },
+      ],
+    },
     faqs: [
       {
-        question: "How does 4-corner perspective unwarping work mathematically?",
+        question: "How do I straighten a tilted document photo online?",
         answer:
-          "In projective geometry, a photograph of a flat surface is related to the true rectangular surface by a 3×3 homography matrix with 8 degrees of freedom. By providing the coordinates of the 4 corners, our system solves the linear system and reverses the camera perspective distortion.",
+          "Upload your tilted photo to the Free Document Straightener tool. Four draggable corner pins will appear over your image. Move each pin to the corresponding physical corner of your document using the circular magnifying loupe for exact alignment. Choose your preferred aspect ratio (such as A4 or ID card), apply the contrast enhancement filter, and click Download to save your straightened document as a clean PDF or PNG.",
       },
       {
-        question: "Does unwarping reduce text clarity or blur signatures?",
+        question: "Can I fix perspective distortion without losing the document edges?",
         answer:
-          "No. Our engine uses bilinear interpolation across high-resolution canvas buffers, preserving crisp letter edges, signature strokes, and official rubber stamps.",
+          "Yes. Unlike ordinary rectangular cropping that forces you to trim off angled corners, four-corner perspective homography maps the entire paper quadrilateral into a rectangle. By placing the pins precisely on the paper vertices, 100% of the document content between those four pins is preserved.",
       },
       {
-        question: "Can I straighten WhatsApp document photos received from clients?",
+        question: "Can I straighten a document received through WhatsApp?",
         answer:
-          "Yes. Clients frequently send tilted mobile snapshots over WhatsApp. You can upload those files directly, straighten them, enhance contrast, and export a clean PDF in less than 30 seconds.",
+          "Yes. Documents, certificates, and invoices received through WhatsApp are frequently taken at odd angles in dim lighting. You can save the WhatsApp image to your device, upload it directly into the tool, correct the perspective distortion, apply background whitening, and export a clean print-ready PDF.",
       },
       {
-        question: "Can I straighten both sides of an ID card together?",
+        question: "Can I straighten an Aadhaar or PAN card photo?",
         answer:
-          "Yes. Document Straightener features independent Front and Back workspace tabs so you can unwarp both sides and generate a combined print layout.",
+          "Yes. The Document Straightener includes an 'ID-1 Card' aspect ratio preset specifically tuned for standard physical cards (85.6 × 53.98 mm). Furthermore, the workspace includes independent Front and Back tabs so you can straighten both sides of your card and compile them into a unified layout.",
+      },
+      {
+        question: "Can I straighten a blurry document?",
+        answer:
+          "Perspective correction realigns geometric angles and flattens trapezoidal distortion, and the enhancement filter improves contrast between dark text and light paper. However, it cannot reconstruct illegible text caused by severe optical camera blur or low sensor resolution. For best results, capture a clear, well-focused photo in good lighting.",
+      },
+      {
+        question: "Can I remove shadows from a document photo?",
+        answer:
+          "The tool includes an adaptive document enhancement filter that balances illumination, whitens dingy grey background tones, and darkens faded typography to reduce the visual impact of smartphone shadows. However, extreme dark cast shadows covering text may still require retaking the photo with more balanced lighting.",
+      },
+      {
+        question: "Does the exported PDF contain searchable text?",
+        answer:
+          "No. The exported PDF embeds the high-resolution rectified image onto a calibrated page. It does not perform optical character recognition (OCR) or generate selectable text. If you require searchable text, you can pass the straightened PDF through an OCR tool.",
+      },
+      {
+        question: "Are documents uploaded to a server?",
+        answer:
+          "No. All homography transformations, perspective unwarping, image rendering, and PDF generation execute 100% locally in your web browser memory. Your documents, certificates, and sensitive cards are never uploaded to any remote server or third-party storage.",
       },
     ],
     relatedTool: {
       id: "document-straightener",
       name: "Free Document Straightener",
       route: "/tools/document-straightener",
-      description: "Correct crooked, tilted, or perspective-distorted document photos into clean rectangular images.",
+      description: "Straighten tilted, crooked, or perspective-distorted document photographs into clean rectangular images.",
       badge: "Perspective Correction",
     },
     relatedGuides: [

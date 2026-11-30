@@ -519,94 +519,101 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
 
   "document-straightener": {
     toolId: "document-straightener",
-    h1: "Free Document Straightener – Turn Crooked Photos into Print-Ready Documents",
-    seoTitle: "Free Document Straightener – Fix Crooked Photos & Create PDF | Print Ready Designs",
+    h1: "Free Online Document Straightener – Perspective Correction Tool",
+    seoTitle: "Online Document Straightener – Fix Tilted Photos & Create PDF | Print Ready Designs",
     metaDescription:
-      "Correct crooked, tilted, and perspective-distorted document photographs into clean rectangular images. Precision 4-corner homography unwarping, contrast enhancement, and direct print PDF export.",
-    primaryKeyword: "crooked document photo to straight PDF",
+      "Straighten crooked, tilted, and perspective-distorted document photos online. Interactive 4-corner perspective correction, contrast enhancement, and PDF export.",
+    primaryKeyword: "online document straightener",
     keywords: [
-      "crooked document photo to straight PDF",
-      "free document straightener",
-      "perspective correction online",
-      "unskew document photo",
-      "4 corner perspective warp",
-      "straighten document camera scan",
+      "online document straightener",
+      "straighten crooked document photo online",
+      "document perspective correction",
+      "fix tilted document photo",
+      "straighten scanned document",
+      "convert document photo to PDF",
+      "four-corner document correction",
       "whatsapp document photo to pdf",
+      "unskew document photo free",
     ],
     intro:
-      "Turn skewed smartphone photographs and tilted WhatsApp snapshots of documents into crisp, flat, rectangular pages. Use our interactive 4-corner perspective unwarping tool with precision circular magnifying loupe, dual-side front & back processing, and scan-contrast enhancement for print-ready PDFs.",
+      "Straighten crooked, tilted, or perspective-distorted document photographs in your browser. Correct smartphone and WhatsApp snapshots of certificates, mark sheets, identity cards, and receipts into flat, rectangular scans using 4-corner perspective correction with a precision magnification loupe, dual-side processing, and print-ready PDF export.",
     howToUse: [
       {
         step: 1,
-        title: "Upload Tilted or Crooked Photo",
+        title: "Upload Tilted Document Photo",
         description:
-          "Upload any photograph of a document, certificate, or ID card taken at an angle with a mobile camera (JPEG, PNG, or WebP).",
+          "Select any JPEG, PNG, or WebP photo of a document, contract, certificate, or ID card captured at an angle using a mobile camera or messenger app.",
       },
       {
         step: 2,
         title: "Position the 4 Corner Pins",
         description:
-          "Drag the four corner pins to the physical edges of the paper. Use the built-in circular magnifying loupe for pixel-perfect placement.",
+          "Drag each of the four corner pins to the physical edges of the paper. Use the circular 3× magnification loupe that activates while dragging for exact corner placement.",
       },
       {
         step: 3,
-        title: "Choose Output Ratio & Enhancement",
+        title: "Select Aspect Ratio & Apply Enhancement",
         description:
-          "Select standard document proportions (A4, ID-1 card, or auto) and apply document contrast enhancement to whiten grey backgrounds and darken text.",
+          "Choose standard A4 for documents or ID-1 for identity cards, or keep the natural ratio. Apply the document enhancement filter to brighten grey paper backgrounds and darken faded text.",
       },
       {
         step: 4,
-        title: "Export Rectified PDF or PNG",
+        title: "Download Corrected PDF or High-Res PNG",
         description:
-          "Download your straightened, flattened document as a high-resolution PNG or print-ready PDF with zero server uploads.",
+          "Export your straightened document as a print-ready A4 PDF or high-resolution PNG. All processing runs entirely in browser memory with zero server uploads.",
       },
     ],
     faqs: [
       {
-        question: "How does 4-corner perspective correction work?",
+        question: "How does the online document straightener work?",
         answer:
-          "When you photograph a document from an angle, perspective distortion causes it to appear as an irregular quadrilateral. Our tool computes an exact mathematical homography matrix to unwarp that quadrilateral into a true rectangular image.",
+          "When you photograph a flat document at an angle, the rectangular paper is captured as an irregular trapezoid. Our tool computes an exact 4-point homography matrix from your corner pins and uses bilinear interpolation to map the warped quadrilateral back into a flat, true rectangular canvas.",
       },
       {
-        question: "Can it fix documents photographed on desks or textured surfaces?",
+        question: "What file formats can I upload to straighten?",
         answer:
-          "Yes. The precision circular magnifying loupe shows a magnified view under your cursor, making it easy to align pins with paper corners even against cluttered desks, wooden tables, or patterned bedsheets.",
+          "The tool accepts standard JPEG, JPG, PNG, and WebP image formats up to 30 MB. Both mobile camera photos and images downloaded from messaging platforms like WhatsApp are supported.",
       },
       {
-        question: "Does it improve dark shadows and grey paper backgrounds?",
+        question: "Can I straighten both sides of a card?",
         answer:
-          "Yes. Our document scan enhancement pipeline applies adaptive thresholding and contrast boosting to remove uneven smartphone shadows, leaving dark text on clean white paper.",
+          "Yes. The workspace provides independent Front and Back tabs, allowing you to unwarp both sides of an Aadhaar card, PAN card, or membership badge and generate a unified print layout.",
       },
       {
-        question: "Are my sensitive certificates or contracts kept private?",
+        question: "Does the tool remove background clutter around the paper?",
         answer:
-          "100% private. All homography transformations and image processing run locally on your device's GPU and CPU via HTML5 Canvas. Your documents are never uploaded anywhere.",
+          "Yes. The perspective transformation projects only the content bounded by your four corner pins into the final output. Any table surface, desk items, or fingers outside the four designated corners are automatically excluded.",
+      },
+      {
+        question: "Are documents uploaded or stored on any server?",
+        answer:
+          "No. All perspective transformations, contrast enhancements, and PDF compiles run 100% locally in your web browser memory. Your personal documents and certificates are never transmitted to external cloud servers.",
       },
     ],
     relatedTools: [
       {
+        toolId: "raw-image-to-pdf",
+        title: "Raw Image to Clean PDF",
+        href: "/tools/raw-image-to-pdf",
+        description: "Transform up to 10 multi-page mobile photos into a compiled A4 document PDF.",
+      },
+      {
         toolId: "document-studio",
         title: "Free Document Studio",
         href: "/tools/document-studio",
-        description: "All-in-one cropping workspace for Voter ID, Aadhaar, PAN, and custom cards.",
+        description: "All-in-one workspace to crop and standardize Aadhaar, PAN, Voter ID, and custom cards.",
       },
       {
         toolId: "aadhaar-card-crop",
         title: "Free Aadhaar Card Crop Tool",
         href: "/tools/aadhaar-card-crop",
-        description: "Crop e-Aadhaar PDF letters into standard PVC wallet card size.",
+        description: "Crop e-Aadhaar PDF letters into standard PVC wallet card size (85.6 × 53.98 mm).",
       },
       {
         toolId: "pan-card-crop",
         title: "Free PAN Card Crop Tool",
         href: "/tools/pan-card-crop",
         description: "Crop NSDL and UTI e-PAN cards to exact PVC card print size.",
-      },
-      {
-        toolId: "photo-editor",
-        title: "Free Advanced Photo Editor",
-        href: "/tools/photo-editor",
-        description: "Crop, rotate, adjust tone, and compress photos in browser memory.",
       },
     ],
   },
