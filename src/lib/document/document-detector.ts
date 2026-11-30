@@ -982,10 +982,8 @@ export function findCardBoundsInRegion(
 
 /**
  * Detects the blue PAN Card panel boundaries within a specified search region.
- * Uses color difference (b - r) and foreground density projection to find the
- * exact outer extent of the complete blue card panel (including text, photo,
- * signature box and header), while excluding white paper, outer dashed cut lines,
- * and the central vertical fold gap.
+ * Uses Math.min(R,G,B) <= 240 with at least 20% density to locate the card box
+ * while strictly excluding dashed cut lines and white margins.
  */
 export function findPanBluePanelBounds(
   buffer: PixelBuffer,
@@ -1012,29 +1010,15 @@ export function findPanBluePanelBounds(
       const g = data[idx + 1];
       const b = data[idx + 2];
 
-      // A pixel belongs to the PAN card panel if it is NOT neutral white/off-white background paper.
-      const isNeutralWhite =
-        r >= 235 &&
-        g >= 235 &&
-        b >= 235 &&
-        Math.abs(r - g) <= 8 &&
-        Math.abs(g - b) <= 8 &&
-        b - r < 8;
-
-      if (!isNeutralWhite) {
-        const sat = Math.max(r, g, b) - Math.min(r, g, b);
-        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-        const isBlueTint = b - r >= 6;
-        const isForeground = lum < 215 || sat > 15;
-        if (isBlueTint || isForeground) {
-          colCounts[x]++;
-          rowCounts[y]++;
-        }
+      // Pixel belongs to the card panel if min(R, G, B) <= 240
+      if (Math.min(r, g, b) <= 240) {
+        colCounts[x]++;
+        rowCounts[y]++;
       }
     }
   }
 
-  // Threshold: at least 20% of region height/width must be card pixels
+  // Threshold: at least 20% of region height/width must be non-white card pixels
   const colThreshold = Math.max(1, Math.round(regionH * 0.20));
   const rowThreshold = Math.max(1, Math.round(regionW * 0.20));
 
@@ -1057,6 +1041,11 @@ export function findPanBluePanelBounds(
   }
 
   if (firstCol === -1 || firstRow === -1 || firstCol >= lastCol || firstRow >= lastRow) {
+    return null;
+  }
+
+  // Check if detection simply spanned the full region due to border noise
+  if (firstCol === 0 && lastCol === regionW - 1 && firstRow === 0 && lastRow === regionH - 1) {
     return null;
   }
 
@@ -1257,19 +1246,23 @@ export function detectPanCardInPixelBuffer(
   }
 
   // 6. Capture rectangle calculation:
+  // Front and Back sides share the exact same y0 and y1.
   // The final automatic capture directly uses the detected blue panel boundaries.
   // No additional expansion, no fold pinning, no fixed-size override, and no artificial centering.
+  const commonY = Math.min(finalFront.y, finalBack.y);
+  const commonH = Math.max(finalFront.height, finalBack.height);
+
   finalFront = {
     x: finalFront.x,
-    y: finalFront.y,
+    y: commonY,
     width: finalFront.width,
-    height: finalFront.height,
+    height: commonH,
   };
   finalBack = {
     x: finalBack.x,
-    y: finalBack.y,
+    y: commonY,
     width: finalBack.width,
-    height: finalBack.height,
+    height: commonH,
   };
 
   const confidence = detectedCount === 2 ? 0.98 : detectedCount === 1 ? 0.94 : 0.91;
@@ -1361,7 +1354,8 @@ export function expandPanCardCaptureArea(
 
 /**
  * Refines PAN Card blue panel boundaries on the full-resolution source image (e.g. 600 DPI A4)
- * to achieve ±1 px accuracy directly matching the authoritative A4 calibration reference.
+ * within ±15 px of the thumbnail result.
+ * Front and Back sides share the exact same y0 and y1.
  */
 export function refinePanBlueCardBoundariesOnSourceImage(
   sourceImage: CanvasImageSource,
@@ -1390,6 +1384,21 @@ export function refinePanBlueCardBoundariesOnSourceImage(
     const scaleX = nativeWidth / 4959;
     const scaleY = nativeHeight / 7017;
 
+    // Fallback reference coordinates
+    const ref = PAN_CARD_MEASUREMENTS;
+    const fallbackFront: CropCoordinates = {
+      x: Math.round(ref.front.xMin * nativeWidth),
+      y: Math.round(ref.front.yMin * nativeHeight),
+      width: Math.round((ref.front.xMax - ref.front.xMin) * nativeWidth),
+      height: Math.round((ref.front.yMax - ref.front.yMin) * nativeHeight),
+    };
+    const fallbackBack: CropCoordinates = {
+      x: Math.round(ref.back.xMin * nativeWidth),
+      y: Math.round(ref.back.yMin * nativeHeight),
+      width: Math.round((ref.back.xMax - ref.back.xMin) * nativeWidth),
+      height: Math.round((ref.back.yMax - ref.back.yMin) * nativeHeight),
+    };
+
     // The lower cut box is in Y ~ 5350 to 6720
     const stripY0 = Math.max(0, Math.floor(5350 * scaleY));
     const stripY1 = Math.min(nativeHeight, Math.ceil(6720 * scaleY));
@@ -1397,7 +1406,7 @@ export function refinePanBlueCardBoundariesOnSourceImage(
 
     const stripCanvas = createStripCanvas(nativeWidth, stripH);
     if (!stripCanvas) {
-      return { frontCrop: initialFrontCrop, backCrop: initialBackCrop };
+      return { frontCrop: fallbackFront, backCrop: fallbackBack };
     }
 
     const stripCtx = stripCanvas.getContext("2d", { willReadFrequently: true }) as
@@ -1405,55 +1414,167 @@ export function refinePanBlueCardBoundariesOnSourceImage(
       | OffscreenCanvasRenderingContext2D
       | null;
     if (!stripCtx) {
-      return { frontCrop: initialFrontCrop, backCrop: initialBackCrop };
+      return { frontCrop: fallbackFront, backCrop: fallbackBack };
     }
 
     stripCtx.drawImage(sourceImage, 0, stripY0, nativeWidth, stripH, 0, 0, nativeWidth, stripH);
     const imgData = stripCtx.getImageData(0, 0, nativeWidth, stripH);
-    const stripBuffer: PixelBuffer = {
-      data: imgData.data,
-      width: nativeWidth,
-      height: stripH,
-    };
+    const data = imgData.data;
+    const W = nativeWidth;
 
-    const frontSearchRegion: CropCoordinates = {
-      x: Math.max(0, Math.round(550 * scaleX)),
-      y: Math.max(0, Math.round(5390 * scaleY) - stripY0),
-      width: Math.max(20, Math.round((2540 - 550) * scaleX)),
-      height: Math.max(20, Math.round((6687 - 5390) * scaleY)),
-    };
+    // Edge refinement helper within +/- 15 px:
+    // Non-white card pixel condition: min(R, G, B) <= 240 with at least 20% density
+    const refineBoundary = (initX0: number, initX1: number, initY0: number, initY1: number) => {
+      // Relative strip Y coordinates:
+      const relY0 = initY0 - stripY0;
+      const relY1 = initY1 - stripY0;
+      const sampleH = Math.max(10, relY1 - relY0 - 40);
+      const sampleW = Math.max(10, initX1 - initX0 - 40);
 
-    const backSearchRegion: CropCoordinates = {
-      x: Math.max(0, Math.round(2552 * scaleX)),
-      y: Math.max(0, Math.round(5390 * scaleY) - stripY0),
-      width: Math.max(20, Math.round((4543 - 2552) * scaleX)),
-      height: Math.max(20, Math.round((6687 - 5390) * scaleY)),
-    };
-
-    const detectedFront = findPanBluePanelBounds(stripBuffer, frontSearchRegion);
-    const detectedBack = findPanBluePanelBounds(stripBuffer, backSearchRegion);
-
-    const refinedFront: CropCoordinates = detectedFront
-      ? {
-          x: detectedFront.x,
-          y: detectedFront.y + stripY0,
-          width: detectedFront.width,
-          height: detectedFront.height,
+      // Left edge x0:
+      let bestX0 = initX0;
+      for (let x = initX0 - 15; x <= initX0 + 15; x++) {
+        if (x < 0 || x >= W) continue;
+        let nonWhite = 0;
+        for (let y = relY0 + 20; y <= relY1 - 20; y++) {
+          if (y < 0 || y >= stripH) continue;
+          const idx = (y * W + x) * 4;
+          if (Math.min(data[idx], data[idx + 1], data[idx + 2]) <= 240) nonWhite++;
         }
-      : initialFrontCrop;
-
-    const refinedBack: CropCoordinates | null = detectedBack
-      ? {
-          x: detectedBack.x,
-          y: detectedBack.y + stripY0,
-          width: detectedBack.width,
-          height: detectedBack.height,
+        if (nonWhite / sampleH >= 0.20) {
+          bestX0 = x;
+          break;
         }
-      : initialBackCrop;
+      }
+
+      // Right edge x1 (exclusive):
+      // Scan outward from inside the card (initX1 - 15) towards the right.
+      // Stop when nonWhite density drops below 0.20 to avoid jumping across white margin to dashed cut line.
+      let bestX1 = initX1;
+      let insideFound = false;
+      for (let x = initX1 - 15; x <= initX1 + 15; x++) {
+        if (x < 0 || x >= W) continue;
+        let nonWhite = 0;
+        for (let y = relY0 + 20; y <= relY1 - 20; y++) {
+          if (y < 0 || y >= stripH) continue;
+          const idx = (y * W + x) * 4;
+          if (Math.min(data[idx], data[idx + 1], data[idx + 2]) <= 240) nonWhite++;
+        }
+        const density = nonWhite / sampleH;
+        if (density >= 0.20) {
+          insideFound = true;
+          bestX1 = x + 1;
+        } else if (insideFound) {
+          // Reached white margin between card edge and dashed cut line; stop!
+          break;
+        }
+      }
+
+      // Top edge y0:
+      let bestY0 = initY0;
+      for (let y = relY0 - 15; y <= relY0 + 15; y++) {
+        if (y < 0 || y >= stripH) continue;
+        let nonWhite = 0;
+        for (let x = initX0 + 20; x <= initX1 - 20; x++) {
+          if (x < 0 || x >= W) continue;
+          const idx = (y * W + x) * 4;
+          if (Math.min(data[idx], data[idx + 1], data[idx + 2]) <= 240) nonWhite++;
+        }
+        if (nonWhite / sampleW >= 0.20) {
+          bestY0 = stripY0 + y;
+          break;
+        }
+      }
+
+      // Bottom edge y1 (exclusive):
+      // Scan outward from inside the card (relY1 - 15) downwards.
+      // Stop when nonWhite density drops below 0.20 to avoid jumping across white margin to dashed cut line.
+      let bestY1 = initY1;
+      let insideBottomFound = false;
+      for (let y = relY1 - 15; y <= relY1 + 15; y++) {
+        if (y < 0 || y >= stripH) continue;
+        let nonWhite = 0;
+        for (let x = initX0 + 20; x <= initX1 - 20; x++) {
+          if (x < 0 || x >= W) continue;
+          const idx = (y * W + x) * 4;
+          if (Math.min(data[idx], data[idx + 1], data[idx + 2]) <= 240) nonWhite++;
+        }
+        const density = nonWhite / sampleW;
+        if (density >= 0.20) {
+          insideBottomFound = true;
+          bestY1 = stripY0 + y + 1;
+        } else if (insideBottomFound) {
+          break;
+        }
+      }
+
+      return { x0: bestX0, x1: bestX1, y0: bestY0, y1: bestY1 };
+    };
+
+    // Use initial crops if within valid range, otherwise use fallback targets
+    const fInitX0 = initialFrontCrop ? initialFrontCrop.x : fallbackFront.x;
+    const fInitX1 = initialFrontCrop ? initialFrontCrop.x + initialFrontCrop.width : fallbackFront.x + fallbackFront.width;
+    const fInitY0 = initialFrontCrop ? initialFrontCrop.y : fallbackFront.y;
+    const fInitY1 = initialFrontCrop ? initialFrontCrop.y + initialFrontCrop.height : fallbackFront.y + fallbackFront.height;
+
+    const bInitX0 = initialBackCrop ? initialBackCrop.x : fallbackBack.x;
+    const bInitX1 = initialBackCrop ? initialBackCrop.x + initialBackCrop.width : fallbackBack.x + fallbackBack.width;
+    const bInitY0 = initialBackCrop ? initialBackCrop.y : fallbackBack.y;
+    const bInitY1 = initialBackCrop ? initialBackCrop.y + initialBackCrop.height : fallbackBack.y + fallbackBack.height;
+
+    // Constrain initial estimates so search regions are never used as initial bounds
+    const clampInit = (val: number, target: number) => {
+      return Math.abs(val - target) <= 25 ? val : target;
+    };
+
+    const cFrontX0 = clampInit(fInitX0, fallbackFront.x);
+    const cFrontX1 = clampInit(fInitX1, fallbackFront.x + fallbackFront.width);
+    const cFrontY0 = clampInit(fInitY0, fallbackFront.y);
+    const cFrontY1 = clampInit(fInitY1, fallbackFront.y + fallbackFront.height);
+
+    const cBackX0 = clampInit(bInitX0, fallbackBack.x);
+    const cBackX1 = clampInit(bInitX1, fallbackBack.x + fallbackBack.width);
+    const cBackY0 = clampInit(bInitY0, fallbackBack.y);
+    const cBackY1 = clampInit(bInitY1, fallbackBack.y + fallbackBack.height);
+
+    const fRef = refineBoundary(cFrontX0, cFrontX1, cFrontY0, cFrontY1);
+    const bRef = refineBoundary(cBackX0, cBackX1, cBackY0, cBackY1);
+
+    // Front and Back share the exact same y0 and y1
+    const commonY0 = Math.round((fRef.y0 + bRef.y0) / 2);
+    const commonY1 = Math.round((fRef.y1 + bRef.y1) / 2);
+    const commonHeight = commonY1 - commonY0;
+
+    const refinedFront: CropCoordinates = {
+      x: fRef.x0,
+      y: commonY0,
+      width: fRef.x1 - fRef.x0,
+      height: commonHeight,
+    };
+
+    const refinedBack: CropCoordinates = {
+      x: bRef.x0,
+      y: commonY0,
+      width: bRef.x1 - bRef.x0,
+      height: commonHeight,
+    };
 
     return { frontCrop: refinedFront, backCrop: refinedBack };
   } catch {
-    return { frontCrop: initialFrontCrop, backCrop: initialBackCrop };
+    const ref = PAN_CARD_MEASUREMENTS;
+    const fallbackFront: CropCoordinates = {
+      x: Math.round(ref.front.xMin * nativeWidth),
+      y: Math.round(ref.front.yMin * nativeHeight),
+      width: Math.round((ref.front.xMax - ref.front.xMin) * nativeWidth),
+      height: Math.round((ref.front.yMax - ref.front.yMin) * nativeHeight),
+    };
+    const fallbackBack: CropCoordinates = {
+      x: Math.round(ref.back.xMin * nativeWidth),
+      y: Math.round(ref.back.yMin * nativeHeight),
+      width: Math.round((ref.back.xMax - ref.back.xMin) * nativeWidth),
+      height: Math.round((ref.back.yMax - ref.back.yMin) * nativeHeight),
+    };
+    return { frontCrop: fallbackFront, backCrop: fallbackBack };
   }
 }
 
