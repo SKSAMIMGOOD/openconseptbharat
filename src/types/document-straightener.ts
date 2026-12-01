@@ -18,6 +18,8 @@ export interface Point2D {
 
 export type CornerHandleKey = "topLeft" | "topRight" | "bottomRight" | "bottomLeft";
 
+export type EdgeHandleKey = "top" | "right" | "bottom" | "left";
+
 export interface PerspectiveQuad {
   topLeft: Point2D;
   topRight: Point2D;

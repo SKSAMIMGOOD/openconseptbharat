@@ -21,6 +21,7 @@ import type {
   Point2D,
   PerspectiveQuad,
   CornerHandleKey,
+  EdgeHandleKey,
   AspectRatioPreset,
   StraightenerSide,
 } from "@/types/document-straightener";
@@ -32,6 +33,7 @@ import {
   pointDistance,
 } from "@/lib/document/perspective-engine";
 import { detectDocumentBoundariesFromImage } from "@/lib/document/perspective-detector";
+import { translateQuadEdge } from "@/lib/raw-image-to-pdf/edge-geometry";
 import { PerspectiveMagnifier } from "./PerspectiveMagnifier";
 
 export interface PerspectiveCropEditorProps {
@@ -78,9 +80,15 @@ export const PerspectiveCropEditor: React.FC<PerspectiveCropEditorProps> = ({
   const [detectionMessage, setDetectionMessage] = useState<string | null>(null);
   const [isDetecting, setIsDetecting] = useState(false);
 
-  // Active Drag State
+  // Active Drag State: Corner Handle vs Edge Midpoint Handle
   const [draggingCorner, setDraggingCorner] = useState<CornerHandleKey | null>(null);
+  const [draggingEdge, setDraggingEdge] = useState<EdgeHandleKey | null>(null);
   const [dragPointerId, setDragPointerId] = useState<number | null>(null);
+
+  // Track drag starting coordinates, baseline quad, and pointer capture target
+  const dragStartPointerRef = useRef<Point2D | null>(null);
+  const dragStartQuadRef = useRef<PerspectiveQuad | null>(null);
+  const captureTargetRef = useRef<HTMLElement | null>(null);
 
   // Container viewport dimensions for coordinate scaling
   const [viewportDims, setViewportDims] = useState<{ width: number; height: number }>({
@@ -209,29 +217,81 @@ export const PerspectiveCropEditor: React.FC<PerspectiveCropEditorProps> = ({
     };
   }, [quad, imageToDisplay]);
 
-  // Handle Dragging
-  const handlePointerDown = (corner: CornerHandleKey, e: React.PointerEvent) => {
+  // Handle Corner Dragging
+  const handleCornerPointerDown = (corner: CornerHandleKey, e: React.PointerEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    const targetEl = e.currentTarget as HTMLElement;
+    targetEl.setPointerCapture(e.pointerId);
+    captureTargetRef.current = targetEl;
+
+    if (quad) {
+      dragStartQuadRef.current = { ...quad };
+    }
 
     setDraggingCorner(corner);
+    setDraggingEdge(null);
+    setDragPointerId(e.pointerId);
+  };
+
+  // Handle Edge Midpoint Dragging
+  const handleEdgePointerDown = (edge: EdgeHandleKey, e: React.PointerEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const targetEl = e.currentTarget as HTMLElement;
+    targetEl.setPointerCapture(e.pointerId);
+    captureTargetRef.current = targetEl;
+
+    if (containerRef.current) {
+      const rect = containerRef.current.getBoundingClientRect();
+      const screenX = e.clientX - rect.left;
+      const screenY = e.clientY - rect.top;
+      dragStartPointerRef.current = displayToImage(screenX, screenY);
+    }
+
+    if (quad) {
+      dragStartQuadRef.current = { ...quad };
+    }
+
+    setDraggingEdge(edge);
+    setDraggingCorner(null);
     setDragPointerId(e.pointerId);
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
-    if (!draggingCorner || !quad || !containerRef.current) return;
+    if (!quad || !containerRef.current) return;
+    if (!draggingCorner && !draggingEdge) return;
 
     const rect = containerRef.current.getBoundingClientRect();
     const screenX = e.clientX - rect.left;
     const screenY = e.clientY - rect.top;
+    const currentPt = displayToImage(screenX, screenY);
 
-    const newPt = displayToImage(screenX, screenY);
+    // 1. Moving an individual corner handle
+    if (draggingCorner) {
+      const nextQuad = { ...quad, [draggingCorner]: currentPt };
 
-    const nextQuad = { ...quad, [draggingCorner]: newPt };
+      // Enforce strictly convex, non-self-intersecting quadrilateral
+      if (isConvexQuad(nextQuad)) {
+        setQuad(nextQuad);
+      }
+      return;
+    }
 
-    // Enforce strictly convex, non-self-intersecting quadrilateral
-    if (isConvexQuad(nextQuad)) {
+    // 2. Moving an edge midpoint handle (boundary translation without moving opposite edge)
+    if (draggingEdge && dragStartQuadRef.current && dragStartPointerRef.current) {
+      const deltaX = currentPt.x - dragStartPointerRef.current.x;
+      const deltaY = currentPt.y - dragStartPointerRef.current.y;
+
+      const nextQuad = translateQuadEdge({
+        startQuad: dragStartQuadRef.current,
+        edge: draggingEdge,
+        deltaX,
+        deltaY,
+        imageWidth: currentWidth,
+        imageHeight: currentHeight,
+      });
+
       setQuad(nextQuad);
     }
   };
@@ -239,11 +299,15 @@ export const PerspectiveCropEditor: React.FC<PerspectiveCropEditorProps> = ({
   const handlePointerUp = (e: React.PointerEvent) => {
     if (dragPointerId !== null) {
       try {
-        (e.target as HTMLElement).releasePointerCapture(dragPointerId);
+        (captureTargetRef.current || (e.target as HTMLElement)).releasePointerCapture(dragPointerId);
       } catch {}
     }
+    captureTargetRef.current = null;
     setDraggingCorner(null);
+    setDraggingEdge(null);
     setDragPointerId(null);
+    dragStartPointerRef.current = null;
+    dragStartQuadRef.current = null;
   };
 
   // Rotation Actions
@@ -310,9 +374,44 @@ export const PerspectiveCropEditor: React.FC<PerspectiveCropEditorProps> = ({
     return calculateOutputDimensions(quad, aspectPreset);
   }, [quad, aspectPreset]);
 
-  // Active target point for magnifier
-  const activeTargetPoint = draggingCorner && quad ? quad[draggingCorner] : null;
-  const activeDisplayPoint = draggingCorner && displayQuad ? displayQuad[draggingCorner] : null;
+  // Active target point for magnifier: supports either corner or edge midpoint
+  const activeTargetPoint = useMemo((): Point2D | null => {
+    if (draggingCorner && quad) {
+      return quad[draggingCorner];
+    }
+    if (draggingEdge && quad) {
+      if (draggingEdge === "top") {
+        return {
+          x: (quad.topLeft.x + quad.topRight.x) / 2,
+          y: (quad.topLeft.y + quad.topRight.y) / 2,
+        };
+      }
+      if (draggingEdge === "bottom") {
+        return {
+          x: (quad.bottomLeft.x + quad.bottomRight.x) / 2,
+          y: (quad.bottomLeft.y + quad.bottomRight.y) / 2,
+        };
+      }
+      if (draggingEdge === "left") {
+        return {
+          x: (quad.topLeft.x + quad.bottomLeft.x) / 2,
+          y: (quad.topLeft.y + quad.bottomLeft.y) / 2,
+        };
+      }
+      if (draggingEdge === "right") {
+        return {
+          x: (quad.topRight.x + quad.bottomRight.x) / 2,
+          y: (quad.topRight.y + quad.bottomRight.y) / 2,
+        };
+      }
+    }
+    return null;
+  }, [draggingCorner, draggingEdge, quad]);
+
+  const activeDisplayPoint = useMemo((): Point2D | null => {
+    if (!activeTargetPoint) return null;
+    return imageToDisplay(activeTargetPoint);
+  }, [activeTargetPoint, imageToDisplay]);
 
   // Midpoints of quadrilateral edges (for visual capsule markers)
   const edgeMidpoints = useMemo(() => {
@@ -380,7 +479,7 @@ export const PerspectiveCropEditor: React.FC<PerspectiveCropEditorProps> = ({
               {sideTitle}
             </span>
             <span className="text-sm font-semibold text-slate-200 hidden sm:inline">
-              Adjust 4 Document Corners
+              Adjust Corners & Edges
             </span>
           </div>
 
@@ -453,6 +552,7 @@ export const PerspectiveCropEditor: React.FC<PerspectiveCropEditorProps> = ({
         className="relative flex-1 w-full h-full bg-slate-950 overflow-hidden flex items-center justify-center touch-none"
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
       >
         {/* Precision Magnification Loupe Window */}
         <PerspectiveMagnifier
@@ -460,7 +560,8 @@ export const PerspectiveCropEditor: React.FC<PerspectiveCropEditorProps> = ({
           targetPoint={activeTargetPoint}
           displayPoint={activeDisplayPoint}
           activeCorner={draggingCorner}
-          isVisible={Boolean(draggingCorner)}
+          activeEdge={draggingEdge}
+          isVisible={Boolean(draggingCorner || draggingEdge)}
           zoom={3.2}
           size={132}
           containerWidth={viewportDims.width}
@@ -522,22 +623,62 @@ export const PerspectiveCropEditor: React.FC<PerspectiveCropEditorProps> = ({
           </svg>
         )}
 
-        {/* Edge Midpoint Indicator Capsules (Reference Screenshot Matching) */}
+        {/* 4 Interactive Edge Midpoint Handles (Pill-shaped) */}
         {edgeMidpoints && (
           <>
-            {Object.entries(edgeMidpoints).map(([edgeName, mid]) => (
-              <div
-                key={edgeName}
-                className="absolute z-10 pointer-events-none -translate-x-1/2 -translate-y-1/2"
-                style={{
-                  left: mid.x,
-                  top: mid.y,
-                  transform: `translate(-50%, -50%) rotate(${mid.angle}deg)`,
-                }}
-              >
-                <div className="w-6 h-2 rounded-full bg-white border border-blue-500 shadow-sm opacity-90" />
-              </div>
-            ))}
+            {(
+              [
+                { edge: "top", mid: edgeMidpoints.top, title: "Drag top edge vertically (up/down)" },
+                { edge: "bottom", mid: edgeMidpoints.bottom, title: "Drag bottom edge vertically (up/down)" },
+                { edge: "left", mid: edgeMidpoints.left, title: "Drag left edge horizontally (left/right)" },
+                { edge: "right", mid: edgeMidpoints.right, title: "Drag right edge horizontally (left/right)" },
+              ] as const
+            ).map(({ edge, mid, title }) => {
+              const isDragging = draggingEdge === edge;
+              const isVerticalMove = edge === "top" || edge === "bottom";
+
+              return (
+                <div
+                  key={edge}
+                  onPointerDown={(e) => handleEdgePointerDown(edge, e)}
+                  className={cn(
+                    "absolute z-20 -translate-x-1/2 -translate-y-1/2 touch-none flex items-center justify-center group select-none",
+                    isVerticalMove ? "cursor-ns-resize" : "cursor-ew-resize",
+                    isDragging && "scale-125"
+                  )}
+                  style={{
+                    left: mid.x,
+                    top: mid.y,
+                    width: 44, // Generous 44px hit-box for easy finger/mouse acquisition
+                    height: 44,
+                  }}
+                  title={title}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={title}
+                >
+                  {/* Visually distinct pill-shaped handle matching blue theme */}
+                  <div
+                    className={cn(
+                      "rounded-full border-2 transition-all duration-100 shadow-md flex items-center justify-center",
+                      isVerticalMove ? "w-7 h-2.5" : "w-2.5 h-7",
+                      isDragging
+                        ? "bg-blue-600 border-white ring-4 ring-blue-500/50 scale-110"
+                        : "bg-white border-blue-600 hover:bg-blue-50 hover:border-blue-500 group-hover:scale-110 group-hover:ring-2 group-hover:ring-blue-400/60"
+                    )}
+                  >
+                    {/* Inner accent indicator line */}
+                    <div
+                      className={cn(
+                        "rounded-full transition-colors",
+                        isVerticalMove ? "w-3 h-0.5" : "w-0.5 h-3",
+                        isDragging ? "bg-white" : "bg-blue-600"
+                      )}
+                    />
+                  </div>
+                </div>
+              );
+            })}
           </>
         )}
 
@@ -557,7 +698,7 @@ export const PerspectiveCropEditor: React.FC<PerspectiveCropEditorProps> = ({
               return (
                 <div
                   key={key}
-                  onPointerDown={(e) => handlePointerDown(key, e)}
+                  onPointerDown={(e) => handleCornerPointerDown(key, e)}
                   className={cn(
                     "absolute z-20 -translate-x-1/2 -translate-y-1/2 cursor-grab active:cursor-grabbing touch-none flex items-center justify-center group",
                     isDragging && "scale-110"

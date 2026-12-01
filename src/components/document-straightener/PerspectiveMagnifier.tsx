@@ -1,13 +1,14 @@
 "use client";
 
 import React, { useRef, useEffect } from "react";
-import type { Point2D, CornerHandleKey } from "@/types/document-straightener";
+import type { Point2D, CornerHandleKey, EdgeHandleKey } from "@/types/document-straightener";
 
 export interface PerspectiveMagnifierProps {
   imageElement: HTMLImageElement | null;
   targetPoint: Point2D | null; // In source native image coordinates
   displayPoint: Point2D | null; // In viewport display coordinates
   activeCorner: CornerHandleKey | null;
+  activeEdge?: EdgeHandleKey | null;
   isVisible: boolean;
   zoom?: number; // e.g. 3.0
   size?: number; // Diameter in pixels (e.g. 128)
@@ -20,6 +21,7 @@ export const PerspectiveMagnifier: React.FC<PerspectiveMagnifierProps> = ({
   targetPoint,
   displayPoint,
   activeCorner,
+  activeEdge = null,
   isVisible,
   zoom = 3.0,
   size = 128,
@@ -127,7 +129,18 @@ export const PerspectiveMagnifier: React.FC<PerspectiveMagnifierProps> = ({
     bottomLeft: "Bottom-Left",
   };
 
-  const cornerName = activeCorner ? cornerLabels[activeCorner] : "Corner";
+  const edgeLabels: Record<EdgeHandleKey, string> = {
+    top: "Top Edge",
+    right: "Right Edge",
+    bottom: "Bottom Edge",
+    left: "Left Edge",
+  };
+
+  const cornerName = activeCorner
+    ? cornerLabels[activeCorner]
+    : activeEdge
+      ? edgeLabels[activeEdge]
+      : "Corner";
 
   return (
     <div
