@@ -169,7 +169,8 @@ export async function getPdfPageCount(file: File): Promise<number> {
  * Dynamically loads and configures PDF.js in browser environments.
  */
 export interface PdfJsPageProxy {
-  getViewport: (params: { scale: number }) => { width: number; height: number };
+  rotate?: number;
+  getViewport: (params: { scale: number }) => { width: number; height: number; rotation?: number };
   render: (params: {
     canvasContext: CanvasRenderingContext2D;
     viewport: { width: number; height: number };
@@ -656,7 +657,15 @@ export async function renderPdfDocumentPageToBlob(
   pdfDoc: PdfJsDocumentProxy,
   pageNumber: number = 1,
   scale: number = DEFAULT_PDF_RENDER_SCALE
-): Promise<{ blob: Blob; width: number; height: number; pageNumber: number }> {
+): Promise<{
+  blob: Blob;
+  width: number;
+  height: number;
+  pageNumber: number;
+  pageRotation?: number;
+  pageWidthPt?: number;
+  pageHeightPt?: number;
+}> {
   if (typeof document === "undefined") {
     throw new Error("Client browser environment required for PDF rendering.");
   }
@@ -667,6 +676,13 @@ export async function renderPdfDocumentPageToBlob(
 
   // Compute scale, respecting max safe canvas dimension (8192px) to prevent browser OOM on giant sheets
   const baseViewport = page.getViewport({ scale: 1.0 });
+  const rawRotate =
+    typeof page.rotate === "number"
+      ? page.rotate
+      : typeof baseViewport.rotation === "number"
+      ? baseViewport.rotation
+      : 0;
+  const pageRotation = ((rawRotate % 360) + 360) % 360;
   const maxDimension = 8192;
   const requestedScale = scale > 0 ? scale : DEFAULT_PDF_RENDER_SCALE;
   const maxPageDim = Math.max(baseViewport.width, baseViewport.height);
@@ -709,6 +725,9 @@ export async function renderPdfDocumentPageToBlob(
           width: canvas.width,
           height: canvas.height,
           pageNumber: safePageNum,
+          pageRotation,
+          pageWidthPt: baseViewport.width,
+          pageHeightPt: baseViewport.height,
         });
       },
       "image/png",

@@ -12,6 +12,8 @@ export type DocumentTypeId =
   | "ration-card"
   | "custom";
 
+export type PanCardFormat = "nsdl" | "utiitsl";
+
 export type DocumentSide = "front" | "back";
 
 export type CustomSidesMode = "both" | "front-only" | "back-only";
@@ -374,6 +376,7 @@ export interface PdfPasswordPromptState {
 
 export interface DocumentStudioState {
   selectedDocType: DocumentTypeId;
+  panFormat?: PanCardFormat;
   customSidesMode: CustomSidesMode;
   sourceLayoutMode: SourceLayoutMode;
   source: DocumentSourceFile;

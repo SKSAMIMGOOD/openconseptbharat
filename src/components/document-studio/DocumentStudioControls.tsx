@@ -7,7 +7,11 @@ import {
   DocumentStudioState,
 } from "@/types/document-studio";
 import { DocumentTypeSelector } from "./DocumentTypeSelector";
-import { getDocumentTypeDefinition, isSideActive } from "@/constants/document-studio";
+import {
+  getDocumentTypeDefinition,
+  getPanFormatDefinition,
+  isSideActive,
+} from "@/constants/document-studio";
 import { cn } from "@/lib/utils/cn";
 import {
   ShieldCheck,
@@ -38,6 +42,10 @@ export const DocumentStudioControls: React.FC<DocumentStudioControlsProps> = ({
   className,
 }) => {
   const docDef = getDocumentTypeDefinition(state.selectedDocType);
+  const panFormatBadge =
+    state.selectedDocType === "pan"
+      ? getPanFormatDefinition(state.panFormat).badge
+      : docDef.badge;
   const frontActive = isSideActive("front", docDef, state.customSidesMode);
   const backActive = isSideActive("back", docDef, state.customSidesMode);
 
@@ -66,7 +74,7 @@ export const DocumentStudioControls: React.FC<DocumentStudioControlsProps> = ({
             Document Specifications
           </h4>
           <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800/50">
-            {docDef.badge}
+            {panFormatBadge}
           </span>
         </div>
 

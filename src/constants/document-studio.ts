@@ -6,6 +6,7 @@
 import type {
   DocumentTypeDefinition,
   DocumentTypeId,
+  PanCardFormat,
   DocumentSide,
   CustomSidesMode,
   DocumentReferenceMeasurement,
@@ -388,6 +389,48 @@ export const DOCUMENT_TYPES: DocumentTypeDefinition[] = [
 ];
 
 export const DEFAULT_DOCUMENT_TYPE_ID: DocumentTypeId = "aadhaar";
+
+export interface PanCardFormatDefinition {
+  id: PanCardFormat;
+  label: string;
+  shortLabel: string;
+  workspaceDescription: string;
+  uploadDescription: string;
+  badge: string;
+}
+
+export const DEFAULT_PAN_FORMAT: PanCardFormat = "nsdl";
+
+export const PAN_CARD_FORMATS: ReadonlyArray<PanCardFormatDefinition> = [
+  {
+    id: "nsdl",
+    label: "NSDL (Protean) e-PAN",
+    shortLabel: "NSDL (Protean)",
+    workspaceDescription:
+      "NSDL (Protean) e-PAN: Upload ONE e-PAN scan or PDF. Front and back blue card panels are detected from the lower cut box and separated into standard CR80 format automatically.",
+    uploadDescription:
+      "Select an NSDL (Protean) e-PAN PDF or scan containing both Front and Back sides. Both sides are detected and cropped into separate standard CR80 images (85.60 × 53.98 mm) in browser memory.",
+    badge: "NSDL (Protean) e-PAN",
+  },
+  {
+    id: "utiitsl",
+    label: "UTIITSL e-PAN",
+    shortLabel: "UTIITSL",
+    workspaceDescription:
+      "UTIITSL e-PAN: Upload ONE UTIITSL A4 portrait e-PAN PDF. Front and back cards are extracted using fixed UTIITSL A4 coordinates and separated into standard CR80 format.",
+    uploadDescription:
+      "Select a UTIITSL A4 portrait e-PAN PDF (595 × 842 pt). Front and back card areas are extracted cleanly using calibrated UTIITSL normalized coordinates in browser memory.",
+    badge: "UTIITSL e-PAN",
+  },
+];
+
+/**
+ * Retrieves a PAN card format definition by ID with fallback to NSDL (Protean).
+ */
+export function getPanFormatDefinition(format?: PanCardFormat | null): PanCardFormatDefinition {
+  const found = PAN_CARD_FORMATS.find((item) => item.id === format);
+  return found || PAN_CARD_FORMATS[0];
+}
 
 /**
  * Document types that support client-side password-protected PDF unlocking.

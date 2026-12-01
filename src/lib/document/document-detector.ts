@@ -21,9 +21,11 @@ import type {
   AutoCropDetectionResult,
   DualDocumentDetectionResult,
   DocumentTypeId,
+  PanCardFormat,
 } from "@/types/document-studio";
 import { classifyFrontBackCrops } from "./document-content-classifier.ts";
 import { calculateCR80Scaling } from "./cr80-normalizer.ts";
+import { detectUtiitslPanCard } from "./utiitsl-pan.ts";
 import {
   PAN_CARD_MEASUREMENTS,
   PAN_CARD_CAPTURE_SPEC,
@@ -55,6 +57,12 @@ export interface DualDetectionOptions extends DocumentDetectionOptions {
   isSingleSide?: boolean; // e.g. for PAN card (front only)
   forceLayout?: "auto" | "bottom-dual" | "horizontal" | "vertical" | "manual"; // layout mode
   docTypeId?: string;
+  panFormat?: PanCardFormat;
+  pdfPageInfo?: {
+    rotation?: number;
+    widthPt?: number;
+    heightPt?: number;
+  } | null;
   vectorInfo?: VectorPdfInspectionResult | null;
   expandCaptureArea?: boolean; // When true, expands Ration Card capture area from core 1640x1034 to full 1925x1214
 }
@@ -2711,6 +2719,13 @@ export function detectDocumentByStrategy(
 
   switch (normType) {
     case "pan":
+      if (options.panFormat === "utiitsl") {
+        return detectUtiitslPanCard(buffer.width, buffer.height, {
+          pdfRotation: options.pdfPageInfo?.rotation,
+          pageWidthPt: options.pdfPageInfo?.widthPt,
+          pageHeightPt: options.pdfPageInfo?.heightPt,
+        });
+      }
       return detectPanCards(buffer, options);
 
     case "aadhaar":
@@ -3424,6 +3439,18 @@ export async function detectDualDocumentBoundaries(
       strategyUsed: "voter-id-vector-pdf-embedded-image-placements",
       message: options.vectorInfo.message,
     };
+  }
+
+  // Independent UTIITSL e-PAN strategy:
+  // Uses fixed normalized A4 coordinates directly against native rendered page dimensions.
+  // Never runs NSDL blue-edge detection, thumbnail downscaling, or NSDL refinement.
+  const useAutoLayout = !options.forceLayout || options.forceLayout === "auto";
+  if (normType === "pan" && options.panFormat === "utiitsl" && !options.isSingleSide && useAutoLayout) {
+    return detectUtiitslPanCard(nativeWidth, nativeHeight, {
+      pdfRotation: options.pdfPageInfo?.rotation,
+      pageWidthPt: options.pdfPageInfo?.widthPt,
+      pageHeightPt: options.pdfPageInfo?.heightPt,
+    });
   }
 
   if (typeof document === "undefined" && typeof OffscreenCanvas === "undefined") {

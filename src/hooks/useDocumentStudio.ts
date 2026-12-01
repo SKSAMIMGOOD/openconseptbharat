@@ -14,6 +14,7 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import type {
   DocumentTypeId,
+  PanCardFormat,
   DocumentSide,
   CustomSidesMode,
   SourceLayoutMode,
@@ -57,6 +58,7 @@ import {
 import type { CropCoordinates } from "@/types/crop";
 import {
   DEFAULT_DOCUMENT_TYPE_ID,
+  DEFAULT_PAN_FORMAT,
   getDocumentTypeDefinition,
   getAvailableSides,
   isSideActive,
@@ -137,6 +139,8 @@ export function useDocumentStudio(
 ) {
   const [selectedDocType, setSelectedDocType] =
     useState<DocumentTypeId>(initialDocType);
+  const [panFormat, setPanFormatState] =
+    useState<PanCardFormat>(DEFAULT_PAN_FORMAT);
   const [customSidesMode, setCustomSidesMode] =
     useState<CustomSidesMode>("both");
   const [sourceLayoutMode, setSourceLayoutModeState] =
@@ -167,6 +171,11 @@ export function useDocumentStudio(
   const initialFrontCropRef = useRef<CropCoordinates | null>(null);
   const initialBackCropRef = useRef<CropCoordinates | null>(null);
   const vectorInfoRef = useRef<VectorPdfInspectionResult | null>(null);
+  const pdfPageInfoRef = useRef<{
+    rotation?: number;
+    widthPt?: number;
+    heightPt?: number;
+  } | null>(null);
 
   // Ephemeral PDF.js document & password session refs (zero persistent storage)
   const pendingPdfSessionRef = useRef<PdfDocumentSession | null>(null);
@@ -177,6 +186,8 @@ export function useDocumentStudio(
   const uploadRequestIdRef = useRef<number>(0);
   const selectedDocTypeRef = useRef<DocumentTypeId>(selectedDocType);
   selectedDocTypeRef.current = selectedDocType;
+  const panFormatRef = useRef<PanCardFormat>(panFormat);
+  panFormatRef.current = panFormat;
 
   // Track active Object URLs to guarantee revocation on unmount, replace, or reset
   const sourceUrlRef = useRef<string | null>(null);
@@ -291,9 +302,11 @@ export function useDocumentStudio(
       singleSided: boolean,
       forceLayout?: SourceLayoutMode,
       overrideDocType?: DocumentTypeId,
-      forceResetManual: boolean = false
+      forceResetManual: boolean = false,
+      overridePanFormat?: PanCardFormat
     ) => {
       const activeDocType = overrideDocType ?? selectedDocType;
+      const activePanFormat = overridePanFormat ?? panFormatRef.current;
       const typeDef = getDocumentTypeDefinition(activeDocType);
 
       setAutoDetectStatus({
@@ -315,6 +328,8 @@ export function useDocumentStudio(
             forceLayout: forceLayout === "auto" ? undefined : forceLayout,
             safetyMarginPercent: 1.5,
             docTypeId: activeDocType,
+            panFormat: activeDocType === "pan" ? activePanFormat : undefined,
+            pdfPageInfo: activeDocType === "pan" ? pdfPageInfoRef.current : null,
             vectorInfo: isVoter ? vectorInfoRef.current : null,
           }
         );
@@ -322,6 +337,71 @@ export function useDocumentStudio(
         // Store initial detected crops for independent reset operations
         initialFrontCropRef.current = detection.frontCrop;
         initialBackCropRef.current = detection.backCrop;
+
+        // Safe handling for UTIITSL when rotated PDF or unsupported page layout is detected:
+        // Do NOT silently render incorrect crops; clear cropped previews and surface warning.
+        if (activeDocType === "pan" && activePanFormat === "utiitsl" && !detection.detected) {
+          if (frontCroppedUrlRef.current) {
+            URL.revokeObjectURL(frontCroppedUrlRef.current);
+            frontCroppedUrlRef.current = null;
+          }
+          if (frontEnhancedUrlRef.current) {
+            URL.revokeObjectURL(frontEnhancedUrlRef.current);
+            frontEnhancedUrlRef.current = null;
+          }
+          if (backCroppedUrlRef.current) {
+            URL.revokeObjectURL(backCroppedUrlRef.current);
+            backCroppedUrlRef.current = null;
+          }
+          if (backEnhancedUrlRef.current) {
+            URL.revokeObjectURL(backEnhancedUrlRef.current);
+            backEnhancedUrlRef.current = null;
+          }
+
+          setFront((prev) => ({
+            ...prev,
+            crop: detection.frontCrop,
+            rotation: 0,
+            zoom: 1,
+            aspectRatioLocked: true,
+            targetAspectRatio: docTargetAspect,
+            croppedPreviewUrl: null,
+            croppedBlob: null,
+            croppedDimensions: null,
+            enhancedPreviewUrl: null,
+            enhancedBlob: null,
+            isCropped: false,
+            isManualCrop: false,
+            isCropEditorOpen: false,
+            activeView: "original",
+          }));
+
+          setBack((prev) => ({
+            ...prev,
+            crop: detection.backCrop,
+            rotation: 0,
+            zoom: 1,
+            aspectRatioLocked: true,
+            targetAspectRatio: docTargetAspect,
+            croppedPreviewUrl: null,
+            croppedBlob: null,
+            croppedDimensions: null,
+            enhancedPreviewUrl: null,
+            enhancedBlob: null,
+            isCropped: false,
+            isManualCrop: false,
+            isCropEditorOpen: false,
+            activeView: "original",
+          }));
+
+          setAutoDetectStatus({
+            status: "failed",
+            message: detection.message,
+            layout: detection.layout,
+            confidence: 0,
+          });
+          return;
+        }
 
         // Render Front crop standardized to CR80 preserving high DPI
         const frontDpi = frontRef.current.printSettings?.dpi;
@@ -526,6 +606,83 @@ export function useDocumentStudio(
   );
 
   /**
+   * Switches the active PAN card format (NSDL vs UTIITSL), clears any stale crop state,
+   * and re-runs PAN detection using the selected format's independent configuration.
+   */
+  const setPanFormat = useCallback(
+    async (nextFormat: PanCardFormat) => {
+      panFormatRef.current = nextFormat;
+      setPanFormatState(nextFormat);
+      setSourceLayoutModeState("auto");
+      initialFrontCropRef.current = null;
+      initialBackCropRef.current = null;
+
+      if (frontEnhanceTimerRef.current) {
+        clearTimeout(frontEnhanceTimerRef.current);
+        frontEnhanceTimerRef.current = null;
+      }
+      if (backEnhanceTimerRef.current) {
+        clearTimeout(backEnhanceTimerRef.current);
+        backEnhanceTimerRef.current = null;
+      }
+
+      if (frontCroppedUrlRef.current) {
+        URL.revokeObjectURL(frontCroppedUrlRef.current);
+        frontCroppedUrlRef.current = null;
+      }
+      if (frontEnhancedUrlRef.current) {
+        URL.revokeObjectURL(frontEnhancedUrlRef.current);
+        frontEnhancedUrlRef.current = null;
+      }
+      if (backCroppedUrlRef.current) {
+        URL.revokeObjectURL(backCroppedUrlRef.current);
+        backCroppedUrlRef.current = null;
+      }
+      if (backEnhancedUrlRef.current) {
+        URL.revokeObjectURL(backEnhancedUrlRef.current);
+        backEnhancedUrlRef.current = null;
+      }
+
+      const resetSideCropState = (prev: DocumentSideResult): DocumentSideResult => ({
+        ...prev,
+        crop: null,
+        rotation: 0,
+        zoom: 1,
+        croppedPreviewUrl: null,
+        croppedBlob: null,
+        croppedDimensions: null,
+        enhancedPreviewUrl: null,
+        enhancedBlob: null,
+        isCropped: false,
+        isManualCrop: false,
+        isCropEditorOpen: false,
+        activeView: "cropped",
+      });
+
+      setFront(resetSideCropState);
+      setBack(resetSideCropState);
+
+      if (source.previewUrl && source.dimensions && selectedDocTypeRef.current === "pan") {
+        const panDef = getDocumentTypeDefinition("pan");
+        await executeDetectionAndCropping(
+          source.previewUrl,
+          source.dimensions.width,
+          source.dimensions.height,
+          panDef.targetDimensions?.aspectRatio ?? null,
+          !panDef.supportedSides.includes("back"),
+          "auto",
+          "pan",
+          true,
+          nextFormat
+        );
+      } else {
+        setAutoDetectStatus({ status: "idle" });
+      }
+    },
+    [source.previewUrl, source.dimensions, executeDetectionAndCropping]
+  );
+
+  /**
    * Shared helper: renders the selected page from a loaded/unlocked PDF.js document,
    * updates source state, and invokes the automatic document detection & cropping pipeline.
    */
@@ -542,7 +699,15 @@ export function useDocumentStudio(
       const activeTargetAspect = typeDef.targetDimensions?.aspectRatio ?? null;
       const activeSingleSided = !typeDef.supportedSides.includes("back");
 
-      let rendered: { blob: Blob; width: number; height: number; pageNumber: number };
+      let rendered: {
+        blob: Blob;
+        width: number;
+        height: number;
+        pageNumber: number;
+        pageRotation?: number;
+        pageWidthPt?: number;
+        pageHeightPt?: number;
+      };
       try {
         rendered = await renderPdfDocumentPageToBlob(pdfDoc, requestedPage);
       } catch (err) {
@@ -558,6 +723,16 @@ export function useDocumentStudio(
       const previewUrl = URL.createObjectURL(rendered.blob);
       sourceUrlRef.current = previewUrl;
       activePdfDocRef.current = pdfDoc;
+      pdfPageInfoRef.current =
+        rendered.pageRotation !== undefined ||
+        rendered.pageWidthPt !== undefined ||
+        rendered.pageHeightPt !== undefined
+          ? {
+              rotation: rendered.pageRotation,
+              widthPt: rendered.pageWidthPt,
+              heightPt: rendered.pageHeightPt,
+            }
+          : null;
 
       // If PDF, inspect for vector embedded image placements ONLY for Voter ID!
       if (activeDocType === "voter-id") {
@@ -640,6 +815,7 @@ export function useDocumentStudio(
       initialFrontCropRef.current = null;
       initialBackCropRef.current = null;
       vectorInfoRef.current = null;
+      pdfPageInfoRef.current = null;
 
       setPdfPasswordState(createIdlePdfPasswordState(requestId));
       setFront(createEmptySideResult(targetAspect, selectedDocTypeRef.current));
@@ -896,13 +1072,31 @@ export function useDocumentStudio(
       setSource((prev) => ({ ...prev, isLoading: true, error: null }));
 
       try {
-        const rendered = activePdfDocRef.current
+        const rendered: {
+          blob: Blob;
+          width: number;
+          height: number;
+          pageNumber?: number;
+          pageRotation?: number;
+          pageWidthPt?: number;
+          pageHeightPt?: number;
+        } = activePdfDocRef.current
           ? await renderPdfDocumentPageToBlob(activePdfDocRef.current, newPage)
           : await renderPdfPageToBlob(source.file, newPage);
 
         if (source.previewUrl) URL.revokeObjectURL(source.previewUrl);
         const newPreviewUrl = URL.createObjectURL(rendered.blob);
         sourceUrlRef.current = newPreviewUrl;
+        pdfPageInfoRef.current =
+          rendered.pageRotation !== undefined ||
+          rendered.pageWidthPt !== undefined ||
+          rendered.pageHeightPt !== undefined
+            ? {
+                rotation: rendered.pageRotation,
+                widthPt: rendered.pageWidthPt,
+                heightPt: rendered.pageHeightPt,
+              }
+            : null;
 
         setSource((prev) => ({
           ...prev,
@@ -1619,6 +1813,7 @@ export function useDocumentStudio(
     initialFrontCropRef.current = null;
     initialBackCropRef.current = null;
     vectorInfoRef.current = null;
+    pdfPageInfoRef.current = null;
     setPdfPasswordState(createIdlePdfPasswordState(requestId));
     setSource(createEmptySource());
     setFront(createEmptySideResult(targetAspect, selectedDocType));
@@ -1840,6 +2035,7 @@ export function useDocumentStudio(
   return {
     state: {
       selectedDocType,
+      panFormat,
       customSidesMode,
       sourceLayoutMode,
       source,
@@ -1851,6 +2047,7 @@ export function useDocumentStudio(
       printStudio,
     } as DocumentStudioState,
     currentDocDef,
+    panFormat,
     availableSides,
     hasAnyFile,
     isSingleSided,
@@ -1859,6 +2056,7 @@ export function useDocumentStudio(
     sourceLayoutMode,
     printStudio,
     setDocumentType,
+    setPanFormat,
     setCustomSidesMode,
     setSourceLayoutMode,
     uploadDocumentFile,

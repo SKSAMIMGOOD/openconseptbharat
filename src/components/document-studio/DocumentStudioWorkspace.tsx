@@ -13,10 +13,13 @@ import { PdfPasswordPrompt } from "./PdfPasswordPrompt";
 import {
   ALLOWED_DOCUMENT_EXTENSIONS,
   MAX_DOCUMENT_FILE_SIZE_MB,
+  PAN_CARD_FORMATS,
+  getPanFormatDefinition,
   isSideActive,
 } from "@/constants/document-studio";
 import type {
   DocumentTypeId,
+  PanCardFormat,
   SourceLayoutMode,
   DocumentSide,
 } from "@/types/document-studio";
@@ -109,6 +112,7 @@ export const DocumentStudioWorkspace: React.FC<DocumentStudioWorkspaceProps> = (
   const {
     state,
     currentDocDef,
+    panFormat,
     availableSides,
     hasAnyFile,
     isSingleSided,
@@ -116,6 +120,7 @@ export const DocumentStudioWorkspace: React.FC<DocumentStudioWorkspaceProps> = (
     pdfPassword,
     sourceLayoutMode,
     setDocumentType,
+    setPanFormat,
     setCustomSidesMode,
     setSourceLayoutMode,
     uploadDocumentFile,
@@ -151,6 +156,12 @@ export const DocumentStudioWorkspace: React.FC<DocumentStudioWorkspaceProps> = (
   const isFrontActive = isSideActive("front", currentDocDef, state.customSidesMode);
   const isBackActive = !isSingleSided && isSideActive("back", currentDocDef, state.customSidesMode);
   const isDualSide = isFrontActive && isBackActive;
+  const isPanMode = state.selectedDocType === "pan";
+  const currentPanFormatDef = getPanFormatDefinition(panFormat);
+
+  const workspaceDescription = isPanMode
+    ? currentPanFormatDef.workspaceDescription
+    : "Upload ONE document scan or PDF. Front and back sides are detected, cropped, and separated into standard CR80 format automatically.";
 
   const activeCropSide = state.front.isCropEditorOpen
     ? "front"
@@ -217,17 +228,40 @@ export const DocumentStudioWorkspace: React.FC<DocumentStudioWorkspaceProps> = (
 
           <section className="flex-1 w-full order-1 lg:order-2 space-y-6">
             <div className="bg-white dark:bg-surface-800/90 rounded-2xl border border-surface-200 dark:border-surface-700/80 p-5 shadow-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-2">
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-2 flex-wrap">
                   <h2 className="text-lg font-extrabold text-surface-900 dark:text-surface-100 tracking-tight">
                     {currentDocDef.name} Workspace
                   </h2>
                   <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 border border-brand-200/80 dark:border-brand-800/50">
                     {isDualSide ? "Auto-Separating Dual Sides" : "Single-Sided Mode"}
                   </span>
+                  {isPanMode && (
+                    <div className="flex items-center gap-2 sm:ml-1">
+                      <label
+                        htmlFor="pan-format-selector"
+                        className="text-xs font-bold text-surface-700 dark:text-surface-200 whitespace-nowrap"
+                      >
+                        PAN Format:
+                      </label>
+                      <select
+                        id="pan-format-selector"
+                        value={panFormat}
+                        onChange={(e) => void setPanFormat(e.target.value as PanCardFormat)}
+                        aria-label="Select PAN card format"
+                        className="rounded-xl border border-brand-300 dark:border-brand-700 bg-brand-50/70 dark:bg-brand-950/50 px-3 py-1.5 text-xs font-bold text-surface-900 dark:text-surface-100 shadow-2xs focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer"
+                      >
+                        {PAN_CARD_FORMATS.map((fmt) => (
+                          <option key={fmt.id} value={fmt.id}>
+                            {fmt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
                 </div>
-                <p className="text-xs text-surface-500 dark:text-surface-400 mt-1 max-w-xl">
-                  Upload ONE document scan or PDF. Front and back sides are detected, cropped, and separated into standard CR80 format automatically.
+                <p className="text-xs text-surface-500 dark:text-surface-400 max-w-xl">
+                  {workspaceDescription}
                 </p>
               </div>
 
@@ -254,11 +288,17 @@ export const DocumentStudioWorkspace: React.FC<DocumentStudioWorkspaceProps> = (
               </div>
 
               <h3 className="text-base sm:text-lg font-bold text-surface-900 dark:text-surface-100">
-                Upload {currentDocDef.name} File
+                Upload {isPanMode ? currentPanFormatDef.label : `${currentDocDef.name} File`}
               </h3>
               <p className="text-xs sm:text-sm text-surface-500 dark:text-surface-400 mt-1.5 max-w-md">
-                Select a single scan or PDF containing {isDualSide ? "both Front and Back sides" : "the document"}.
-                Both sides are detected and cropped into separate standard CR80 images (85.60 × 53.98 mm) in browser memory.
+                {isPanMode ? (
+                  currentPanFormatDef.uploadDescription
+                ) : (
+                  <>
+                    Select a single scan or PDF containing {isDualSide ? "both Front and Back sides" : "the document"}.
+                    Both sides are detected and cropped into separate standard CR80 images (85.60 × 53.98 mm) in browser memory.
+                  </>
+                )}
               </p>
 
               <div className="mt-6 flex items-center gap-2.5 flex-wrap justify-center text-xs text-surface-500">
@@ -331,14 +371,42 @@ export const DocumentStudioWorkspace: React.FC<DocumentStudioWorkspaceProps> = (
             {/* Left: Document Info */}
             <div className="flex flex-col sm:flex-row sm:items-center gap-3">
               <div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <h2 className="text-base sm:text-lg font-extrabold text-surface-900 dark:text-surface-100 tracking-tight">
                     {currentDocDef.name} Studio
                   </h2>
                   <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 border border-brand-200/80 dark:border-brand-800/50">
                     {isDualSide ? "Front & Back" : "Single-Sided"}
                   </span>
+                  {isPanMode && (
+                    <div className="flex items-center gap-1.5">
+                      <label
+                        htmlFor="pan-format-selector-active"
+                        className="text-[11px] font-bold text-surface-600 dark:text-surface-300 whitespace-nowrap"
+                      >
+                        Format:
+                      </label>
+                      <select
+                        id="pan-format-selector-active"
+                        value={panFormat}
+                        onChange={(e) => void setPanFormat(e.target.value as PanCardFormat)}
+                        aria-label="Select PAN card format"
+                        className="rounded-lg border border-brand-300 dark:border-brand-700 bg-brand-50/70 dark:bg-brand-950/50 px-2.5 py-1 text-[11px] font-bold text-surface-900 dark:text-surface-100 shadow-2xs focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer"
+                      >
+                        {PAN_CARD_FORMATS.map((fmt) => (
+                          <option key={fmt.id} value={fmt.id}>
+                            {fmt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
                 </div>
+                {isPanMode && (
+                  <p className="text-[11px] text-surface-500 dark:text-surface-400 mt-0.5 max-w-xl">
+                    {currentPanFormatDef.workspaceDescription}
+                  </p>
+                )}
                 <div className="flex items-center gap-2 mt-1 text-xs text-surface-500">
                   <span
                     className="font-semibold text-surface-800 dark:text-surface-200 truncate max-w-[200px]"
@@ -507,9 +575,11 @@ export const DocumentStudioWorkspace: React.FC<DocumentStudioWorkspaceProps> = (
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-surface-200/60 dark:border-surface-700/60 pb-2">
                 <div>
                   <span className="font-bold text-surface-900 dark:text-surface-100">
-                    {currentDocDef.name} ({currentDocDef.badge})
+                    {currentDocDef.name} ({isPanMode ? currentPanFormatDef.badge : currentDocDef.badge})
                   </span>
-                  <p className="text-surface-500 mt-0.5">{currentDocDef.description}</p>
+                  <p className="text-surface-500 mt-0.5">
+                    {isPanMode ? currentPanFormatDef.workspaceDescription : currentDocDef.description}
+                  </p>
                 </div>
                 {currentDocDef.targetDimensions && (
                   <div className="text-right shrink-0">
