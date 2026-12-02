@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   Printer,
   ChevronDown,
@@ -11,18 +11,32 @@ import {
   AlertCircle,
   CheckCircle2,
   RefreshCw,
+  Minimize2,
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import type {
   RawDocumentPage,
   DocumentEnhancementSettings,
   ColorFilterSettings,
+  PdfCompressionPresetId,
+} from "@/types/raw-image-to-pdf";
+import {
+  DEFAULT_PDF_COMPRESSION_PRESET,
+  PDF_COMPRESSION_PRESETS,
 } from "@/types/raw-image-to-pdf";
 import {
   compileRawImagesToCleanPdf,
+  compileCompressedRawImagesToPdf,
   exportSinglePageImage,
   downloadExportBlob,
 } from "@/lib/raw-image-to-pdf/pdf-compiler";
+
+function formatFileSizeDisplay(bytes: number): string {
+  if (bytes >= 1024 * 1024) {
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  }
+  return `${(bytes / 1024).toFixed(1)} KB`;
+}
 
 export interface RawImagePrintStudioProps {
   pages: RawDocumentPage[];
@@ -46,11 +60,23 @@ export const RawImagePrintStudio: React.FC<RawImagePrintStudioProps> = ({
   // Export Format & Quality State
   const [exportFormat, setExportFormat] = useState<"pdf" | "png">("pdf");
   const [exportDpi, setExportDpi] = useState<300 | 600>(600); // 600 DPI default recommended
+  const [compressionPreset, setCompressionPreset] = useState<PdfCompressionPresetId>(
+    DEFAULT_PDF_COMPRESSION_PRESET
+  );
 
   // Execution States
   const [isPrinting, setIsPrinting] = useState(false);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
+  const [isGeneratingCompressedPdf, setIsGeneratingCompressedPdf] = useState(false);
   const [isGeneratingPng, setIsGeneratingPng] = useState(false);
+
+  // Cached size comparison state (invalidated when document state or settings change)
+  const [lastOriginalPdfBytes, setLastOriginalPdfBytes] = useState<number | null>(null);
+  const [lastCompressedPdfInfo, setLastCompressedPdfInfo] = useState<{
+    sizeBytes: number;
+    sourceTotalBytes: number;
+    preset: PdfCompressionPresetId;
+  } | null>(null);
 
   // Progress Feedback
   const [progress, setProgress] = useState<{
@@ -64,9 +90,32 @@ export const RawImagePrintStudio: React.FC<RawImagePrintStudioProps> = ({
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
 
   const totalPages = pages.length;
-  const isBusy = isPrinting || isGeneratingPdf || isGeneratingPng || disabled;
+  const isBusy =
+    isPrinting || isGeneratingPdf || isGeneratingCompressedPdf || isGeneratingPng || disabled;
 
-  // Handle Download Print-Ready PDF
+  const sourceTotalBytes = useMemo(
+    () =>
+      pages.reduce((sum, p) => {
+        if (p.isCropped && p.croppedBlob) {
+          return sum + p.croppedBlob.size;
+        }
+        return sum + (p.file?.size || p.size || 0);
+      }, 0),
+    [pages]
+  );
+
+  // Invalidate cached comparison sizes when document content or global edits change
+  useEffect(() => {
+    setLastOriginalPdfBytes(null);
+    setLastCompressedPdfInfo(null);
+  }, [pages, globalEnhancements, globalColorFilter]);
+
+  // Invalidate cached original PDF size when Original DPI quality changes
+  useEffect(() => {
+    setLastOriginalPdfBytes(null);
+  }, [exportDpi]);
+
+  // Handle Download Print-Ready PDF (Original)
   const handleDownloadPdf = async () => {
     if (pages.length === 0 || isBusy) return;
 
@@ -83,12 +132,10 @@ export const RawImagePrintStudio: React.FC<RawImagePrintStudioProps> = ({
         onProgress: (p) => setProgress(p),
       });
 
+      setLastOriginalPdfBytes(result.sizeBytes);
       downloadExportBlob(result.blob, result.fileName);
 
-      const sizeFormatted =
-        result.sizeBytes > 1024 * 1024
-          ? `${(result.sizeBytes / (1024 * 1024)).toFixed(2)} MB`
-          : `${(result.sizeBytes / 1024).toFixed(1)} KB`;
+      const sizeFormatted = formatFileSizeDisplay(result.sizeBytes);
 
       setSuccessNotice(
         `Print-ready PDF downloaded: ${result.fileName} (${sizeFormatted}, ${result.pageCount} ${
@@ -99,6 +146,47 @@ export const RawImagePrintStudio: React.FC<RawImagePrintStudioProps> = ({
       setErrorNotice(err?.message || "Failed to generate print-ready PDF.");
     } finally {
       setIsGeneratingPdf(false);
+      setProgress(null);
+    }
+  };
+
+  // Handle Download Compressed PDF
+  const handleDownloadCompressedPdf = async () => {
+    if (pages.length === 0 || isBusy) return;
+
+    setIsGeneratingCompressedPdf(true);
+    setErrorNotice(null);
+    setSuccessNotice(null);
+
+    try {
+      const result = await compileCompressedRawImagesToPdf({
+        pages,
+        globalEnhancements,
+        globalColorFilter,
+        preset: compressionPreset,
+        onProgress: (p) => setProgress(p),
+      });
+
+      setLastCompressedPdfInfo({
+        sizeBytes: result.sizeBytes,
+        sourceTotalBytes: result.sourceTotalBytes,
+        preset: result.preset,
+      });
+
+      downloadExportBlob(result.blob, result.fileName);
+
+      const sizeFormatted = formatFileSizeDisplay(result.sizeBytes);
+      const presetLabel = PDF_COMPRESSION_PRESETS[result.preset].label;
+
+      setSuccessNotice(
+        `Compressed PDF (${presetLabel}) downloaded: ${result.fileName} (${sizeFormatted}, ${
+          result.pageCount
+        } ${result.pageCount === 1 ? "page" : "pages"}).`
+      );
+    } catch (err: any) {
+      setErrorNotice(err?.message || "Failed to generate compressed PDF.");
+    } finally {
+      setIsGeneratingCompressedPdf(false);
       setProgress(null);
     }
   };
@@ -151,6 +239,7 @@ export const RawImagePrintStudio: React.FC<RawImagePrintStudioProps> = ({
         onProgress: (p) => setProgress(p),
       });
 
+      setLastOriginalPdfBytes(result.sizeBytes);
       const blobUrl = URL.createObjectURL(result.blob);
       const iframe = document.createElement("iframe");
       iframe.style.position = "fixed";
@@ -283,25 +372,47 @@ export const RawImagePrintStudio: React.FC<RawImagePrintStudioProps> = ({
 
               {/* Download Primary Action (PDF or PNG) */}
               {exportFormat === "pdf" ? (
-                <button
-                  type="button"
-                  onClick={handleDownloadPdf}
-                  disabled={isBusy}
-                  data-testid="download-pdf-button"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white shadow-xs transition-all disabled:opacity-50 cursor-pointer"
-                  title="Download combined vector-calibrated A4 PDF"
-                >
-                  {isGeneratingPdf ? (
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <Download className="w-3.5 h-3.5" />
-                  )}
-                  <span>
-                    {isGeneratingPdf
-                      ? "Compiling PDF..."
-                      : `Download Combined PDF (${totalPages}p)`}
-                  </span>
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={handleDownloadPdf}
+                    disabled={isBusy}
+                    data-testid="download-pdf-button"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white shadow-xs transition-all disabled:opacity-50 cursor-pointer"
+                    title="Download combined vector-calibrated A4 Original PDF"
+                  >
+                    {isGeneratingPdf ? (
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Download className="w-3.5 h-3.5" />
+                    )}
+                    <span>
+                      {isGeneratingPdf
+                        ? "Compiling PDF..."
+                        : `Download Original PDF (${totalPages}p)`}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleDownloadCompressedPdf}
+                    disabled={isBusy}
+                    data-testid="download-compressed-pdf-button"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white shadow-xs transition-all disabled:opacity-50 cursor-pointer"
+                    title={`Download compressed A4 PDF (${PDF_COMPRESSION_PRESETS[compressionPreset].label})`}
+                  >
+                    {isGeneratingCompressedPdf ? (
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Minimize2 className="w-3.5 h-3.5" />
+                    )}
+                    <span>
+                      {isGeneratingCompressedPdf
+                        ? "Compressing PDF..."
+                        : `Download Compressed PDF (${totalPages}p)`}
+                    </span>
+                  </button>
+                </>
               ) : (
                 <button
                   type="button"
@@ -432,7 +543,103 @@ export const RawImagePrintStudio: React.FC<RawImagePrintStudioProps> = ({
                 </span>
               </div>
             </div>
+
+            {/* PDF Compression Preset Selector */}
+            {exportFormat === "pdf" && (
+              <div
+                data-testid="compression-preset-selector"
+                className="pt-2.5 border-t border-surface-200/70 dark:border-surface-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-bold text-surface-700 dark:text-surface-300">
+                    Compressed PDF Preset:
+                  </span>
+                  <div className="inline-flex items-center gap-1 p-0.5 bg-surface-200/60 dark:bg-surface-800 rounded-lg">
+                    {(["high", "balanced", "small"] as PdfCompressionPresetId[]).map((presetId) => {
+                      const presetCfg = PDF_COMPRESSION_PRESETS[presetId];
+                      const isSelected = compressionPreset === presetId;
+                      return (
+                        <button
+                          key={presetId}
+                          type="button"
+                          onClick={() => setCompressionPreset(presetId)}
+                          disabled={isBusy}
+                          data-testid={`compression-preset-${presetId}`}
+                          className={cn(
+                            "px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer disabled:opacity-50",
+                            isSelected
+                              ? "bg-white dark:bg-surface-900 text-emerald-700 dark:text-emerald-300 shadow-2xs font-bold ring-1 ring-emerald-500/20"
+                              : "text-surface-600 dark:text-surface-400 hover:text-surface-900 dark:hover:text-surface-100"
+                          )}
+                          title={`${presetCfg.label} (max ${presetCfg.maxDimensionPx}px, JPEG ${Math.round(
+                            presetCfg.jpegQuality * 100
+                          )}%)`}
+                        >
+                          {presetCfg.label}
+                          {presetId === "balanced" ? " (Default)" : ""}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <span className="text-[11px] text-surface-500 dark:text-surface-400">
+                  {PDF_COMPRESSION_PRESETS[compressionPreset].description}
+                </span>
+              </div>
+            )}
           </div>
+
+          {/* Compressed vs Source / Original PDF Size Comparison */}
+          {exportFormat === "pdf" && lastCompressedPdfInfo && (
+            <div
+              data-testid="compression-size-comparison"
+              className="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-900/60 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+            >
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-surface-800 dark:text-surface-200">
+                <span>
+                  <strong className="font-bold text-emerald-700 dark:text-emerald-300">
+                    Compressed ({PDF_COMPRESSION_PRESETS[lastCompressedPdfInfo.preset].label}):
+                  </strong>{" "}
+                  {formatFileSizeDisplay(lastCompressedPdfInfo.sizeBytes)}
+                </span>
+                <span>
+                  <strong className="font-semibold text-surface-600 dark:text-surface-400">
+                    Source Input:
+                  </strong>{" "}
+                  {formatFileSizeDisplay(lastCompressedPdfInfo.sourceTotalBytes || sourceTotalBytes)}
+                </span>
+                {lastOriginalPdfBytes !== null && (
+                  <span>
+                    <strong className="font-semibold text-blue-700 dark:text-blue-300">
+                      Original PDF:
+                    </strong>{" "}
+                    {formatFileSizeDisplay(lastOriginalPdfBytes)}
+                  </span>
+                )}
+              </div>
+
+              {lastOriginalPdfBytes !== null && lastOriginalPdfBytes > 0 ? (
+                (() => {
+                  const diff = lastOriginalPdfBytes - lastCompressedPdfInfo.sizeBytes;
+                  const pct = Math.round((diff / lastOriginalPdfBytes) * 100);
+                  return (
+                    <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 shrink-0 self-start sm:self-auto">
+                      {pct > 0
+                        ? `${pct}% smaller than Original`
+                        : pct === 0
+                        ? "Same size as Original"
+                        : `${Math.abs(pct)}% larger than Original`}
+                    </span>
+                  );
+                })()
+              ) : (
+                <span className="text-[11px] text-surface-500 dark:text-surface-400 shrink-0">
+                  Download Original PDF to compare exact PDF-to-PDF savings
+                </span>
+              )}
+            </div>
+          )}
 
           {/* Real-time PDF Compilation Progress Bar */}
           {progress && (

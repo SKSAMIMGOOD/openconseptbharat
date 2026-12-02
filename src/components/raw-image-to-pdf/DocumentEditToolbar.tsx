@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import {
   Sliders,
   Eraser,
@@ -16,6 +16,19 @@ import {
   Check,
   X,
   Sparkles,
+  Type,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  Trash2,
+  Minus,
+  Plus,
+  Pencil,
+  ImagePlus,
+  Upload,
+  Scissors,
+  Crop,
+  RefreshCw,
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import type {
@@ -23,11 +36,25 @@ import type {
   DocumentEnhancementSettings,
   WatermarkConfig,
   ColorFilterSettings,
+  TextAnnotationElement,
+  TextAlignOption,
+  ImageAnnotationElement,
 } from "@/types/raw-image-to-pdf";
 import {
   DEFAULT_WATERMARK_CONFIG,
   COLOR_FILTER_PRESETS,
+  TEXT_FONT_FAMILIES,
 } from "@/types/raw-image-to-pdf";
+import type { AnnotationTransitionOptions } from "@/lib/raw-image-to-pdf/annotation-history";
+import {
+  TEXT_COLOR_PRESETS,
+  MIN_TEXT_FONT_SIZE,
+  MAX_TEXT_FONT_SIZE,
+  clampTextFontSize,
+  clampTextBoxWidth,
+  getMinTextBoxWidth,
+} from "@/lib/raw-image-to-pdf/text-annotation-utils";
+import { clampImageOpacity } from "@/lib/raw-image-to-pdf/image-annotation-utils";
 
 export interface DocumentEditToolbarProps {
   activeTool: AnnotationToolType;
@@ -58,6 +85,36 @@ export interface DocumentEditToolbarProps {
   // Watermark options
   watermark: WatermarkConfig | null;
   onUpdateWatermark: (watermark: WatermarkConfig | null) => void;
+  // Text annotation options
+  selectedTextElement?: TextAnnotationElement | null;
+  isEditingText?: boolean;
+  pageNativeWidth?: number;
+  onInsertText?: () => void;
+  onUpdateSelectedText?: (
+    updates: Partial<Omit<TextAnnotationElement, "id" | "kind">>,
+    options?: AnnotationTransitionOptions
+  ) => void;
+  onStartEditText?: (elementId: string) => void;
+  onFinishEditText?: () => void;
+  onDeleteSelectedText?: (elementId: string) => void;
+  // Image / Signature annotation options
+  selectedImageElement?: ImageAnnotationElement | null;
+  isExtractingFromDoc?: boolean;
+  isCroppingImage?: boolean;
+  imageAnnotationError?: string | null;
+  onDismissImageError?: () => void;
+  onUploadImageFile?: (file: File) => void;
+  onReplaceSelectedImageFile?: (elementId: string, file: File) => void;
+  onToggleExtractFromDoc?: () => void;
+  onUpdateSelectedImage?: (
+    updates: Partial<Omit<ImageAnnotationElement, "id" | "kind">>,
+    options?: AnnotationTransitionOptions
+  ) => void;
+  onStartCropImage?: (elementId: string) => void;
+  onApplyCropImage?: () => void;
+  onCancelCropImage?: () => void;
+  onResetCropImage?: (elementId: string) => void;
+  onDeleteSelectedImage?: (elementId: string) => void;
   // Per-page opt-out for global edits
   applyGlobalEdits?: boolean;
   onToggleApplyGlobalEdits?: (enabled: boolean) => void;
@@ -105,6 +162,28 @@ export const DocumentEditToolbar: React.FC<DocumentEditToolbarProps> = ({
   onChangeHighlighterOpacity,
   watermark,
   onUpdateWatermark,
+  selectedTextElement = null,
+  isEditingText = false,
+  pageNativeWidth = 1200,
+  onInsertText,
+  onUpdateSelectedText,
+  onStartEditText,
+  onFinishEditText,
+  onDeleteSelectedText,
+  selectedImageElement = null,
+  isExtractingFromDoc = false,
+  isCroppingImage = false,
+  imageAnnotationError = null,
+  onDismissImageError,
+  onUploadImageFile,
+  onReplaceSelectedImageFile,
+  onToggleExtractFromDoc,
+  onUpdateSelectedImage,
+  onStartCropImage,
+  onApplyCropImage,
+  onCancelCropImage,
+  onResetCropImage,
+  onDeleteSelectedImage,
   applyGlobalEdits,
   onToggleApplyGlobalEdits,
   canUndo,
@@ -117,6 +196,39 @@ export const DocumentEditToolbar: React.FC<DocumentEditToolbarProps> = ({
   const [showEnhancePanel, setShowEnhancePanel] = useState(false);
   const [showFilterPanel, setShowFilterPanel] = useState(false);
   const [showWatermarkPanel, setShowWatermarkPanel] = useState(false);
+
+  const uploadImageInputRef = useRef<HTMLInputElement>(null);
+  const replaceImageInputRef = useRef<HTMLInputElement>(null);
+
+  // Coalesce continuous text slider / color picker drags into a single Undo history entry
+  const continuousTextGestureRecordedRef = useRef(false);
+  const continuousImageGestureRecordedRef = useRef(false);
+
+  const handleContinuousTextUpdate = (
+    updates: Partial<Omit<TextAnnotationElement, "id" | "kind">>
+  ) => {
+    if (!selectedTextElement || !onUpdateSelectedText) return;
+    const shouldRecord = !continuousTextGestureRecordedRef.current;
+    continuousTextGestureRecordedRef.current = true;
+    onUpdateSelectedText(updates, { recordHistory: shouldRecord });
+  };
+
+  const resetContinuousTextGesture = () => {
+    continuousTextGestureRecordedRef.current = false;
+  };
+
+  const handleContinuousImageUpdate = (
+    updates: Partial<Omit<ImageAnnotationElement, "id" | "kind">>
+  ) => {
+    if (!selectedImageElement || !onUpdateSelectedImage) return;
+    const shouldRecord = !continuousImageGestureRecordedRef.current;
+    continuousImageGestureRecordedRef.current = true;
+    onUpdateSelectedImage(updates, { recordHistory: shouldRecord });
+  };
+
+  const resetContinuousImageGesture = () => {
+    continuousImageGestureRecordedRef.current = false;
+  };
 
   const activeWatermark = watermark || DEFAULT_WATERMARK_CONFIG;
 
@@ -136,6 +248,15 @@ export const DocumentEditToolbar: React.FC<DocumentEditToolbarProps> = ({
       setShowEnhancePanel(false);
       setShowFilterPanel(false);
       onSelectTool(tool);
+    } else if (tool === "text") {
+      setShowEnhancePanel(false);
+      setShowFilterPanel(false);
+      setShowWatermarkPanel(false);
+      if (onInsertText) {
+        onInsertText();
+      } else {
+        onSelectTool(activeTool === "text" ? "select" : "text");
+      }
     } else {
       setShowEnhancePanel(false);
       setShowFilterPanel(false);
@@ -143,6 +264,12 @@ export const DocumentEditToolbar: React.FC<DocumentEditToolbarProps> = ({
       onSelectTool(activeTool === tool ? "select" : tool);
     }
   };
+
+  const safeNativeWidth = Math.max(100, pageNativeWidth || 1200);
+  const minTextWidth = getMinTextBoxWidth(safeNativeWidth);
+  const maxTextWidth = selectedTextElement
+    ? Math.max(minTextWidth, safeNativeWidth - Math.max(0, selectedTextElement.x))
+    : safeNativeWidth;
 
   return (
     <div className={cn("relative flex flex-col w-full bg-slate-900 border-t border-slate-800 z-30", className)}>
@@ -225,6 +352,449 @@ export const DocumentEditToolbar: React.FC<DocumentEditToolbarProps> = ({
           </div>
         </div>
       )}
+
+      {/* Text Annotation Controls Bar (Visible when a text element is selected or Add Text mode is active) */}
+      {(selectedTextElement || activeTool === "text") &&
+        !showEnhancePanel &&
+        !showFilterPanel &&
+        !showWatermarkPanel && (
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 px-3 sm:px-4 py-2 bg-slate-850 border-b border-slate-800 text-xs">
+            {selectedTextElement ? (
+              <>
+                <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                  {/* Edit / Done Toggle */}
+                  {isEditingText ? (
+                    <button
+                      type="button"
+                      onClick={() => onFinishEditText?.()}
+                      className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition-colors"
+                      title="Finish editing text (Esc or Ctrl+Enter)"
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      <span>Done</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onStartEditText?.(selectedTextElement.id)}
+                      className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 border border-blue-500/40 font-semibold transition-colors"
+                      title="Edit text content (or double-click box)"
+                    >
+                      <Pencil className="w-3 h-3" />
+                      <span>Edit Text</span>
+                    </button>
+                  )}
+
+                  {/* Font Family Selector */}
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-slate-400 hidden sm:inline">Font:</span>
+                    <select
+                      aria-label="Text font family"
+                      value={selectedTextElement.fontFamily}
+                      onChange={(e) =>
+                        onUpdateSelectedText?.({ fontFamily: e.target.value })
+                      }
+                      className="px-2 py-1 rounded-md bg-slate-900 border border-slate-700 text-slate-200 text-xs focus:outline-none focus:border-blue-500 cursor-pointer max-w-[145px]"
+                    >
+                      {TEXT_FONT_FAMILIES.map((font) => (
+                        <option key={font.id} value={font.fontFamily}>
+                          {font.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Font Size Controls */}
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-slate-400 hidden sm:inline">Size:</span>
+                    <button
+                      type="button"
+                      aria-label="Decrease font size"
+                      onClick={() =>
+                        onUpdateSelectedText?.({
+                          fontSize: clampTextFontSize(selectedTextElement.fontSize - 2),
+                        })
+                      }
+                      className="p-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-white transition-colors"
+                      title="Decrease font size"
+                    >
+                      <Minus className="w-3 h-3" />
+                    </button>
+                    <input
+                      type="range"
+                      aria-label="Text font size"
+                      min={MIN_TEXT_FONT_SIZE}
+                      max={MAX_TEXT_FONT_SIZE}
+                      value={selectedTextElement.fontSize}
+                      onChange={(e) =>
+                        handleContinuousTextUpdate({
+                          fontSize: clampTextFontSize(Number(e.target.value)),
+                        })
+                      }
+                      onPointerUp={resetContinuousTextGesture}
+                      onPointerCancel={resetContinuousTextGesture}
+                      onKeyUp={resetContinuousTextGesture}
+                      onBlur={resetContinuousTextGesture}
+                      className="w-16 sm:w-24 accent-blue-500 cursor-pointer"
+                    />
+                    <span className="text-slate-300 font-mono w-10 text-right">
+                      {selectedTextElement.fontSize}px
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="Increase font size"
+                      onClick={() =>
+                        onUpdateSelectedText?.({
+                          fontSize: clampTextFontSize(selectedTextElement.fontSize + 2),
+                        })
+                      }
+                      className="p-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-white transition-colors"
+                      title="Increase font size"
+                    >
+                      <Plus className="w-3 h-3" />
+                    </button>
+                  </div>
+
+                  {/* Text Alignment */}
+                  <div className="flex items-center gap-0.5 bg-slate-900 p-0.5 rounded-md border border-slate-700">
+                    {(
+                      [
+                        { align: "left", label: "Align left", Icon: AlignLeft },
+                        { align: "center", label: "Align center", Icon: AlignCenter },
+                        { align: "right", label: "Align right", Icon: AlignRight },
+                      ] as const
+                    ).map(({ align, label, Icon }) => (
+                      <button
+                        key={align}
+                        type="button"
+                        aria-label={label}
+                        onClick={() =>
+                          onUpdateSelectedText?.({ align: align as TextAlignOption })
+                        }
+                        className={cn(
+                          "p-1 rounded transition-colors",
+                          selectedTextElement.align === align
+                            ? "bg-blue-600 text-white"
+                            : "text-slate-400 hover:text-white hover:bg-slate-800"
+                        )}
+                        title={label}
+                      >
+                        <Icon className="w-3.5 h-3.5" />
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Text Color Swatches & Picker */}
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-slate-400 hidden md:inline">Color:</span>
+                    <div className="flex items-center gap-1">
+                      {TEXT_COLOR_PRESETS.map((c) => (
+                        <button
+                          key={c.value}
+                          type="button"
+                          onClick={() => onUpdateSelectedText?.({ color: c.value })}
+                          className={cn(
+                            "w-4 h-4 rounded-full border transition-all",
+                            selectedTextElement.color.toLowerCase() === c.value.toLowerCase()
+                              ? "border-white ring-2 ring-blue-500 scale-110"
+                              : "border-slate-600 hover:scale-105"
+                          )}
+                          style={{ backgroundColor: c.value }}
+                          title={c.label}
+                          aria-label={`Set text color ${c.label}`}
+                        />
+                      ))}
+                      <label
+                        className="relative w-5 h-5 rounded-full border border-slate-600 overflow-hidden cursor-pointer flex items-center justify-center bg-slate-800 hover:border-slate-400"
+                        title="Custom text color"
+                      >
+                        <input
+                          type="color"
+                          aria-label="Custom text color"
+                          value={selectedTextElement.color}
+                          onChange={(e) =>
+                            handleContinuousTextUpdate({ color: e.target.value })
+                          }
+                          onPointerUp={resetContinuousTextGesture}
+                          onBlur={resetContinuousTextGesture}
+                          className="absolute inset-0 opacity-0 w-full h-full cursor-pointer"
+                        />
+                        <span
+                          className="w-3.5 h-3.5 rounded-full border border-white/30"
+                          style={{ backgroundColor: selectedTextElement.color }}
+                        />
+                      </label>
+                    </div>
+                  </div>
+
+                  {/* Bounding Box Width (Wrap Control) */}
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-slate-400">Width:</span>
+                    <input
+                      type="range"
+                      aria-label="Text box width"
+                      min={minTextWidth}
+                      max={maxTextWidth}
+                      value={Math.min(maxTextWidth, Math.max(minTextWidth, selectedTextElement.width))}
+                      onChange={(e) =>
+                        handleContinuousTextUpdate({
+                          width: clampTextBoxWidth(Number(e.target.value), maxTextWidth),
+                        })
+                      }
+                      onPointerUp={resetContinuousTextGesture}
+                      onPointerCancel={resetContinuousTextGesture}
+                      onKeyUp={resetContinuousTextGesture}
+                      onBlur={resetContinuousTextGesture}
+                      className="w-16 sm:w-24 accent-blue-500 cursor-pointer"
+                    />
+                    <span className="text-slate-300 font-mono w-9 text-right">
+                      {Math.round((selectedTextElement.width / safeNativeWidth) * 100)}%
+                    </span>
+                  </div>
+                </div>
+
+                {/* Delete Selected Text Button */}
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => onDeleteSelectedText?.(selectedTextElement.id)}
+                  className="ml-auto flex items-center gap-1 px-2.5 py-1 rounded-md text-red-400 hover:text-red-300 hover:bg-red-500/15 border border-red-500/30 font-medium transition-colors shrink-0"
+                  title="Delete selected text element"
+                  aria-label="Delete selected text"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Delete</span>
+                </button>
+              </>
+            ) : (
+              <div className="flex items-center justify-between w-full gap-2 text-slate-400">
+                <span>
+                  Click <strong className="text-slate-200">Add Text</strong> to insert a new text box, or click any text on the page to edit it.
+                </span>
+                {onInsertText && (
+                  <button
+                    type="button"
+                    onClick={onInsertText}
+                    className="px-2.5 py-1 rounded-md bg-blue-600 hover:bg-blue-500 text-white font-semibold shrink-0 transition-colors"
+                  >
+                    + New Text Box
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+      {/* Hidden File Inputs for Signature / Image Upload & Replace */}
+      <input
+        ref={uploadImageInputRef}
+        type="file"
+        accept="image/png,image/jpeg,.png,.jpg,.jpeg"
+        aria-label="Upload signature or image file"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) {
+            onUploadImageFile?.(file);
+          }
+        }}
+      />
+      <input
+        ref={replaceImageInputRef}
+        type="file"
+        accept="image/png,image/jpeg,.png,.jpg,.jpeg"
+        aria-label="Replace selected image file"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file && selectedImageElement) {
+            onReplaceSelectedImageFile?.(selectedImageElement.id, file);
+          }
+        }}
+      />
+
+      {/* Image / Signature Controls Bar */}
+      {(selectedImageElement || activeTool === "image" || imageAnnotationError) &&
+        !showEnhancePanel &&
+        !showFilterPanel &&
+        !showWatermarkPanel && (
+          <div className="flex flex-col border-b border-slate-800 bg-slate-850 text-xs">
+            {imageAnnotationError && (
+              <div className="flex items-center justify-between gap-2 px-3 sm:px-4 py-1.5 bg-red-950/60 border-b border-red-800/60 text-red-200">
+                <span>{imageAnnotationError}</span>
+                {onDismissImageError && (
+                  <button
+                    type="button"
+                    onClick={onDismissImageError}
+                    className="text-red-300 hover:text-white p-0.5"
+                    aria-label="Dismiss image error"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            )}
+
+            {(selectedImageElement || activeTool === "image") && (
+              <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 px-3 sm:px-4 py-2">
+                {selectedImageElement ? (
+                  isCroppingImage ? (
+                    <div className="flex flex-wrap items-center justify-between w-full gap-2">
+                      <span className="text-slate-300 font-medium">
+                        Drag the crop corners directly on the image to trim margins cleanly.
+                      </span>
+                      <div className="flex items-center gap-2 ml-auto">
+                        <button
+                          type="button"
+                          onClick={() => onCancelCropImage?.()}
+                          className="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-medium transition-colors"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onApplyCropImage?.()}
+                          className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition-colors"
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                          <span>Apply Crop</span>
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                        {/* Thumbnail Preview Pill */}
+                        <div className="flex items-center gap-1.5 px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={selectedImageElement.previewUrl}
+                            alt="Selected signature or image preview"
+                            className="w-6 h-6 object-contain rounded-xs bg-white/90"
+                          />
+                          <span className="text-[11px] text-slate-300 font-medium hidden sm:inline">
+                            {selectedImageElement.sourceType === "extract" ? "Extracted" : "Uploaded"}
+                          </span>
+                        </div>
+
+                        {/* Replace Image */}
+                        <button
+                          type="button"
+                          onClick={() => replaceImageInputRef.current?.click()}
+                          className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 font-medium transition-colors"
+                          title="Replace image with a different PNG or JPG"
+                        >
+                          <RefreshCw className="w-3 h-3 text-sky-400" />
+                          <span>Replace</span>
+                        </button>
+
+                        {/* Opacity Control */}
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-slate-400">Opacity:</span>
+                          <input
+                            type="range"
+                            aria-label="Image opacity"
+                            min={5}
+                            max={100}
+                            value={Math.round((selectedImageElement.opacity ?? 1) * 100)}
+                            onChange={(e) =>
+                              handleContinuousImageUpdate({
+                                opacity: clampImageOpacity(Number(e.target.value) / 100),
+                              })
+                            }
+                            onPointerUp={resetContinuousImageGesture}
+                            onPointerCancel={resetContinuousImageGesture}
+                            onKeyUp={resetContinuousImageGesture}
+                            onBlur={resetContinuousImageGesture}
+                            className="w-20 sm:w-28 accent-blue-500 cursor-pointer"
+                          />
+                          <span className="text-slate-300 font-mono w-9 text-right">
+                            {Math.round((selectedImageElement.opacity ?? 1) * 100)}%
+                          </span>
+                        </div>
+
+                        {/* Non-Destructive Crop */}
+                        <button
+                          type="button"
+                          onClick={() => onStartCropImage?.(selectedImageElement.id)}
+                          className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 font-medium transition-colors"
+                          title="Non-destructively crop selected image"
+                        >
+                          <Crop className="w-3 h-3 text-emerald-400" />
+                          <span>Crop</span>
+                        </button>
+
+                        {/* Reset Crop */}
+                        {selectedImageElement.crop && (
+                          <button
+                            type="button"
+                            onClick={() => onResetCropImage?.(selectedImageElement.id)}
+                            className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-900 hover:bg-slate-800 text-amber-300 border border-amber-500/40 font-medium transition-colors"
+                            title="Reset crop back to original image bounds"
+                          >
+                            <RotateCcw className="w-3 h-3" />
+                            <span>Reset Crop</span>
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Delete Selected Image */}
+                      <button
+                        type="button"
+                        onClick={() => onDeleteSelectedImage?.(selectedImageElement.id)}
+                        className="ml-auto flex items-center gap-1 px-2.5 py-1 rounded-md text-red-400 hover:text-red-300 hover:bg-red-500/15 border border-red-500/30 font-medium transition-colors shrink-0"
+                        title="Delete selected image element"
+                        aria-label="Delete selected image"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Delete</span>
+                      </button>
+                    </>
+                  )
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between w-full gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => uploadImageInputRef.current?.click()}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-blue-600 hover:bg-blue-500 text-white font-semibold transition-colors"
+                        title="Upload PNG (transparent supported) or JPG signature/image"
+                      >
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>Upload Image (PNG/JPG)</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => onToggleExtractFromDoc?.()}
+                        className={cn(
+                          "flex items-center gap-1.5 px-3 py-1.5 rounded-md border font-semibold transition-colors",
+                          isExtractingFromDoc
+                            ? "bg-emerald-600 border-emerald-400 text-white shadow-xs"
+                            : "bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-200"
+                        )}
+                        title="Drag a rectangle on the scanned document to extract a signature or stamp"
+                      >
+                        <Scissors className="w-3.5 h-3.5" />
+                        <span>
+                          {isExtractingFromDoc ? "Cancel Extract" : "Extract from Document"}
+                        </span>
+                      </button>
+                    </div>
+
+                    <span className="text-slate-400 text-[11px]">
+                      {isExtractingFromDoc
+                        ? "Drag across the document page to extract an area."
+                        : "Supports transparent PNGs up to 5 MB, or extract any region from this page."}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
       {/* Enhance Sliders Drawer */}
       {showEnhancePanel && (
@@ -599,6 +1169,38 @@ export const DocumentEditToolbar: React.FC<DocumentEditToolbarProps> = ({
           >
             <Highlighter className="w-3.5 h-3.5 text-amber-400" />
             <span>Highlighter</span>
+          </button>
+
+          {/* Add Text Button */}
+          <button
+            type="button"
+            onClick={() => handleToolClick("text")}
+            className={cn(
+              "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all shrink-0",
+              activeTool === "text" || Boolean(selectedTextElement)
+                ? "bg-blue-600 text-white shadow-sm ring-1 ring-blue-400"
+                : "text-slate-300 hover:text-white hover:bg-slate-800"
+            )}
+            title="Insert Editable Text Annotation"
+          >
+            <Type className="w-3.5 h-3.5 text-sky-300" />
+            <span>Add Text</span>
+          </button>
+
+          {/* Image / Sign Button */}
+          <button
+            type="button"
+            onClick={() => handleToolClick("image")}
+            className={cn(
+              "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all shrink-0",
+              activeTool === "image" || Boolean(selectedImageElement)
+                ? "bg-blue-600 text-white shadow-sm ring-1 ring-blue-400"
+                : "text-slate-300 hover:text-white hover:bg-slate-800"
+            )}
+            title="Upload PNG/JPG Signature or Extract Area from Document"
+          >
+            <ImagePlus className="w-3.5 h-3.5 text-emerald-300" />
+            <span>Image / Sign</span>
           </button>
 
           {/* Watermark Button */}

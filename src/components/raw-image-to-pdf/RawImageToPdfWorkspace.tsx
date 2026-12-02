@@ -77,6 +77,12 @@ export const RawImageToPdfWorkspace: React.FC = () => {
     redoPageStroke,
     clearPageStrokes,
     setPageWatermark,
+    addImageElement,
+    updateImageElement,
+    removeImageElement,
+    addTextElement,
+    updateTextElement,
+    removeTextElement,
     isEditModalOpen,
     editActivePageIndex,
     openEditStudio,
@@ -525,6 +531,12 @@ export const RawImageToPdfWorkspace: React.FC = () => {
         onRedoStroke={redoPageStroke}
         onClearStrokes={clearPageStrokes}
         onSetWatermark={setPageWatermark}
+        onAddTextElement={addTextElement}
+        onUpdateTextElement={updateTextElement}
+        onRemoveTextElement={removeTextElement}
+        onAddImageElement={addImageElement}
+        onUpdateImageElement={updateImageElement}
+        onRemoveImageElement={removeImageElement}
         onToggleApplyGlobalEdits={setPageApplyGlobalEdits}
         onClose={closeEditStudio}
       />

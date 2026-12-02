@@ -16,9 +16,12 @@ import type {
   RawDocumentPage,
   RawImagePdfExportOptions,
   RawImagePdfExportResult,
+  RawImageCompressedPdfExportOptions,
+  RawImageCompressedPdfExportResult,
   A4PageFitGeometry,
   DocumentEnhancementSettings,
   ColorFilterSettings,
+  ImageAnnotationElement,
 } from "../../types/raw-image-to-pdf.ts";
 import {
   A4_WIDTH_PT,
@@ -27,6 +30,8 @@ import {
   DEFAULT_ENHANCEMENT_SETTINGS,
   NEUTRAL_ENHANCEMENT_SETTINGS,
   DEFAULT_COLOR_FILTER_SETTINGS,
+  DEFAULT_PDF_COMPRESSION_PRESET,
+  PDF_COMPRESSION_PRESETS,
 } from "../../types/raw-image-to-pdf.ts";
 import { compositeDocumentLayers } from "./annotation-engine.ts";
 import { releaseCanvasBuffer } from "../utils/memory.ts";
@@ -129,6 +134,89 @@ function canvasToBytes(
 }
 
 /**
+ * Yields control back to the browser event loop so progress UI repaints and GC can run.
+ */
+function yieldToEventLoop(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+interface DecodedOverlayBundle {
+  imagesMap: Map<string, CanvasImageSource>;
+  release: () => void;
+}
+
+/**
+ * Decodes a single page's ImageAnnotationElement assets sequentially and provides
+ * deterministic cleanup for ImageBitmaps, HTMLImageElements, and ephemeral Object URLs.
+ */
+async function decodePageOverlayImages(
+  imageElements?: ImageAnnotationElement[]
+): Promise<DecodedOverlayBundle> {
+  const imagesMap = new Map<string, CanvasImageSource>();
+  if (!imageElements || imageElements.length === 0) {
+    return { imagesMap, release: () => {} };
+  }
+
+  const bitmaps: ImageBitmap[] = [];
+  const imgElements: HTMLImageElement[] = [];
+  const ephemeralUrls: string[] = [];
+
+  const release = () => {
+    for (const bmp of bitmaps) {
+      try {
+        bmp.close();
+      } catch {}
+    }
+    bitmaps.length = 0;
+
+    for (const el of imgElements) {
+      el.onload = null;
+      el.onerror = null;
+      el.src = "";
+    }
+    imgElements.length = 0;
+
+    for (const url of ephemeralUrls) {
+      URL.revokeObjectURL(url);
+    }
+    ephemeralUrls.length = 0;
+
+    imagesMap.clear();
+  };
+
+  try {
+    for (const el of imageElements) {
+      if (typeof createImageBitmap === "function" && el.blob) {
+        try {
+          const bitmap = await createImageBitmap(el.blob);
+          bitmaps.push(bitmap);
+          imagesMap.set(el.id, bitmap);
+          continue;
+        } catch {
+          // Fall through to HTMLImageElement decode
+        }
+      }
+
+      let url = el.previewUrl;
+      if (!url && el.blob) {
+        url = URL.createObjectURL(el.blob);
+        ephemeralUrls.push(url);
+      }
+      if (!url) continue;
+
+      const decodedImg = await loadImageElement(url);
+      imgElements.push(decodedImg);
+      imagesMap.set(el.id, decodedImg);
+    }
+
+    return { imagesMap, release };
+  } catch (err) {
+    release();
+    throw err;
+  }
+}
+
+/**
  * Compiles an array of RawDocumentPages into one combined, print-ready vector PDF document.
  * Exactly one document per PDF page, sequentially processed to minimize peak browser memory.
  */
@@ -168,6 +256,7 @@ export async function compileRawImagesToCleanPdf(
       percentage: Math.round(((pageNum - 0.5) / totalPages) * 100),
       statusText: `Compositing page ${pageNum} of ${totalPages}...`,
     });
+    await yieldToEventLoop();
 
     let srcUrl = "";
     let isEphemeral = false;
@@ -183,9 +272,12 @@ export async function compileRawImagesToCleanPdf(
     }
 
     let pageCanvas: HTMLCanvasElement | null = null;
+    let img: HTMLImageElement | null = null;
+    let overlayBundle: DecodedOverlayBundle | null = null;
 
     try {
-      const img = await loadImageElement(srcUrl);
+      img = await loadImageElement(srcUrl);
+      overlayBundle = await decodePageOverlayImages(page.imageElements);
 
       const width = page.isCropped
         ? (page.croppedWidth || img.naturalWidth)
@@ -212,7 +304,7 @@ export async function compileRawImagesToCleanPdf(
         ? globalColorFilter
         : { ...DEFAULT_COLOR_FILTER_SETTINGS };
 
-      // Render composite document layers (base image + filters + annotations + watermark)
+      // Render composite document layers (base image + filters + strokes + image/text overlays + watermark)
       compositeDocumentLayers(
         ctx,
         img,
@@ -221,8 +313,23 @@ export async function compileRawImagesToCleanPdf(
         effectiveEnhancements,
         page.annotations || [],
         page.watermark || null,
-        effectiveColorFilter
+        effectiveColorFilter,
+        1,
+        1,
+        {
+          imageElements: page.imageElements,
+          textElements: page.textElements,
+          decodedOverlayImages: overlayBundle.imagesMap,
+        }
       );
+
+      // Release decoded overlay images and HTMLImageElement immediately after compositing
+      overlayBundle.release();
+      overlayBundle = null;
+      img.onload = null;
+      img.onerror = null;
+      img.src = "";
+      img = null;
 
       onProgress?.({
         currentPage: pageNum,
@@ -230,6 +337,7 @@ export async function compileRawImagesToCleanPdf(
         percentage: Math.round((pageNum / totalPages) * 100),
         statusText: `Embedding page ${pageNum} of ${totalPages} into A4 vector layout...`,
       });
+      await yieldToEventLoop();
 
       // Encode to JPEG bytes (95% quality: high-fidelity document reproduction)
       const imageBytes = await canvasToBytes(pageCanvas, "image/jpeg", quality);
@@ -255,13 +363,26 @@ export async function compileRawImagesToCleanPdf(
         height: fit.contentHeightPt,
       });
     } finally {
+      if (overlayBundle) {
+        overlayBundle.release();
+        overlayBundle = null;
+      }
+      if (img) {
+        img.onload = null;
+        img.onerror = null;
+        img.src = "";
+        img = null;
+      }
       if (pageCanvas) {
         releaseCanvasBuffer(pageCanvas);
+        pageCanvas = null;
       }
       if (isEphemeral && srcUrl) {
         URL.revokeObjectURL(srcUrl);
       }
     }
+
+    await yieldToEventLoop();
   }
 
   onProgress?.({
@@ -270,6 +391,7 @@ export async function compileRawImagesToCleanPdf(
     percentage: 100,
     statusText: "Finalizing print-ready PDF binary...",
   });
+  await yieldToEventLoop();
 
   // 3. Serialize vector PDF binary
   const pdfBytes = await pdfDoc.save();
@@ -285,6 +407,244 @@ export async function compileRawImagesToCleanPdf(
     sizeBytes: pdfBlob.size,
     pageCount: totalPages,
     format: "application/pdf",
+  };
+}
+
+/**
+ * Computes aspect-ratio-preserving target dimensions for compressed PDF rendering.
+ * Never upscales images whose longest edge is already <= maxDimensionPx.
+ */
+export function calculateCompressedTargetDimensions(
+  sourceWidth: number,
+  sourceHeight: number,
+  maxDimensionPx: number
+): { width: number; height: number; scaleX: number; scaleY: number } {
+  if (sourceWidth <= 0 || sourceHeight <= 0) {
+    return { width: 1, height: 1, scaleX: 1, scaleY: 1 };
+  }
+
+  const longEdge = Math.max(sourceWidth, sourceHeight);
+  if (maxDimensionPx <= 0 || longEdge <= maxDimensionPx) {
+    return {
+      width: Math.round(sourceWidth),
+      height: Math.round(sourceHeight),
+      scaleX: 1,
+      scaleY: 1,
+    };
+  }
+
+  const scale = maxDimensionPx / longEdge;
+  const width = Math.max(1, Math.round(sourceWidth * scale));
+  const height = Math.max(1, Math.round(sourceHeight * scale));
+
+  return {
+    width,
+    height,
+    scaleX: width / sourceWidth,
+    scaleY: height / sourceHeight,
+  };
+}
+
+/**
+ * Compiles RawDocumentPages into a size-optimized A4 PDF using the selected compression preset.
+ * Operates completely independently from compileRawImagesToCleanPdf().
+ * Renders directly at target dimensions to avoid full-resolution canvas allocations.
+ */
+export async function compileCompressedRawImagesToPdf(
+  options: RawImageCompressedPdfExportOptions
+): Promise<RawImageCompressedPdfExportResult> {
+  const {
+    pages,
+    globalEnhancements,
+    globalColorFilter,
+    preset = DEFAULT_PDF_COMPRESSION_PRESET,
+    fileName: customFileName,
+    onProgress,
+  } = options;
+
+  if (!pages || pages.length === 0) {
+    throw new Error("No pages available to compile into compressed PDF.");
+  }
+
+  const presetConfig =
+    PDF_COMPRESSION_PRESETS[preset] || PDF_COMPRESSION_PRESETS[DEFAULT_PDF_COMPRESSION_PRESET];
+
+  const sourceTotalBytes = pages.reduce((sum, p) => {
+    if (p.isCropped && p.croppedBlob) {
+      return sum + p.croppedBlob.size;
+    }
+    return sum + (p.file?.size || p.size || 0);
+  }, 0);
+
+  const pdfDoc = await PDFDocument.create();
+  pdfDoc.setTitle("Clean Document (Compressed) — Browser Utility Studio");
+  pdfDoc.setAuthor("Browser Utility Studio (100% In-Browser)");
+  pdfDoc.setCreator("Raw Image to Clean PDF Compressed Compiler");
+  pdfDoc.setProducer("pdf-lib Vector Embedding Engine");
+
+  const totalPages = pages.length;
+
+  for (let i = 0; i < totalPages; i++) {
+    const page = pages[i];
+    const pageNum = i + 1;
+
+    onProgress?.({
+      currentPage: pageNum,
+      totalPages,
+      percentage: Math.round(((pageNum - 0.5) / totalPages) * 100),
+      statusText: `Compressing page ${pageNum} of ${totalPages} (${presetConfig.label})...`,
+    });
+    await yieldToEventLoop();
+
+    let srcUrl = "";
+    let isEphemeral = false;
+
+    if (page.isCropped && page.croppedPreviewUrl) {
+      srcUrl = page.croppedPreviewUrl;
+    } else if (page.isCropped && page.croppedBlob) {
+      srcUrl = URL.createObjectURL(page.croppedBlob);
+      isEphemeral = true;
+    } else {
+      srcUrl = URL.createObjectURL(page.file);
+      isEphemeral = true;
+    }
+
+    let pageCanvas: HTMLCanvasElement | null = null;
+    let img: HTMLImageElement | null = null;
+    let overlayBundle: DecodedOverlayBundle | null = null;
+
+    try {
+      img = await loadImageElement(srcUrl);
+      overlayBundle = await decodePageOverlayImages(page.imageElements);
+
+      const sourceWidth = page.isCropped
+        ? (page.croppedWidth || img.naturalWidth)
+        : (page.originalWidth || img.naturalWidth);
+      const sourceHeight = page.isCropped
+        ? (page.croppedHeight || img.naturalHeight)
+        : (page.originalHeight || img.naturalHeight);
+
+      const target = calculateCompressedTargetDimensions(
+        sourceWidth,
+        sourceHeight,
+        presetConfig.maxDimensionPx
+      );
+
+      pageCanvas = document.createElement("canvas");
+      pageCanvas.width = target.width;
+      pageCanvas.height = target.height;
+
+      const ctx = pageCanvas.getContext("2d", { willReadFrequently: true });
+      if (!ctx) {
+        throw new Error(`Failed to create canvas context for compressed page ${pageNum}`);
+      }
+
+      const isGlobalEditsEnabled = page.applyGlobalEdits ?? true;
+      const effectiveEnhancements = isGlobalEditsEnabled
+        ? globalEnhancements
+        : { ...NEUTRAL_ENHANCEMENT_SETTINGS };
+      const effectiveColorFilter = isGlobalEditsEnabled
+        ? globalColorFilter
+        : { ...DEFAULT_COLOR_FILTER_SETTINGS };
+
+      compositeDocumentLayers(
+        ctx,
+        img,
+        target.width,
+        target.height,
+        effectiveEnhancements,
+        page.annotations || [],
+        page.watermark || null,
+        effectiveColorFilter,
+        target.scaleX,
+        target.scaleY,
+        {
+          imageElements: page.imageElements,
+          textElements: page.textElements,
+          decodedOverlayImages: overlayBundle.imagesMap,
+        }
+      );
+
+      overlayBundle.release();
+      overlayBundle = null;
+      img.onload = null;
+      img.onerror = null;
+      img.src = "";
+      img = null;
+
+      onProgress?.({
+        currentPage: pageNum,
+        totalPages,
+        percentage: Math.round((pageNum / totalPages) * 100),
+        statusText: `Embedding compressed page ${pageNum} of ${totalPages}...`,
+      });
+      await yieldToEventLoop();
+
+      const imageBytes = await canvasToBytes(
+        pageCanvas,
+        "image/jpeg",
+        presetConfig.jpegQuality
+      );
+
+      releaseCanvasBuffer(pageCanvas);
+      pageCanvas = null;
+
+      const fit = calculateA4FitGeometry(target.width, target.height);
+      const embeddedImage = await pdfDoc.embedJpg(imageBytes);
+      const pdfPage = pdfDoc.addPage([fit.pageWidthPt, fit.pageHeightPt]);
+
+      pdfPage.drawImage(embeddedImage, {
+        x: fit.contentX,
+        y: fit.contentY,
+        width: fit.contentWidthPt,
+        height: fit.contentHeightPt,
+      });
+    } finally {
+      if (overlayBundle) {
+        overlayBundle.release();
+        overlayBundle = null;
+      }
+      if (img) {
+        img.onload = null;
+        img.onerror = null;
+        img.src = "";
+        img = null;
+      }
+      if (pageCanvas) {
+        releaseCanvasBuffer(pageCanvas);
+        pageCanvas = null;
+      }
+      if (isEphemeral && srcUrl) {
+        URL.revokeObjectURL(srcUrl);
+      }
+    }
+
+    await yieldToEventLoop();
+  }
+
+  onProgress?.({
+    currentPage: totalPages,
+    totalPages,
+    percentage: 100,
+    statusText: "Finalizing compressed PDF binary...",
+  });
+  await yieldToEventLoop();
+
+  const pdfBytes = await pdfDoc.save({ useObjectStreams: true });
+  const pdfBlob = new Blob([pdfBytes as any], { type: "application/pdf" });
+
+  const fileName =
+    customFileName ||
+    `clean-document-compressed-${presetConfig.id}-${Date.now()}-${totalPages}p.pdf`;
+
+  return {
+    blob: pdfBlob,
+    fileName,
+    sizeBytes: pdfBlob.size,
+    pageCount: totalPages,
+    format: "application/pdf",
+    preset: presetConfig.id,
+    sourceTotalBytes,
   };
 }
 
@@ -312,9 +672,12 @@ export async function exportSinglePageImage(
   }
 
   const canvas = document.createElement("canvas");
+  let img: HTMLImageElement | null = null;
+  let overlayBundle: DecodedOverlayBundle | null = null;
 
   try {
-    const img = await loadImageElement(srcUrl);
+    img = await loadImageElement(srcUrl);
+    overlayBundle = await decodePageOverlayImages(page.imageElements);
 
     const width = page.isCropped
       ? (page.croppedWidth || img.naturalWidth)
@@ -347,8 +710,18 @@ export async function exportSinglePageImage(
       effectiveEnhancements,
       page.annotations || [],
       page.watermark || null,
-      effectiveColorFilter
+      effectiveColorFilter,
+      1,
+      1,
+      {
+        imageElements: page.imageElements,
+        textElements: page.textElements,
+        decodedOverlayImages: overlayBundle.imagesMap,
+      }
     );
+
+    overlayBundle.release();
+    overlayBundle = null;
 
     const blob = await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob(
@@ -370,6 +743,16 @@ export async function exportSinglePageImage(
       sizeBytes: blob.size,
     };
   } finally {
+    if (overlayBundle) {
+      overlayBundle.release();
+      overlayBundle = null;
+    }
+    if (img) {
+      img.onload = null;
+      img.onerror = null;
+      img.src = "";
+      img = null;
+    }
     releaseCanvasBuffer(canvas);
     if (isEphemeral && srcUrl) {
       URL.revokeObjectURL(srcUrl);

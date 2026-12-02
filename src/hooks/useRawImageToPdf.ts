@@ -6,8 +6,8 @@
  *
  * Implements independent, memory-conscious multi-page state management:
  * - Sequentially processes and generates lightweight thumbnails
- * - Strictly enforces configurable batch size (default 10 images)
- * - Safely manages and revokes tracked Object URLs (thumbnails, cropped, edited previews)
+ * - Strictly enforces configurable batch size (default 20 images)
+ * - Safely manages and revokes tracked Object URLs (thumbnails, cropped, cropped thumbnails, edited previews)
  * - Supports reordering, replacing, deleting, and adding pages
  * - Manages independent 4-corner perspective crop configurations per page
  * - Manages global document enhancement settings across all pages
@@ -26,6 +26,8 @@ import type {
   AspectRatioPreset,
   DocumentEnhancementSettings,
   AnnotationStroke,
+  ImageAnnotationElement,
+  TextAnnotationElement,
   WatermarkConfig,
   ColorFilterSettings,
   WorkflowStep,
@@ -34,9 +36,26 @@ import {
   DEFAULT_RAW_IMAGE_CONFIG,
   DEFAULT_ENHANCEMENT_SETTINGS,
   DEFAULT_COLOR_FILTER_SETTINGS,
+  hasPageAnnotations,
 } from "@/types/raw-image-to-pdf";
+import {
+  applyAddPageStroke,
+  applyAddImageElement,
+  applyUpdateImageElement,
+  applyRemoveImageElement,
+  applyAddTextElement,
+  applyUpdateTextElement,
+  applyRemoveTextElement,
+  applyUndoPageAnnotation,
+  applyRedoPageAnnotation,
+  collectPageOverlayImageUrls,
+  type AnnotationTransitionOptions,
+} from "@/lib/raw-image-to-pdf/annotation-history";
 import { validateFile, verifyFileMagicBytes } from "@/lib/validation/file-validator";
-import { generateLightweightThumbnail } from "@/lib/raw-image-to-pdf/thumbnail-generator";
+import {
+  generateLightweightThumbnail,
+  computeBatchCapacitySlice,
+} from "@/lib/raw-image-to-pdf/thumbnail-generator";
 import { revokeObjectUrlSafely } from "@/lib/utils/memory";
 
 export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
@@ -101,7 +120,11 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
   // Track all active Object URLs for guaranteed cleanup
   const activeThumbnailUrlsRef = useRef<Set<string>>(new Set());
   const activeCroppedUrlsRef = useRef<Set<string>>(new Set());
+  const activeCroppedThumbnailUrlsRef = useRef<Set<string>>(new Set());
   const activeEditedUrlsRef = useRef<Set<string>>(new Set());
+  const activeOverlayImageUrlsRef = useRef<Set<string>>(new Set());
+  const pagesRef = useRef<RawDocumentPage[]>(pages);
+  pagesRef.current = pages;
 
   const registerThumbnailUrl = useCallback((url: string) => {
     if (url && url.startsWith("blob:")) {
@@ -129,6 +152,19 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
     }
   }, []);
 
+  const registerCroppedThumbnailUrl = useCallback((url: string | null | undefined) => {
+    if (url && url.startsWith("blob:")) {
+      activeCroppedThumbnailUrlsRef.current.add(url);
+    }
+  }, []);
+
+  const releaseCroppedThumbnailUrl = useCallback((url: string | null | undefined) => {
+    if (url && url.startsWith("blob:")) {
+      activeCroppedThumbnailUrlsRef.current.delete(url);
+      revokeObjectUrlSafely(url);
+    }
+  }, []);
+
   const registerEditedUrl = useCallback((url: string) => {
     if (url && url.startsWith("blob:")) {
       activeEditedUrlsRef.current.add(url);
@@ -142,11 +178,38 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
     }
   }, []);
 
+  const registerOverlayImageUrl = useCallback((url: string | null | undefined) => {
+    if (url && url.startsWith("blob:")) {
+      activeOverlayImageUrlsRef.current.add(url);
+    }
+  }, []);
+
+  // Reconcile overlay image Object URLs after each commit:
+  // never revoke a URL still referenced by active page state or undo/redo history.
+  useEffect(() => {
+    const activeUrls = activeOverlayImageUrlsRef.current;
+    if (activeUrls.size === 0) return;
+
+    const referencedUrls = new Set<string>();
+    for (const page of pages) {
+      collectPageOverlayImageUrls(page).forEach((url) => referencedUrls.add(url));
+    }
+
+    activeUrls.forEach((url) => {
+      if (!referencedUrls.has(url)) {
+        activeUrls.delete(url);
+        revokeObjectUrlSafely(url);
+      }
+    });
+  }, [pages]);
+
   // Cleanup all URLs on unmount
   useEffect(() => {
     const thumbUrls = activeThumbnailUrlsRef.current;
     const croppedUrls = activeCroppedUrlsRef.current;
+    const croppedThumbUrls = activeCroppedThumbnailUrlsRef.current;
     const editedUrls = activeEditedUrlsRef.current;
+    const overlayUrls = activeOverlayImageUrlsRef.current;
     return () => {
       thumbUrls.forEach((url) => revokeObjectUrlSafely(url));
       thumbUrls.clear();
@@ -154,8 +217,14 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
       croppedUrls.forEach((url) => revokeObjectUrlSafely(url));
       croppedUrls.clear();
 
+      croppedThumbUrls.forEach((url) => revokeObjectUrlSafely(url));
+      croppedThumbUrls.clear();
+
       editedUrls.forEach((url) => revokeObjectUrlSafely(url));
       editedUrls.clear();
+
+      overlayUrls.forEach((url) => revokeObjectUrlSafely(url));
+      overlayUrls.clear();
     };
   }, []);
 
@@ -173,10 +242,14 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
       const errors: string[] = [];
       const newPages: RawDocumentPage[] = [];
 
-      const currentCount = pages.length;
-      const remainingCapacity = Math.max(0, mergedConfig.maxBatchSize - currentCount);
+      const currentCount = pagesRef.current.length;
+      const capacity = computeBatchCapacitySlice(
+        currentCount,
+        files.length,
+        mergedConfig.maxBatchSize
+      );
 
-      if (remainingCapacity <= 0) {
+      if (capacity.isAtCapacity) {
         const errorMsg = `Batch limit reached. Maximum ${mergedConfig.maxBatchSize} images allowed per document.`;
         setValidationErrors([errorMsg]);
         setStatusMessage(null);
@@ -185,13 +258,12 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
       }
 
       let candidateFiles = files;
-      let rejectedDueToCapacity = 0;
+      const rejectedDueToCapacity = capacity.rejectedCount;
 
-      if (files.length > remainingCapacity) {
-        rejectedDueToCapacity = files.length - remainingCapacity;
-        candidateFiles = files.slice(0, remainingCapacity);
+      if (rejectedDueToCapacity > 0) {
+        candidateFiles = files.slice(0, capacity.acceptedCount);
         errors.push(
-          `Added ${remainingCapacity} of ${files.length} images. Maximum batch limit is ${mergedConfig.maxBatchSize} images.`
+          `Added ${capacity.acceptedCount} of ${files.length} images. Maximum batch limit is ${mergedConfig.maxBatchSize} images.`
         );
       }
 
@@ -240,6 +312,10 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
             cropConfirmed: false,
             annotations: [],
             undoStack: [],
+            imageElements: [],
+            textElements: [],
+            annotationHistory: [],
+            annotationRedoStack: [],
             watermark: null,
             applyGlobalEdits: true,
           };
@@ -251,10 +327,19 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
       }
 
       if (newPages.length > 0) {
-        setPages((prev) => [...prev, ...newPages]);
+        const previousLength = pagesRef.current.length;
+        setPages((prev) => {
+          const allowed = Math.max(0, mergedConfig.maxBatchSize - prev.length);
+          const pagesToAdd = newPages.slice(0, allowed);
+          const overflowPages = newPages.slice(allowed);
+          if (overflowPages.length > 0) {
+            overflowPages.forEach((p) => releaseThumbnailUrl(p.thumbnailUrl));
+          }
+          return [...prev, ...pagesToAdd];
+        });
 
         // Automatically open the perspective crop editor for the uploaded images (Step 2: Crop All Pages)
-        const targetCropIndex = pages.length === 0 ? 0 : pages.length;
+        const targetCropIndex = previousLength === 0 ? 0 : previousLength;
         setCropActivePageIndex(targetCropIndex);
         setIsCropModalOpen(true);
         setWorkflowStep("crop");
@@ -270,7 +355,7 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
         errors,
       };
     },
-    [pages.length, mergedConfig, registerThumbnailUrl]
+    [mergedConfig, registerThumbnailUrl, releaseThumbnailUrl]
   );
 
   /**
@@ -283,6 +368,7 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
         if (targetPage) {
           releaseThumbnailUrl(targetPage.thumbnailUrl);
           releaseCroppedUrl(targetPage.croppedPreviewUrl);
+          releaseCroppedThumbnailUrl(targetPage.croppedThumbnailUrl);
           releaseEditedUrl(targetPage.editedPreviewUrl);
         }
         const updated = prev.filter((p) => p.id !== id);
@@ -312,7 +398,7 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
         return updated;
       });
     },
-    [releaseThumbnailUrl, releaseCroppedUrl, releaseEditedUrl]
+    [releaseThumbnailUrl, releaseCroppedUrl, releaseCroppedThumbnailUrl, releaseEditedUrl]
   );
 
   /**
@@ -357,6 +443,7 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
 
             releaseThumbnailUrl(page.thumbnailUrl);
             releaseCroppedUrl(page.croppedPreviewUrl);
+            releaseCroppedThumbnailUrl(page.croppedThumbnailUrl);
             releaseEditedUrl(page.editedPreviewUrl);
 
             return {
@@ -376,10 +463,16 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
               cropConfig: undefined,
               croppedPreviewUrl: undefined,
               croppedBlob: undefined,
+              croppedThumbnailUrl: undefined,
+              croppedThumbnailBlob: undefined,
               croppedWidth: undefined,
               croppedHeight: undefined,
               annotations: [],
               undoStack: [],
+              imageElements: [],
+              textElements: [],
+              annotationHistory: [],
+              annotationRedoStack: [],
               watermark: null,
               editedPreviewUrl: undefined,
               editedBlob: undefined,
@@ -395,7 +488,14 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
         setStatusMessage(null);
       }
     },
-    [mergedConfig, registerThumbnailUrl, releaseThumbnailUrl, releaseCroppedUrl, releaseEditedUrl]
+    [
+      mergedConfig,
+      registerThumbnailUrl,
+      releaseThumbnailUrl,
+      releaseCroppedUrl,
+      releaseCroppedThumbnailUrl,
+      releaseEditedUrl,
+    ]
   );
 
   /**
@@ -443,6 +543,7 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
     pages.forEach((page) => {
       releaseThumbnailUrl(page.thumbnailUrl);
       releaseCroppedUrl(page.croppedPreviewUrl);
+      releaseCroppedThumbnailUrl(page.croppedThumbnailUrl);
       releaseEditedUrl(page.editedPreviewUrl);
     });
     setPages([]);
@@ -455,7 +556,13 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
     setValidationErrors([]);
     setStatusMessage(null);
     setGlobalEnhancements({ ...DEFAULT_ENHANCEMENT_SETTINGS });
-  }, [pages, releaseThumbnailUrl, releaseCroppedUrl, releaseEditedUrl]);
+  }, [
+    pages,
+    releaseThumbnailUrl,
+    releaseCroppedUrl,
+    releaseCroppedThumbnailUrl,
+    releaseEditedUrl,
+  ]);
 
   const clearErrors = useCallback(() => {
     setValidationErrors([]);
@@ -515,11 +622,16 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
         aspectRatioPreset: AspectRatioPreset;
         croppedBlob: Blob;
         croppedPreviewUrl: string;
+        croppedThumbnailUrl?: string;
+        croppedThumbnailBlob?: Blob;
         width: number;
         height: number;
       }
     ) => {
       registerCroppedUrl(cropResult.croppedPreviewUrl);
+      if (cropResult.croppedThumbnailUrl) {
+        registerCroppedThumbnailUrl(cropResult.croppedThumbnailUrl);
+      }
 
       setPages((prev) =>
         prev.map((page) => {
@@ -527,6 +639,12 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
 
           if (page.croppedPreviewUrl && page.croppedPreviewUrl !== cropResult.croppedPreviewUrl) {
             releaseCroppedUrl(page.croppedPreviewUrl);
+          }
+          if (
+            page.croppedThumbnailUrl &&
+            page.croppedThumbnailUrl !== cropResult.croppedThumbnailUrl
+          ) {
+            releaseCroppedThumbnailUrl(page.croppedThumbnailUrl);
           }
           if (page.editedPreviewUrl) {
             releaseEditedUrl(page.editedPreviewUrl);
@@ -545,18 +663,30 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
             },
             croppedPreviewUrl: cropResult.croppedPreviewUrl,
             croppedBlob: cropResult.croppedBlob,
+            croppedThumbnailUrl: cropResult.croppedThumbnailUrl,
+            croppedThumbnailBlob: cropResult.croppedThumbnailBlob,
             croppedWidth: cropResult.width,
             croppedHeight: cropResult.height,
             // Reset annotations when crop geometry changes to maintain coordinate integrity
             annotations: [],
             undoStack: [],
+            imageElements: [],
+            textElements: [],
+            annotationHistory: [],
+            annotationRedoStack: [],
             editedPreviewUrl: undefined,
             editedBlob: undefined,
           };
         })
       );
     },
-    [registerCroppedUrl, releaseCroppedUrl, releaseEditedUrl]
+    [
+      registerCroppedUrl,
+      registerCroppedThumbnailUrl,
+      releaseCroppedUrl,
+      releaseCroppedThumbnailUrl,
+      releaseEditedUrl,
+    ]
   );
 
   /**
@@ -569,6 +699,7 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
           if (page.id !== pageId) return page;
 
           if (page.croppedPreviewUrl) releaseCroppedUrl(page.croppedPreviewUrl);
+          if (page.croppedThumbnailUrl) releaseCroppedThumbnailUrl(page.croppedThumbnailUrl);
           if (page.editedPreviewUrl) releaseEditedUrl(page.editedPreviewUrl);
 
           return {
@@ -579,13 +710,15 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
             cropConfig: undefined,
             croppedPreviewUrl: undefined,
             croppedBlob: undefined,
+            croppedThumbnailUrl: undefined,
+            croppedThumbnailBlob: undefined,
             croppedWidth: undefined,
             croppedHeight: undefined,
           };
         })
       );
     },
-    [releaseCroppedUrl, releaseEditedUrl]
+    [releaseCroppedUrl, releaseCroppedThumbnailUrl, releaseEditedUrl]
   );
 
   /**
@@ -598,6 +731,7 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
           if (page.id !== pageId) return page;
 
           if (page.croppedPreviewUrl) releaseCroppedUrl(page.croppedPreviewUrl);
+          if (page.croppedThumbnailUrl) releaseCroppedThumbnailUrl(page.croppedThumbnailUrl);
           if (page.editedPreviewUrl) releaseEditedUrl(page.editedPreviewUrl);
 
           return {
@@ -608,17 +742,23 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
             cropConfig: undefined,
             croppedPreviewUrl: undefined,
             croppedBlob: undefined,
+            croppedThumbnailUrl: undefined,
+            croppedThumbnailBlob: undefined,
             croppedWidth: undefined,
             croppedHeight: undefined,
             annotations: [],
             undoStack: [],
+            imageElements: [],
+            textElements: [],
+            annotationHistory: [],
+            annotationRedoStack: [],
             editedPreviewUrl: undefined,
             editedBlob: undefined,
           };
         })
       );
     },
-    [releaseCroppedUrl, releaseEditedUrl]
+    [releaseCroppedUrl, releaseCroppedThumbnailUrl, releaseEditedUrl]
   );
 
   /**
@@ -677,62 +817,115 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
   }, []);
 
   // ==========================================
-  // Phase 3: Page Annotation & Watermark State
+  // Phase 3: Page Annotation, Image, Text & Watermark State
   // ==========================================
 
   const addPageStroke = useCallback((pageId: string, stroke: AnnotationStroke) => {
     setPages((prev) =>
       prev.map((page) => {
         if (page.id !== pageId) return page;
-        const currentStrokes = page.annotations || [];
-        return {
-          ...page,
-          annotations: [...currentStrokes, stroke],
-          undoStack: [], // New stroke clears redo stack
-        };
+        return applyAddPageStroke(page, stroke).page;
       })
     );
   }, []);
 
-  const undoPageStroke = useCallback((pageId: string) => {
+  const addImageElement = useCallback(
+    (pageId: string, element: ImageAnnotationElement) => {
+      registerOverlayImageUrl(element.previewUrl);
+      setPages((prev) =>
+        prev.map((page) => {
+          if (page.id !== pageId) return page;
+          return applyAddImageElement(page, element).page;
+        })
+      );
+    },
+    [registerOverlayImageUrl]
+  );
+
+  const updateImageElement = useCallback(
+    (
+      pageId: string,
+      elementId: string,
+      updates: Partial<Omit<ImageAnnotationElement, "id" | "kind">>,
+      options?: AnnotationTransitionOptions
+    ) => {
+      if (updates.previewUrl) {
+        registerOverlayImageUrl(updates.previewUrl);
+      }
+      setPages((prev) =>
+        prev.map((page) => {
+          if (page.id !== pageId) return page;
+          return applyUpdateImageElement(page, elementId, updates, options).page;
+        })
+      );
+    },
+    [registerOverlayImageUrl]
+  );
+
+  const removeImageElement = useCallback((pageId: string, elementId: string) => {
     setPages((prev) =>
       prev.map((page) => {
         if (page.id !== pageId) return page;
-        const currentStrokes = page.annotations || [];
-        if (currentStrokes.length === 0) return page;
-
-        const updatedStrokes = [...currentStrokes];
-        const poppedStroke = updatedStrokes.pop()!;
-        const currentUndoStack = page.undoStack || [];
-
-        return {
-          ...page,
-          annotations: updatedStrokes,
-          undoStack: [...currentUndoStack, poppedStroke],
-        };
+        return applyRemoveImageElement(page, elementId).page;
       })
     );
   }, []);
 
-  const redoPageStroke = useCallback((pageId: string) => {
+  const addTextElement = useCallback((pageId: string, element: TextAnnotationElement) => {
     setPages((prev) =>
       prev.map((page) => {
         if (page.id !== pageId) return page;
-        const currentUndoStack = page.undoStack || [];
-        if (currentUndoStack.length === 0) return page;
-
-        const updatedUndoStack = [...currentUndoStack];
-        const restoredStroke = updatedUndoStack.pop()!;
-        const currentStrokes = page.annotations || [];
-
-        return {
-          ...page,
-          annotations: [...currentStrokes, restoredStroke],
-          undoStack: updatedUndoStack,
-        };
+        return applyAddTextElement(page, element).page;
       })
     );
   }, []);
+
+  const updateTextElement = useCallback(
+    (
+      pageId: string,
+      elementId: string,
+      updates: Partial<Omit<TextAnnotationElement, "id" | "kind">>,
+      options?: AnnotationTransitionOptions
+    ) => {
+      setPages((prev) =>
+        prev.map((page) => {
+          if (page.id !== pageId) return page;
+          return applyUpdateTextElement(page, elementId, updates, options).page;
+        })
+      );
+    },
+    []
+  );
+
+  const removeTextElement = useCallback((pageId: string, elementId: string) => {
+    setPages((prev) =>
+      prev.map((page) => {
+        if (page.id !== pageId) return page;
+        return applyRemoveTextElement(page, elementId).page;
+      })
+    );
+  }, []);
+
+  const undoPageAnnotation = useCallback((pageId: string) => {
+    setPages((prev) =>
+      prev.map((page) => {
+        if (page.id !== pageId) return page;
+        return applyUndoPageAnnotation(page).page;
+      })
+    );
+  }, []);
+
+  const redoPageAnnotation = useCallback((pageId: string) => {
+    setPages((prev) =>
+      prev.map((page) => {
+        if (page.id !== pageId) return page;
+        return applyRedoPageAnnotation(page).page;
+      })
+    );
+  }, []);
+
+  const undoPageStroke = undoPageAnnotation;
+  const redoPageStroke = redoPageAnnotation;
 
   const clearPageStrokes = useCallback((pageId: string) => {
     setPages((prev) =>
@@ -742,6 +935,10 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
           ...page,
           annotations: [],
           undoStack: [],
+          imageElements: [],
+          textElements: [],
+          annotationHistory: [],
+          annotationRedoStack: [],
         };
       })
     );
@@ -787,9 +984,7 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
     activePage: pages[activePageIndex] || null,
     totalPages: pages.length,
     croppedPagesCount: pages.filter((p) => p.isCropped).length,
-    annotatedPagesCount: pages.filter(
-      (p) => (p.annotations && p.annotations.length > 0) || (p.watermark && p.watermark.enabled)
-    ).length,
+    annotatedPagesCount: pages.filter((p) => hasPageAnnotations(p)).length,
     maxBatchSize: mergedConfig.maxBatchSize,
     maxFileSizeMB: mergedConfig.maxFileSizeMB,
     remainingCapacity: Math.max(0, mergedConfig.maxBatchSize - pages.length),
@@ -836,8 +1031,16 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
     addPageStroke,
     undoPageStroke,
     redoPageStroke,
+    undoPageAnnotation,
+    redoPageAnnotation,
     clearPageStrokes,
     setPageWatermark,
+    addImageElement,
+    updateImageElement,
+    removeImageElement,
+    addTextElement,
+    updateTextElement,
+    removeTextElement,
     // Phase 3: Edit Studio Modal state & actions
     isEditModalOpen,
     editActivePageIndex,

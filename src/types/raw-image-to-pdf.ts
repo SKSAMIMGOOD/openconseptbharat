@@ -50,6 +50,8 @@ export type AnnotationToolType =
   | "filter"
   | "eraser"
   | "highlighter"
+  | "image"
+  | "text"
   | "watermark";
 
 export type ColorFilterPresetId =
@@ -144,6 +146,83 @@ export interface AnnotationStroke {
   opacity: number;
 }
 
+export type ImageAnnotationSourceType = "upload" | "extract";
+
+export interface ImageAnnotationCrop {
+  x: number; // Source image pixel X (0..naturalWidth)
+  y: number; // Source image pixel Y (0..naturalHeight)
+  width: number; // Source crop width (> 0)
+  height: number; // Source crop height (> 0)
+}
+
+export interface ImageAnnotationElement {
+  id: string;
+  kind: "image";
+  sourceType: ImageAnnotationSourceType;
+  blob: Blob;
+  previewUrl: string;
+  naturalWidth: number;
+  naturalHeight: number;
+  x: number; // Native page image X coordinate
+  y: number; // Native page image Y coordinate
+  width: number; // Display width in native page pixels
+  height: number; // Display height in native page pixels
+  opacity: number; // 0.05 to 1.0 (default 1.0)
+  crop?: ImageAnnotationCrop; // Optional non-destructive source pixel crop
+}
+
+export type TextAlignOption = "left" | "center" | "right";
+
+export interface TextFontFamilyOption {
+  readonly id: string;
+  readonly label: string;
+  readonly fontFamily: string;
+}
+
+export const TEXT_FONT_FAMILIES: ReadonlyArray<TextFontFamilyOption> = [
+  {
+    id: "sans",
+    label: "Sans Serif (Arial)",
+    fontFamily: "Arial, Helvetica, sans-serif",
+  },
+  {
+    id: "serif",
+    label: "Serif (Georgia)",
+    fontFamily: "Georgia, 'Times New Roman', serif",
+  },
+  {
+    id: "mono",
+    label: "Monospace (Courier)",
+    fontFamily: "'Courier New', Courier, monospace",
+  },
+  {
+    id: "cursive",
+    label: "Handwriting (Script)",
+    fontFamily: "'Brush Script MT', 'Segoe Script', cursive",
+  },
+] as const;
+
+export interface TextAnnotationElement {
+  id: string;
+  kind: "text";
+  text: string;
+  x: number; // Bounding box top-left X in native page pixels
+  y: number; // Bounding box top-left Y in native page pixels
+  width: number; // Bounding box width in native page pixels
+  fontSize: number; // Font size in native page pixels
+  fontFamily: string;
+  color: string;
+  align: TextAlignOption;
+}
+
+export const MAX_ANNOTATION_HISTORY_ENTRIES = 30;
+
+export interface AnnotationHistorySnapshot {
+  annotations: AnnotationStroke[];
+  imageElements: ImageAnnotationElement[];
+  textElements: TextAnnotationElement[];
+}
+
 export interface WatermarkConfig {
   enabled: boolean;
   text: string;
@@ -193,12 +272,18 @@ export interface RawDocumentPage {
   cropConfig?: PageCropConfig;
   croppedPreviewUrl?: string;
   croppedBlob?: Blob;
+  croppedThumbnailUrl?: string;
+  croppedThumbnailBlob?: Blob;
   croppedWidth?: number;
   croppedHeight?: number;
 
   // Phase 3: Page-specific annotations & watermark state
   annotations?: AnnotationStroke[];
   undoStack?: AnnotationStroke[];
+  imageElements?: ImageAnnotationElement[];
+  textElements?: TextAnnotationElement[];
+  annotationHistory?: AnnotationHistorySnapshot[];
+  annotationRedoStack?: AnnotationHistorySnapshot[];
   watermark?: WatermarkConfig | null;
   editedPreviewUrl?: string;
   editedBlob?: Blob;
@@ -208,6 +293,27 @@ export interface RawDocumentPage {
 
   // Workflow: Track whether page crop is confirmed (cropped or confirmed original)
   cropConfirmed?: boolean;
+}
+
+/**
+ * Returns true if a page contains any user annotations (strokes, images, text, or active watermark).
+ */
+export function hasPageAnnotations(
+  page:
+    | Pick<
+        RawDocumentPage,
+        "annotations" | "imageElements" | "textElements" | "watermark"
+      >
+    | null
+    | undefined
+): boolean {
+  if (!page) return false;
+  return Boolean(
+    (page.annotations && page.annotations.length > 0) ||
+      (page.imageElements && page.imageElements.length > 0) ||
+      (page.textElements && page.textElements.length > 0) ||
+      (page.watermark && page.watermark.enabled)
+  );
 }
 
 export type WorkflowStep = "upload" | "crop" | "edit";
@@ -221,7 +327,7 @@ export interface RawImageToPdfConfig {
 }
 
 export const DEFAULT_RAW_IMAGE_CONFIG: Readonly<RawImageToPdfConfig> = {
-  maxBatchSize: 10,
+  maxBatchSize: 20,
   maxFileSizeMB: 5,
   allowedMimeTypes: ["image/jpeg", "image/png", "image/webp"],
   thumbnailMaxDimension: 480,
@@ -283,5 +389,67 @@ export interface RawImagePdfExportResult {
   sizeBytes: number;
   pageCount: number;
   format: "application/pdf" | "image/png";
+}
+
+// ==========================================
+// Phase 2: Compressed PDF Export Types & Presets
+// ==========================================
+
+export type PdfCompressionPresetId = "high" | "balanced" | "small";
+
+export interface PdfCompressionPresetConfig {
+  readonly id: PdfCompressionPresetId;
+  readonly label: string;
+  readonly maxDimensionPx: number;
+  readonly jpegQuality: number;
+  readonly description: string;
+}
+
+export const DEFAULT_PDF_COMPRESSION_PRESET: PdfCompressionPresetId = "balanced";
+
+export const PDF_COMPRESSION_PRESETS: Readonly<
+  Record<PdfCompressionPresetId, PdfCompressionPresetConfig>
+> = {
+  high: {
+    id: "high",
+    label: "High Quality",
+    maxDimensionPx: 2480,
+    jpegQuality: 0.85,
+    description: "Prioritizes crisp text and signatures with moderate size reduction",
+  },
+  balanced: {
+    id: "balanced",
+    label: "Balanced",
+    maxDimensionPx: 1920,
+    jpegQuality: 0.75,
+    description: "Recommended balance of document readability and compact file size",
+  },
+  small: {
+    id: "small",
+    label: "Small File",
+    maxDimensionPx: 1440,
+    jpegQuality: 0.62,
+    description: "Stronger compression for strict upload limits while keeping text readable",
+  },
+};
+
+export interface RawImageCompressedPdfExportOptions {
+  pages: RawDocumentPage[];
+  globalEnhancements: DocumentEnhancementSettings;
+  globalColorFilter?: ColorFilterSettings;
+  preset?: PdfCompressionPresetId;
+  fileName?: string;
+  onProgress?: (progress: {
+    currentPage: number;
+    totalPages: number;
+    percentage: number;
+    statusText: string;
+  }) => void;
+}
+
+export interface RawImageCompressedPdfExportResult extends RawImagePdfExportResult {
+  format: "application/pdf";
+  preset: PdfCompressionPresetId;
+  sourceTotalBytes: number;
 }
 

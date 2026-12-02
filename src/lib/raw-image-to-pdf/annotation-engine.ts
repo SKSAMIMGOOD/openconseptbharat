@@ -12,12 +12,22 @@
 
 import type {
   AnnotationStroke,
+  ImageAnnotationElement,
+  TextAnnotationElement,
   WatermarkConfig,
   DocumentEnhancementSettings,
   ColorFilterSettings,
 } from "../../types/raw-image-to-pdf.ts";
 import { applyPixelEnhancements } from "../document/document-enhancer.ts";
 import { isEnhancementActive } from "../../types/document-studio.ts";
+
+export const TEXT_LINE_HEIGHT_MULTIPLIER = 1.25;
+
+export interface CompositeOverlayOptions {
+  imageElements?: ImageAnnotationElement[];
+  textElements?: TextAnnotationElement[];
+  decodedOverlayImages?: Map<string, CanvasImageSource>;
+}
 
 /**
  * Computes a standard CSS filter string for instantaneous 60fps real-time preview
@@ -197,6 +207,182 @@ export function renderStrokesToCanvas(
 }
 
 /**
+ * Measures and wraps multi-line text into lines fitting within `maxWidth` using Canvas2D text metrics.
+ * Shared across editor preview calculations and PDF/PNG export rendering for consistent layout.
+ */
+export function measureAndWrapTextLines(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+  fontSize: number,
+  fontFamily: string
+): string[] {
+  if (!text) return [];
+
+  ctx.save();
+  ctx.font = `${fontSize}px ${fontFamily || "Arial, Helvetica, sans-serif"}`;
+
+  const paragraphs = text.split(/\r?\n/);
+  const lines: string[] = [];
+
+  if (maxWidth <= 0) {
+    ctx.restore();
+    return paragraphs;
+  }
+
+  for (const paragraph of paragraphs) {
+    if (paragraph === "") {
+      lines.push("");
+      continue;
+    }
+
+    const words = paragraph.split(" ");
+    let currentLine = "";
+
+    for (let i = 0; i < words.length; i++) {
+      const word = words[i];
+      const candidate = currentLine ? `${currentLine} ${word}` : word;
+
+      if (ctx.measureText(candidate).width <= maxWidth) {
+        currentLine = candidate;
+      } else if (currentLine) {
+        lines.push(currentLine);
+        if (ctx.measureText(word).width <= maxWidth) {
+          currentLine = word;
+        } else {
+          // Break single oversized token character-by-character
+          let chunk = "";
+          for (const ch of word) {
+            const nextChunk = chunk + ch;
+            if (chunk && ctx.measureText(nextChunk).width > maxWidth) {
+              lines.push(chunk);
+              chunk = ch;
+            } else {
+              chunk = nextChunk;
+            }
+          }
+          currentLine = chunk;
+        }
+      } else {
+        // First word on the line already exceeds maxWidth
+        let chunk = "";
+        for (const ch of word) {
+          const nextChunk = chunk + ch;
+          if (chunk && ctx.measureText(nextChunk).width > maxWidth) {
+            lines.push(chunk);
+            chunk = ch;
+          } else {
+            chunk = nextChunk;
+          }
+        }
+        currentLine = chunk;
+      }
+    }
+
+    lines.push(currentLine);
+  }
+
+  ctx.restore();
+  return lines;
+}
+
+/**
+ * Renders inserted Signature/Image annotation elements onto a 2D canvas context.
+ * Supports transparent PNG alpha preservation, opacity, non-destructive sub-cropping,
+ * and scaled page coordinates.
+ */
+export function renderImageAnnotationsToCanvas(
+  ctx: CanvasRenderingContext2D,
+  imageElements: ImageAnnotationElement[],
+  decodedImages: Map<string, CanvasImageSource>,
+  scaleX = 1,
+  scaleY = 1
+): void {
+  for (const el of imageElements) {
+    const imgSource = decodedImages.get(el.id);
+    if (!imgSource) continue;
+
+    const dx = el.x * scaleX;
+    const dy = el.y * scaleY;
+    const dw = Math.max(1, el.width * scaleX);
+    const dh = Math.max(1, el.height * scaleY);
+    const opacity = Math.max(0.05, Math.min(1, el.opacity ?? 1));
+
+    ctx.save();
+    ctx.globalAlpha = opacity;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+
+    if (el.crop && el.crop.width > 0 && el.crop.height > 0) {
+      const natW = Math.max(1, el.naturalWidth || 1);
+      const natH = Math.max(1, el.naturalHeight || 1);
+      const sx = Math.max(0, Math.min(natW - 1, el.crop.x));
+      const sy = Math.max(0, Math.min(natH - 1, el.crop.y));
+      const sw = Math.max(1, Math.min(natW - sx, el.crop.width));
+      const sh = Math.max(1, Math.min(natH - sy, el.crop.height));
+      ctx.drawImage(imgSource, sx, sy, sw, sh, dx, dy, dw, dh);
+    } else {
+      ctx.drawImage(imgSource, dx, dy, dw, dh);
+    }
+
+    ctx.restore();
+  }
+}
+
+/**
+ * Renders inserted Text annotation elements onto a 2D canvas context.
+ * Supports multiline wrapping, font family, scaled font size, color, and alignment.
+ */
+export function renderTextAnnotationsToCanvas(
+  ctx: CanvasRenderingContext2D,
+  textElements: TextAnnotationElement[],
+  scaleX = 1,
+  scaleY = 1
+): void {
+  const fontScale = Math.min(scaleX, scaleY);
+
+  for (const el of textElements) {
+    if (!el.text || !el.text.trim()) continue;
+
+    const scaledX = el.x * scaleX;
+    const scaledY = el.y * scaleY;
+    const scaledWidth = Math.max(1, el.width * scaleX);
+    const scaledFontSize = Math.max(6, el.fontSize * fontScale);
+    const fontFamily = el.fontFamily || "Arial, Helvetica, sans-serif";
+    const lineHeight = scaledFontSize * TEXT_LINE_HEIGHT_MULTIPLIER;
+    const align = el.align || "left";
+
+    const lines = measureAndWrapTextLines(ctx, el.text, scaledWidth, scaledFontSize, fontFamily);
+    if (lines.length === 0) continue;
+
+    const drawX =
+      align === "center"
+        ? scaledX + scaledWidth / 2
+        : align === "right"
+        ? scaledX + scaledWidth
+        : scaledX;
+
+    ctx.save();
+    ctx.font = `${scaledFontSize}px ${fontFamily}`;
+    ctx.fillStyle = el.color || "#0f172a";
+    ctx.globalAlpha = 1.0;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.textBaseline = "top";
+    ctx.textAlign = align;
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (line.length > 0) {
+        ctx.fillText(line, drawX, scaledY + i * lineHeight);
+      }
+    }
+
+    ctx.restore();
+  }
+}
+
+/**
  * Renders a text watermark onto a 2D canvas context.
  */
 export function renderWatermarkToCanvas(
@@ -229,9 +415,11 @@ export function renderWatermarkToCanvas(
 /**
  * Renders all document composite layers onto an existing 2D canvas context:
  * 1. Base image with combined CSS filters (brightness, contrast, saturation, color filters)
- * 2. Pixel enhancements (sharpness) if active
- * 3. Annotation strokes (eraser and highlighter)
- * 4. Text watermark
+ *    and pixel enhancements (sharpness) if active
+ * 2. Annotation strokes (eraser and highlighter)
+ * 3. Inserted image/signature elements
+ * 4. Inserted text elements
+ * 5. Text watermark
  */
 export function compositeDocumentLayers(
   ctx: CanvasRenderingContext2D,
@@ -241,9 +429,14 @@ export function compositeDocumentLayers(
   enhancements: DocumentEnhancementSettings,
   annotations: AnnotationStroke[] = [],
   watermark: WatermarkConfig | null = null,
-  colorFilter?: ColorFilterSettings
+  colorFilter?: ColorFilterSettings,
+  annotationScaleX = 1,
+  annotationScaleY = 1,
+  overlays?: CompositeOverlayOptions
 ): void {
-  // 1. Draw base document image with combined filter if active
+  // 1. Draw base document image with high-quality resampling and combined filter if active
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
   const filterString = getCombinedDocumentFilter(enhancements, colorFilter);
   if (filterString && filterString !== "none") {
     try {
@@ -276,14 +469,40 @@ export function compositeDocumentLayers(
     }
   }
 
-  // 3. Render annotations (eraser & highlighter)
+  // 3. Render annotations (eraser & highlighter) scaled to target canvas resolution
   if (annotations.length > 0) {
-    renderStrokesToCanvas(ctx, annotations);
+    renderStrokesToCanvas(ctx, annotations, annotationScaleX, annotationScaleY);
   }
 
-  // 4. Render watermark if enabled
+  // 4. Render inserted image/signature elements scaled to target canvas resolution
+  if (
+    overlays?.imageElements &&
+    overlays.imageElements.length > 0 &&
+    overlays.decodedOverlayImages
+  ) {
+    renderImageAnnotationsToCanvas(
+      ctx,
+      overlays.imageElements,
+      overlays.decodedOverlayImages,
+      annotationScaleX,
+      annotationScaleY
+    );
+  }
+
+  // 5. Render inserted text elements scaled to target canvas resolution
+  if (overlays?.textElements && overlays.textElements.length > 0) {
+    renderTextAnnotationsToCanvas(
+      ctx,
+      overlays.textElements,
+      annotationScaleX,
+      annotationScaleY
+    );
+  }
+
+  // 6. Render watermark if enabled, scaled to target canvas resolution
   if (watermark && watermark.enabled) {
-    renderWatermarkToCanvas(ctx, watermark, width, height);
+    const watermarkScale = Math.min(annotationScaleX, annotationScaleY);
+    renderWatermarkToCanvas(ctx, watermark, width, height, watermarkScale);
   }
 }
 

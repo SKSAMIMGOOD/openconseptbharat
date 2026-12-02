@@ -21,6 +21,7 @@ import type {
   AspectRatioPreset,
   RawDocumentPage,
 } from "@/types/raw-image-to-pdf";
+import { DEFAULT_RAW_IMAGE_CONFIG } from "@/types/raw-image-to-pdf";
 import {
   isConvexQuad,
   createDefaultQuad,
@@ -32,6 +33,7 @@ import { detectDocumentBoundariesFromImage } from "@/lib/document/perspective-de
 import { PerspectiveMagnifier } from "@/components/document-straightener/PerspectiveMagnifier";
 import { releaseCanvasBuffer } from "@/lib/utils/memory";
 import { translateQuadEdge } from "@/lib/raw-image-to-pdf/edge-geometry";
+import { generateLightweightThumbnail } from "@/lib/raw-image-to-pdf/thumbnail-generator";
 
 const quadsEqual = (q1: PerspectiveQuad | null, q2: PerspectiveQuad | null): boolean => {
   if (!q1 || !q2) return false;
@@ -57,6 +59,8 @@ export interface RawImageCropEditorProps {
     aspectRatioPreset: AspectRatioPreset;
     croppedBlob: Blob;
     croppedPreviewUrl: string;
+    croppedThumbnailUrl?: string;
+    croppedThumbnailBlob?: Blob;
     width: number;
     height: number;
   }) => Promise<void> | void;
@@ -231,6 +235,10 @@ export const RawImageCropEditor: React.FC<RawImageCropEditorProps> = ({
     return () => {
       img.onload = null;
       img.onerror = null;
+      img.src = "";
+      if (imageRef.current === img) {
+        imageRef.current = null;
+      }
     };
   }, [ephemeralUrl, page.cropConfig]);
 
@@ -447,6 +455,8 @@ export const RawImageCropEditor: React.FC<RawImageCropEditorProps> = ({
     setIsWarping(true);
     setDetectionMessage("Straightening perspective at full resolution...");
 
+    let rotatedSourceCanvas: HTMLCanvasElement | null = null;
+
     try {
       const img = imageRef.current;
       const isRotated = rotation % 360 !== 0;
@@ -462,6 +472,7 @@ export const RawImageCropEditor: React.FC<RawImageCropEditorProps> = ({
         const canvas = document.createElement("canvas");
         canvas.width = rotW;
         canvas.height = rotH;
+        rotatedSourceCanvas = canvas;
         const ctx = canvas.getContext("2d");
         if (!ctx) throw new Error("Could not create intermediate canvas");
 
@@ -475,7 +486,7 @@ export const RawImageCropEditor: React.FC<RawImageCropEditorProps> = ({
       // Compute target output dimensions
       const outDims = calculateOutputDimensions(quad, aspectPreset);
 
-      // Perform perspective warp
+      // Perform perspective warp (preserves full-res PNG croppedBlob)
       const warpResult = await warpPerspectiveCanvas(
         sourceCanvas,
         quad,
@@ -484,9 +495,25 @@ export const RawImageCropEditor: React.FC<RawImageCropEditorProps> = ({
         "image/png"
       );
 
-      // Clean up intermediate rotated canvas if one was created
-      if (sourceCanvas instanceof HTMLCanvasElement) {
-        releaseCanvasBuffer(sourceCanvas);
+      // Clean up intermediate rotated canvas immediately after warp
+      if (rotatedSourceCanvas) {
+        releaseCanvasBuffer(rotatedSourceCanvas);
+        rotatedSourceCanvas = null;
+      }
+
+      // Generate lightweight <=480px thumbnail for gallery cards & strips
+      let croppedThumbnailUrl: string | undefined;
+      let croppedThumbnailBlob: Blob | undefined;
+      try {
+        const thumbResult = await generateLightweightThumbnail(warpResult.blob, {
+          thumbnailMaxDimension: DEFAULT_RAW_IMAGE_CONFIG.thumbnailMaxDimension,
+          thumbnailQuality: DEFAULT_RAW_IMAGE_CONFIG.thumbnailQuality,
+          outputMimeType: "image/jpeg",
+        });
+        croppedThumbnailUrl = thumbResult.thumbnailUrl;
+        croppedThumbnailBlob = thumbResult.thumbnailBlob;
+      } catch {
+        // Non-fatal fallback: gallery will use croppedPreviewUrl if thumbnail fails
       }
 
       await onConfirmCrop({
@@ -495,12 +522,18 @@ export const RawImageCropEditor: React.FC<RawImageCropEditorProps> = ({
         aspectRatioPreset: aspectPreset,
         croppedBlob: warpResult.blob,
         croppedPreviewUrl: warpResult.previewUrl,
+        croppedThumbnailUrl,
+        croppedThumbnailBlob,
         width: outDims.width,
         height: outDims.height,
       });
     } catch (err: any) {
       setDetectionMessage(err?.message || "Failed to straighten document.");
     } finally {
+      if (rotatedSourceCanvas) {
+        releaseCanvasBuffer(rotatedSourceCanvas);
+        rotatedSourceCanvas = null;
+      }
       setIsWarping(false);
     }
   };

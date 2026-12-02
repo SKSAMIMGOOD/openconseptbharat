@@ -20,7 +20,7 @@ test("Design Studio — Central Registry & Dashboard Discoverability", async (t)
   assert.ok(tool, "Design Studio must be registered in TOOLS");
 
   await t.test("tool metadata matches required specifications", () => {
-    assert.equal(tool.name, "Design Studio");
+    assert.equal(tool.name, "Free Design Studio");
     assert.equal(tool.route, "/tools/design-studio");
     assert.equal(tool.badge, "New");
     assert.equal(tool.iconName, "Palette");

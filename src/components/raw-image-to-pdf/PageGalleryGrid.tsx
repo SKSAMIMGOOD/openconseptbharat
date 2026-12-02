@@ -15,6 +15,7 @@ import {
   Plus,
 } from "lucide-react";
 import type { RawDocumentPage } from "@/types/raw-image-to-pdf";
+import { hasPageAnnotations } from "@/types/raw-image-to-pdf";
 import { PageCard } from "./PageCard";
 import { RawImageDropzone } from "./RawImageDropzone";
 import { cn } from "@/lib/utils/cn";
@@ -60,13 +61,10 @@ export const PageGalleryGrid: React.FC<PageGalleryGridProps> = ({
   const activePage = pages[activePageIndex] || pages[0] || null;
   const activePreviewUrl =
     activePage &&
-    (activePage.editedPreviewUrl || activePage.croppedPreviewUrl || activePage.thumbnailUrl);
-  const hasEdits =
-    activePage &&
-    Boolean(
-      (activePage.annotations && activePage.annotations.length > 0) ||
-        (activePage.watermark && activePage.watermark.enabled)
-    );
+    (activePage.editedPreviewUrl ||
+      (activePage.isCropped && (activePage.croppedThumbnailUrl || activePage.croppedPreviewUrl)) ||
+      activePage.thumbnailUrl);
+  const hasEdits = hasPageAnnotations(activePage);
 
   // Hidden file inputs for mobile single-card interactions
   const mobileReplaceInputRef = useRef<HTMLInputElement>(null);
@@ -300,7 +298,7 @@ export const PageGalleryGrid: React.FC<PageGalleryGridProps> = ({
         <div className="flex items-center gap-2 overflow-x-auto py-1 scrollbar-none">
           {pages.map((p, idx) => {
             const isCurrent = idx === activePageIndex;
-            const thumb = p.croppedPreviewUrl || p.thumbnailUrl;
+            const thumb = (p.isCropped && (p.croppedThumbnailUrl || p.croppedPreviewUrl)) || p.thumbnailUrl;
 
             return (
               <button

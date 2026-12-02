@@ -595,7 +595,7 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
         toolId: "raw-image-to-pdf",
         title: "Raw Image to Clean PDF",
         href: "/tools/raw-image-to-pdf",
-        description: "Transform up to 10 multi-page mobile photos into a compiled A4 document PDF.",
+        description: "Transform up to 20 multi-page mobile photos into a compiled A4 document PDF.",
       },
       {
         toolId: "document-studio",
@@ -996,30 +996,30 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
     toolId: "raw-image-to-pdf",
     h1: "Free Online Raw Image to Clean PDF Converter – Multi-Photo Document Maker",
     seoTitle:
-      "Free Raw Image to Clean PDF Converter – Multi-Photo to A4 PDF | Print Ready Designs",
+      "Free Image to PDF Converter – Multiple Images to Clean PDF | Print Ready Designs",
     metaDescription:
-      "Convert multiple photos of paper documents, receipts, and notes into clean, straightened A4 PDFs online. Reorder pages, enhance contrast, crop perspective, and export 100% in-browser with zero uploads.",
+      "Convert multiple images into a clean document PDF online for free. Straighten crooked photos, enhance contrast, reorder pages, and export A4 PDFs locally with zero uploads.",
     primaryKeyword: "image to PDF converter",
     keywords: [
+      "free image to PDF converter",
       "image to PDF converter",
-      "convert photos to PDF",
       "multiple images to PDF",
+      "clean document PDF online",
+      "convert photos to PDF",
       "JPG to PDF converter free",
       "PNG to PDF online",
       "scan documents to PDF",
       "clean image to PDF",
       "photo to PDF converter",
-      "camera photo to clean PDF",
-      "multi page document PDF maker",
     ],
     intro:
       "Transform smartphone photos of paper documents, receipts, contracts, and study notes into crisp, multi-page A4 PDFs directly in your browser. Correct 4-corner perspective distortion, optimize contrast for printer clarity, arrange page sequences, and generate professional documents with 100% client-side privacy.",
     howToUse: [
       {
         step: 1,
-        title: "Upload Up to 10 Document Photos",
+        title: "Upload Up to 20 Document Photos",
         description:
-          "Select up to 10 photos (JPG, PNG, or WebP) of physical paperwork, bills, receipts, or notes taken with your phone or camera.",
+          "Select up to 20 photos (JPG, PNG, or WebP) of physical paperwork, bills, receipts, or notes taken with your phone or camera.",
       },
       {
         step: 2,
@@ -1049,7 +1049,7 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
       {
         question: "Can I combine multiple JPG, PNG, and WebP images into one PDF?",
         answer:
-          "Yes. You can upload up to 10 mixed JPG, PNG, and WebP photos. The tool compiles them into a single, cohesive multi-page A4 document with consistent margins and orientation.",
+          "Yes. You can upload up to 20 mixed JPG, PNG, and WebP photos. The tool compiles them into a single, cohesive multi-page A4 document with consistent margins and orientation.",
       },
       {
         question: "How does perspective cropping correct tilted smartphone photos?",
@@ -1097,21 +1097,21 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
     toolId: "design-studio",
     h1: "Free Online Design Studio – Printable Cards, Invitations & Covers",
     seoTitle:
-      "Free Online Design Studio – Visiting Cards, Wedding Cards & Covers | Print Ready Designs",
+      "Free Online Design Studio – Visiting, Wedding, ID Card & Project Cover Maker | Print Ready Designs",
     metaDescription:
-      "Design professional visiting cards, wedding invitations, school/college project covers, and ID cards online. Customizable templates, editable canvas, and print-ready PDF export with zero uploads.",
+      "Free online design studio to create visiting cards, wedding invitations, ID cards, and project cover pages. Edit templates in-browser and export print-ready PDFs with zero uploads.",
     primaryKeyword: "online design studio",
     keywords: [
+      "free online design studio",
       "online design studio",
       "visiting card maker",
+      "wedding invitation maker",
+      "id card maker",
+      "project cover page designer",
       "business card maker free",
       "wedding card maker online",
-      "invitation card maker",
       "id card maker online",
       "project cover page maker",
-      "online card design tool",
-      "printable card designer",
-      "free printable card maker",
     ],
     intro:
       "Create high-resolution, print-ready visiting cards, traditional and modern wedding invitations, academic project covers, and identity badges right inside your browser. Enjoy full creative control with a vector-backed canvas, customizable shapes, rich typography, photo uploads, cutting bleed guides, and multi-copy A4 print sheet generation—all completely private with zero server uploads.",

@@ -92,14 +92,14 @@ describe("SEO Breadcrumb Navigation & BreadcrumbList Structured Data", () => {
     {
       toolId: "raw-image-to-pdf",
       expectedCategory: "Utilities",
-      expectedToolName: "Raw Image to Clean PDF",
+      expectedToolName: "Free Raw Image to Clean PDF",
       expectedCategoryPath: "/tools?category=utilities",
       expectedToolPath: "/tools/raw-image-to-pdf",
     },
     {
       toolId: "design-studio",
       expectedCategory: "Design Studio",
-      expectedToolName: "Design Studio",
+      expectedToolName: "Free Design Studio",
       expectedCategoryPath: "/tools?category=design-studio",
       expectedToolPath: "/tools/design-studio",
     },

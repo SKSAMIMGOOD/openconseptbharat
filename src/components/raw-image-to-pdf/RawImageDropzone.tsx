@@ -18,7 +18,7 @@ export interface RawImageDropzoneProps {
 
 export const RawImageDropzone: React.FC<RawImageDropzoneProps> = ({
   onFilesSelected,
-  maxBatchSize = 10,
+  maxBatchSize = 20,
   currentCount = 0,
   maxSizeMB = 5,
   allowedFormats = ["image/jpeg", "image/png", "image/webp"],

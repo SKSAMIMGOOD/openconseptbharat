@@ -3,12 +3,48 @@
  * Phase 1: Memory-Safe Thumbnail Generation
  *
  * Decodes images sequentially, renders downscaled lightweight preview thumbnails (<= 480px),
- * and immediately reclaims high-resolution canvas backing memory to prevent OOM on mobile.
+ * and immediately reclaims high-resolution canvas/ImageBitmap backing memory to prevent OOM on mobile.
  */
 
-import { releaseCanvasBuffer, createTrackedObjectURL, revokeObjectUrlSafely } from "../utils/memory.ts";
+import { releaseCanvasBuffer, createTrackedObjectURL } from "../utils/memory.ts";
 import type { RawImageToPdfConfig } from "../../types/raw-image-to-pdf.ts";
 import { DEFAULT_RAW_IMAGE_CONFIG } from "../../types/raw-image-to-pdf.ts";
+
+const MAX_SAFE_THUMBNAIL_SOURCE_DIMENSION = 16384;
+
+export interface ThumbnailGenerationConfig
+  extends Pick<RawImageToPdfConfig, "thumbnailMaxDimension" | "thumbnailQuality"> {
+  outputMimeType?: "image/jpeg" | "image/png";
+}
+
+export interface BatchCapacitySlice {
+  acceptedCount: number;
+  rejectedCount: number;
+  remainingBefore: number;
+  isAtCapacity: boolean;
+}
+
+/**
+ * Calculates how many incoming files can be accepted without exceeding maxBatchSize.
+ */
+export function computeBatchCapacitySlice(
+  currentCount: number,
+  incomingCount: number,
+  maxBatchSize: number = DEFAULT_RAW_IMAGE_CONFIG.maxBatchSize
+): BatchCapacitySlice {
+  const safeCurrent = Math.max(0, currentCount);
+  const safeIncoming = Math.max(0, incomingCount);
+  const remainingBefore = Math.max(0, maxBatchSize - safeCurrent);
+  const acceptedCount = Math.min(safeIncoming, remainingBefore);
+  const rejectedCount = Math.max(0, safeIncoming - acceptedCount);
+
+  return {
+    acceptedCount,
+    rejectedCount,
+    remainingBefore,
+    isAtCapacity: remainingBefore <= 0,
+  };
+}
 
 export interface ThumbnailGenerationResult {
   thumbnailUrl: string;
@@ -45,28 +81,62 @@ function loadImageAsync(url: string): Promise<HTMLImageElement> {
 }
 
 /**
- * Generates a lightweight, memory-efficient preview thumbnail for a single File.
- * Reclaims full-resolution canvas buffers immediately upon encoding.
+ * Generates a lightweight, memory-efficient preview thumbnail for a single File or Blob.
+ * Reclaims decoded ImageBitmap, HTMLImageElement, and canvas buffers immediately upon encoding.
  */
 export async function generateLightweightThumbnail(
-  file: File,
-  config: Pick<RawImageToPdfConfig, "thumbnailMaxDimension" | "thumbnailQuality"> = DEFAULT_RAW_IMAGE_CONFIG
+  source: Blob | File,
+  config: ThumbnailGenerationConfig = DEFAULT_RAW_IMAGE_CONFIG
 ): Promise<ThumbnailGenerationResult> {
   if (typeof window === "undefined" || typeof document === "undefined") {
     throw new Error("Thumbnail generation requires browser DOM environment.");
   }
 
-  // 1. Create temporary ephemeral object URL for original file
-  const tempSourceUrl = URL.createObjectURL(file);
+  let tempSourceUrl: string | null = null;
+  let bitmap: ImageBitmap | null = null;
+  let imgElement: HTMLImageElement | null = null;
   let canvas: HTMLCanvasElement | null = null;
 
   try {
-    const img = await loadImageAsync(tempSourceUrl);
-    const origW = img.naturalWidth || img.width;
-    const origH = img.naturalHeight || img.height;
+    let drawSource: CanvasImageSource;
+    let origW = 0;
+    let origH = 0;
+
+    if (typeof window.createImageBitmap === "function") {
+      try {
+        bitmap = await window.createImageBitmap(source, {
+          imageOrientation: "from-image",
+        });
+        origW = bitmap.width;
+        origH = bitmap.height;
+        drawSource = bitmap;
+      } catch {
+        bitmap = null;
+        tempSourceUrl = URL.createObjectURL(source);
+        imgElement = await loadImageAsync(tempSourceUrl);
+        origW = imgElement.naturalWidth || imgElement.width;
+        origH = imgElement.naturalHeight || imgElement.height;
+        drawSource = imgElement;
+      }
+    } else {
+      tempSourceUrl = URL.createObjectURL(source);
+      imgElement = await loadImageAsync(tempSourceUrl);
+      origW = imgElement.naturalWidth || imgElement.width;
+      origH = imgElement.naturalHeight || imgElement.height;
+      drawSource = imgElement;
+    }
 
     if (origW <= 0 || origH <= 0) {
       throw new Error("Invalid image dimensions detected.");
+    }
+
+    if (
+      origW > MAX_SAFE_THUMBNAIL_SOURCE_DIMENSION ||
+      origH > MAX_SAFE_THUMBNAIL_SOURCE_DIMENSION
+    ) {
+      throw new Error(
+        `Image dimensions (${origW} × ${origH} px) exceed safe browser limit of ${MAX_SAFE_THUMBNAIL_SOURCE_DIMENSION} px.`
+      );
     }
 
     const aspectRatio = origW / origH;
@@ -89,10 +159,18 @@ export async function generateLightweightThumbnail(
 
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "medium";
-    ctx.drawImage(img, 0, 0, thumbW, thumbH);
+    ctx.drawImage(drawSource, 0, 0, thumbW, thumbH);
+
+    // Release source bitmap immediately after drawing to thumbnail canvas
+    if (bitmap) {
+      bitmap.close();
+      bitmap = null;
+    }
 
     // 4. Encode to compact JPEG blob (or PNG if source was PNG with transparency)
-    const mimeType = file.type === "image/png" ? "image/png" : "image/jpeg";
+    const mimeType =
+      config.outputMimeType ||
+      (source.type === "image/png" ? "image/png" : "image/jpeg");
     const quality = config.thumbnailQuality || 0.82;
 
     const thumbnailBlob: Blob = await new Promise((resolve, reject) => {
@@ -115,11 +193,26 @@ export async function generateLightweightThumbnail(
       originalWidth: origW,
       originalHeight: origH,
       aspectRatio,
-      sizeFormatted: formatFileSize(file.size),
+      sizeFormatted: formatFileSize(source.size),
     };
   } finally {
-    // 6. Clean up temporary source URL and release canvas backing buffer
-    URL.revokeObjectURL(tempSourceUrl);
+    // 6. Clean up ImageBitmap, HTMLImageElement, temporary source URL, and canvas backing buffer
+    if (bitmap) {
+      try {
+        bitmap.close();
+      } catch {}
+      bitmap = null;
+    }
+    if (imgElement) {
+      imgElement.onload = null;
+      imgElement.onerror = null;
+      imgElement.src = "";
+      imgElement = null;
+    }
+    if (tempSourceUrl) {
+      URL.revokeObjectURL(tempSourceUrl);
+      tempSourceUrl = null;
+    }
     if (canvas) {
       releaseCanvasBuffer(canvas);
       canvas = null;

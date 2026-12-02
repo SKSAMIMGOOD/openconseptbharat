@@ -16,6 +16,7 @@ import type {
   CornerHandleKey,
   AspectRatioPreset,
 } from "@/types/document-straightener";
+import { releaseCanvasBuffer } from "../utils/memory.ts";
 
 export interface HomographyMatrix {
   m00: number;
@@ -348,14 +349,21 @@ export async function warpPerspectiveCanvas(
   const srcW = "naturalWidth" in imageSource ? imageSource.naturalWidth : imageSource.width;
   const srcH = "naturalHeight" in imageSource ? imageSource.naturalHeight : imageSource.height;
 
-  const srcCanvas = document.createElement("canvas");
-  srcCanvas.width = srcW;
-  srcCanvas.height = srcH;
-  const srcCtx = srcCanvas.getContext("2d", { willReadFrequently: true });
-  if (!srcCtx) throw new Error("Could not create source canvas 2D context");
-  srcCtx.drawImage(imageSource, 0, 0);
+  let srcCanvas: HTMLCanvasElement | null = document.createElement("canvas");
+  let srcImageData: ImageData;
+  try {
+    srcCanvas.width = srcW;
+    srcCanvas.height = srcH;
+    const srcCtx = srcCanvas.getContext("2d", { willReadFrequently: true });
+    if (!srcCtx) throw new Error("Could not create source canvas 2D context");
+    srcCtx.drawImage(imageSource, 0, 0);
+    srcImageData = srcCtx.getImageData(0, 0, srcW, srcH);
+  } finally {
+    // Release intermediate source canvas immediately once RGBA pixels are extracted
+    releaseCanvasBuffer(srcCanvas);
+    srcCanvas = null;
+  }
 
-  const srcImageData = srcCtx.getImageData(0, 0, srcW, srcH);
   const srcBuffer: PixelBuffer = {
     data: srcImageData.data,
     width: srcW,
@@ -366,50 +374,56 @@ export async function warpPerspectiveCanvas(
   const warpedPixels = warpPerspectiveBuffer(srcBuffer, srcQuad, dstWidth, dstHeight);
 
   // 3. Put pixels onto destination canvas
-  const dstCanvas = document.createElement("canvas");
-  dstCanvas.width = dstWidth;
-  dstCanvas.height = dstHeight;
-  const dstCtx = dstCanvas.getContext("2d");
-  if (!dstCtx) throw new Error("Could not create destination canvas 2D context");
+  let dstCanvas: HTMLCanvasElement | null = document.createElement("canvas");
+  try {
+    dstCanvas.width = dstWidth;
+    dstCanvas.height = dstHeight;
+    const dstCtx = dstCanvas.getContext("2d");
+    if (!dstCtx) throw new Error("Could not create destination canvas 2D context");
 
-  const dstImageData = dstCtx.createImageData(dstWidth, dstHeight);
-  dstImageData.data.set(warpedPixels);
-  dstCtx.putImageData(dstImageData, 0, 0);
+    const dstImageData = dstCtx.createImageData(dstWidth, dstHeight);
+    dstImageData.data.set(warpedPixels);
+    dstCtx.putImageData(dstImageData, 0, 0);
 
-  // 4. Convert to Blob
-  return new Promise((resolve, reject) => {
-    dstCanvas.toBlob(
-      (blob) => {
-        if (!blob) {
-          reject(new Error("Failed to generate straightened image blob"));
-          return;
-        }
+    // 4. Convert to Blob and deterministically release canvas on both success and failure
+    return await new Promise((resolve, reject) => {
+      const targetCanvas = dstCanvas!;
+      targetCanvas.toBlob(
+        (blob) => {
+          releaseCanvasBuffer(targetCanvas);
+          dstCanvas = null;
 
-        const previewUrl = URL.createObjectURL(blob);
-        const sizeKb = blob.size / 1024;
-        const fileSizeFormatted =
-          sizeKb >= 1024
-            ? `${(sizeKb / 1024).toFixed(2)} MB`
-            : `${Math.round(sizeKb)} KB`;
+          if (!blob) {
+            reject(new Error("Failed to generate straightened image blob"));
+            return;
+          }
 
-        // Free intermediate source canvas
-        srcCanvas.width = 0;
-        srcCanvas.height = 0;
-        dstCanvas.width = 0;
-        dstCanvas.height = 0;
+          const previewUrl = URL.createObjectURL(blob);
+          const sizeKb = blob.size / 1024;
+          const fileSizeFormatted =
+            sizeKb >= 1024
+              ? `${(sizeKb / 1024).toFixed(2)} MB`
+              : `${Math.round(sizeKb)} KB`;
 
-        resolve({
-          blob,
-          previewUrl,
-          width: dstWidth,
-          height: dstHeight,
-          fileSizeFormatted,
-        });
-      },
-      mimeType,
-      quality
-    );
-  });
+          resolve({
+            blob,
+            previewUrl,
+            width: dstWidth,
+            height: dstHeight,
+            fileSizeFormatted,
+          });
+        },
+        mimeType,
+        quality
+      );
+    });
+  } catch (err) {
+    if (dstCanvas) {
+      releaseCanvasBuffer(dstCanvas);
+      dstCanvas = null;
+    }
+    throw err;
+  }
 }
 
 /**

@@ -11,6 +11,7 @@ import {
 
 import {
   formatFileSize,
+  computeBatchCapacitySlice,
 } from '../src/lib/raw-image-to-pdf/thumbnail-generator.ts';
 
 import {
@@ -37,8 +38,8 @@ import {
 describe('Raw Image to Clean PDF — Phase 1 Test Suite', () => {
 
   describe('1. Configuration & Default Constraints', () => {
-    it('enforces maximum batch size of 10 images by default', () => {
-      assert.equal(DEFAULT_RAW_IMAGE_CONFIG.maxBatchSize, 10);
+    it('enforces maximum batch size of 20 images by default', () => {
+      assert.equal(DEFAULT_RAW_IMAGE_CONFIG.maxBatchSize, 20);
     });
 
     it('sets maximum file size limit to 5 MB', () => {
@@ -91,10 +92,21 @@ describe('Raw Image to Clean PDF — Phase 1 Test Suite', () => {
       assert.equal(res.isValid, true);
     });
 
-    it('rejects files exceeding 5 MB', () => {
+    it('accepts files at exact 5 MB boundary and rejects files exceeding 5 MB', () => {
+      const exactFiveMb = {
+        name: 'exact_5mb.jpg',
+        size: 5 * 1024 * 1024,
+        type: 'image/jpeg',
+      };
+      const exactRes = validateFile(exactFiveMb, {
+        maxSizeMB: DEFAULT_RAW_IMAGE_CONFIG.maxFileSizeMB,
+        allowedMimeTypes: DEFAULT_RAW_IMAGE_CONFIG.allowedMimeTypes,
+      });
+      assert.equal(exactRes.isValid, true);
+
       const oversized = {
         name: 'huge_scan.png',
-        size: 6 * 1024 * 1024,
+        size: 5 * 1024 * 1024 + 1,
         type: 'image/png',
       };
       const res = validateFile(oversized, {
@@ -121,42 +133,36 @@ describe('Raw Image to Clean PDF — Phase 1 Test Suite', () => {
   });
 
   describe('4. Batch Capacity Slicing Simulation', () => {
-    it('correctly caps incoming uploads when approaching the 10-image limit', () => {
-      const currentPages = [
-        { id: 'p1', name: 'img1.jpg' },
-        { id: 'p2', name: 'img2.jpg' },
-        { id: 'p3', name: 'img3.jpg' },
-        { id: 'p4', name: 'img4.jpg' },
-        { id: 'p5', name: 'img5.jpg' },
-        { id: 'p6', name: 'img6.jpg' },
-        { id: 'p7', name: 'img7.jpg' },
-      ];
-      const incoming = [
-        { name: 'new1.jpg' },
-        { name: 'new2.jpg' },
-        { name: 'new3.jpg' },
-        { name: 'new4.jpg' },
-        { name: 'new5.jpg' },
-      ];
-
-      const maxLimit = DEFAULT_RAW_IMAGE_CONFIG.maxBatchSize;
-      const remainingCapacity = Math.max(0, maxLimit - currentPages.length);
-      assert.equal(remainingCapacity, 3);
-
-      const accepted = incoming.slice(0, remainingCapacity);
-      const rejectedCount = incoming.length - remainingCapacity;
-
-      assert.equal(accepted.length, 3);
-      assert.equal(rejectedCount, 2);
-      assert.equal(currentPages.length + accepted.length, 10);
+    it('supports uploads of 1, 10, 15, and 20 images within capacity', () => {
+      for (const batchCount of [1, 10, 15, 20]) {
+        const res = computeBatchCapacitySlice(0, batchCount, DEFAULT_RAW_IMAGE_CONFIG.maxBatchSize);
+        assert.equal(res.acceptedCount, batchCount);
+        assert.equal(res.rejectedCount, 0);
+        assert.equal(res.isAtCapacity, false);
+      }
     });
 
-    it('rejects all incoming files if batch is already at full capacity (10)', () => {
-      const currentPages = Array.from({ length: 10 }, (_, i) => ({ id: `p${i}` }));
-      const incoming = [{ name: 'extra.jpg' }];
+    it('correctly caps incoming uploads across repeated batches up to 20 images', () => {
+      const firstUpload = computeBatchCapacitySlice(0, 12, DEFAULT_RAW_IMAGE_CONFIG.maxBatchSize);
+      assert.equal(firstUpload.acceptedCount, 12);
+      assert.equal(firstUpload.rejectedCount, 0);
 
-      const remainingCapacity = Math.max(0, DEFAULT_RAW_IMAGE_CONFIG.maxBatchSize - currentPages.length);
-      assert.equal(remainingCapacity, 0);
+      const secondUpload = computeBatchCapacitySlice(12, 5, DEFAULT_RAW_IMAGE_CONFIG.maxBatchSize);
+      assert.equal(secondUpload.acceptedCount, 5);
+      assert.equal(secondUpload.rejectedCount, 0);
+
+      const thirdUpload = computeBatchCapacitySlice(17, 6, DEFAULT_RAW_IMAGE_CONFIG.maxBatchSize);
+      assert.equal(thirdUpload.acceptedCount, 3);
+      assert.equal(thirdUpload.rejectedCount, 3);
+      assert.equal(17 + thirdUpload.acceptedCount, 20);
+    });
+
+    it('rejects the 21st image when batch is already at full capacity (20)', () => {
+      const res = computeBatchCapacitySlice(20, 1, DEFAULT_RAW_IMAGE_CONFIG.maxBatchSize);
+      assert.equal(res.remainingBefore, 0);
+      assert.equal(res.acceptedCount, 0);
+      assert.equal(res.rejectedCount, 1);
+      assert.equal(res.isAtCapacity, true);
     });
   });
 
@@ -226,7 +232,7 @@ describe('Raw Image to Clean PDF — Phase 1 Test Suite', () => {
       const tool = getToolById('raw-image-to-pdf');
       assert.ok(tool, 'Tool raw-image-to-pdf must be registered in TOOLS');
       assert.equal(tool.id, 'raw-image-to-pdf');
-      assert.equal(tool.name, 'Raw Image to Clean PDF');
+      assert.equal(tool.name, 'Free Raw Image to Clean PDF');
       assert.equal(tool.route, '/tools/raw-image-to-pdf');
       assert.equal(tool.category, 'utilities');
       assert.equal(tool.status, 'ready');

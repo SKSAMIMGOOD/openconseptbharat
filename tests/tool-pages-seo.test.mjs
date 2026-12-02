@@ -88,7 +88,7 @@ describe("Phase 2: Individual Tool-Page SEO Optimization Test Suite", () => {
       expectedH1:
         "Free Online Raw Image to Clean PDF Converter – Multi-Photo Document Maker",
       expectedTitle:
-        "Free Raw Image to Clean PDF Converter – Multi-Photo to A4 PDF | Print Ready Designs",
+        "Free Image to PDF Converter – Multiple Images to Clean PDF | Print Ready Designs",
       primaryKeyword: "image to PDF converter",
     },
     {
@@ -96,7 +96,7 @@ describe("Phase 2: Individual Tool-Page SEO Optimization Test Suite", () => {
       expectedH1:
         "Free Online Design Studio – Printable Cards, Invitations & Covers",
       expectedTitle:
-        "Free Online Design Studio – Visiting Cards, Wedding Cards & Covers | Print Ready Designs",
+        "Free Online Design Studio – Visiting, Wedding, ID Card & Project Cover Maker | Print Ready Designs",
       primaryKeyword: "online design studio",
     },
   ];

@@ -271,19 +271,19 @@ export const TOOLS: ToolMetadata[] = [
   },
   {
     id: "raw-image-to-pdf",
-    name: "Raw Image to Clean PDF",
+    name: "Free Raw Image to Clean PDF",
     category: "utilities",
     categories: ["utilities", "document", "image-tools", "pdf"],
     shortDescription:
       "Transform smartphone photos of documents, notes and receipts into clean, straightened multi-page A4 PDFs.",
     description:
-      "Upload up to 10 document photographs to straighten perspective distortion, enhance contrast and readability, annotate, and compile into a single print-ready A4 PDF in browser memory.",
+      "Upload up to 20 document photographs to straighten perspective distortion, enhance contrast and readability, annotate, and compile into a single print-ready A4 PDF in browser memory.",
     route: "/tools/raw-image-to-pdf",
     status: "ready",
     badge: "Multi-Image PDF",
     iconName: "FileText",
     features: [
-      "Upload up to 10 document photos",
+      "Upload up to 20 document photos",
       "Memory-safe lightweight thumbnail previews",
       "Interactive page reordering & replacement",
       "100% in-browser client-side execution",
@@ -293,7 +293,7 @@ export const TOOLS: ToolMetadata[] = [
   },
   {
     id: "design-studio",
-    name: "Design Studio",
+    name: "Free Design Studio",
     category: "design-studio",
     categories: ["design-studio", "document"],
     shortDescription:

@@ -167,11 +167,13 @@ describe("Raw Image to Clean PDF — Workflow Improvement Suite", () => {
   });
 
   describe("3. Step 3: Final Editing Workspace Data Preservation", () => {
-    test("display image prioritizes croppedPreviewUrl over raw thumbnailUrl", () => {
+    test("display image prioritizes croppedThumbnailUrl for gallery cards while keeping croppedPreviewUrl for full-res editing", () => {
       const croppedPage = {
         id: "p1",
         isCropped: true,
-        croppedPreviewUrl: "blob:cropped-result",
+        croppedThumbnailUrl: "blob:cropped-thumb-480",
+        croppedPreviewUrl: "blob:cropped-fullres",
+        croppedBlob: { size: 1024000 },
         thumbnailUrl: "blob:raw-thumbnail",
       };
 
@@ -182,10 +184,15 @@ describe("Raw Image to Clean PDF — Workflow Improvement Suite", () => {
         thumbnailUrl: "blob:raw-thumbnail-2",
       };
 
-      const getDisplaySrc = (p) => (p.isCropped && p.croppedPreviewUrl) || p.thumbnailUrl;
+      const getGallerySrc = (p) =>
+        (p.isCropped && (p.croppedThumbnailUrl || p.croppedPreviewUrl)) || p.thumbnailUrl;
+      const getEditorSrc = (p) =>
+        (p.isCropped && p.croppedPreviewUrl) || p.thumbnailUrl;
 
-      assert.equal(getDisplaySrc(croppedPage), "blob:cropped-result");
-      assert.equal(getDisplaySrc(uncroppedPage), "blob:raw-thumbnail-2");
+      assert.equal(getGallerySrc(croppedPage), "blob:cropped-thumb-480");
+      assert.equal(getEditorSrc(croppedPage), "blob:cropped-fullres");
+      assert.ok(croppedPage.croppedBlob);
+      assert.equal(getGallerySrc(uncroppedPage), "blob:raw-thumbnail-2");
     });
 
     test("re-crop preserves existing annotations if crop geometry is not modified", () => {

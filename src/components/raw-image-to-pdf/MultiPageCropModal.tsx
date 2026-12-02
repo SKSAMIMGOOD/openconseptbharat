@@ -33,6 +33,8 @@ export interface MultiPageCropModalProps {
       aspectRatioPreset: AspectRatioPreset;
       croppedBlob: Blob;
       croppedPreviewUrl: string;
+      croppedThumbnailUrl?: string;
+      croppedThumbnailBlob?: Blob;
       width: number;
       height: number;
     }
@@ -177,6 +179,8 @@ export const MultiPageCropModal: React.FC<MultiPageCropModalProps> = ({
     aspectRatioPreset: AspectRatioPreset;
     croppedBlob: Blob;
     croppedPreviewUrl: string;
+    croppedThumbnailUrl?: string;
+    croppedThumbnailBlob?: Blob;
     width: number;
     height: number;
   }) => {
@@ -263,9 +267,9 @@ export const MultiPageCropModal: React.FC<MultiPageCropModalProps> = ({
                 >
                   {/* Miniature Thumbnail */}
                   <div className="w-4 h-5 sm:w-5 sm:h-6 bg-slate-900 rounded overflow-hidden flex items-center justify-center shrink-0">
-                    {p.croppedPreviewUrl || p.thumbnailUrl ? (
+                    {p.croppedThumbnailUrl || p.croppedPreviewUrl || p.thumbnailUrl ? (
                       <img
-                        src={p.croppedPreviewUrl || p.thumbnailUrl}
+                        src={p.croppedThumbnailUrl || p.croppedPreviewUrl || p.thumbnailUrl}
                         alt=""
                         className="w-full h-full object-cover"
                       />

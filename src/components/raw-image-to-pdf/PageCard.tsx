@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import type { RawDocumentPage } from "@/types/raw-image-to-pdf";
+import { hasPageAnnotations } from "@/types/raw-image-to-pdf";
 
 export interface PageCardProps {
   page: RawDocumentPage;
@@ -77,12 +78,12 @@ export const PageCard: React.FC<PageCardProps> = ({
   const isFirst = pageNumber === 1;
   const isLast = pageNumber === totalCount;
   const isCropped = Boolean(page.isCropped);
-  const hasEdits = Boolean(
-    (page.annotations && page.annotations.length > 0) || (page.watermark && page.watermark.enabled)
-  );
+  const hasEdits = hasPageAnnotations(page);
 
   const displayImageSrc =
-    page.editedPreviewUrl || (isCropped && page.croppedPreviewUrl) || page.thumbnailUrl;
+    page.editedPreviewUrl ||
+    (isCropped && (page.croppedThumbnailUrl || page.croppedPreviewUrl)) ||
+    page.thumbnailUrl;
 
   return (
     <div
