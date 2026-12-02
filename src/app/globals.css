@@ -55,6 +55,111 @@ body {
   background: #475569;
 }
 
+/* Photo Studio shared sticky + independently scrollable workspace panes (desktop / wide landscape tablet only) */
+@media screen and (min-width: 1024px) and (min-height: 620px) {
+  .studio-scroll-pane {
+    position: sticky;
+    top: var(--studio-sticky-top, 5rem);
+    min-height: 0;
+    max-height: var(--studio-pane-height, calc(100dvh - 6.25rem));
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    padding: 0.25rem 0.5rem 0.5rem 0.125rem;
+    margin-top: -0.25rem;
+    margin-bottom: -0.5rem;
+    scroll-padding-block: 0.75rem;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+  }
+
+  .studio-scroll-pane::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .studio-scroll-pane::-webkit-scrollbar-track {
+    background: transparent;
+    margin-block: 8px;
+  }
+
+  .studio-scroll-pane::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.42);
+    border-radius: 9999px;
+  }
+
+  .studio-scroll-pane::-webkit-scrollbar-thumb:hover {
+    background: rgba(100, 116, 139, 0.65);
+  }
+
+  .dark .studio-scroll-pane {
+    scrollbar-color: rgba(71, 85, 105, 0.7) transparent;
+  }
+
+  .dark .studio-scroll-pane::-webkit-scrollbar-thumb {
+    background: rgba(71, 85, 105, 0.65);
+  }
+
+  .dark .studio-scroll-pane::-webkit-scrollbar-thumb:hover {
+    background: rgba(100, 116, 139, 0.85);
+  }
+}
+
+/* Ration Card 3-Column Studio: sticky independent sidebar + sticky preview columns on desktop */
+@media screen and (min-width: 1024px) and (min-height: 520px) {
+  .ration-sidebar-scroll {
+    position: sticky;
+    top: var(--studio-sticky-top, 4.75rem);
+    min-height: 0;
+    max-height: var(--studio-pane-height, calc(100dvh - 5.75rem));
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    padding-right: 0.35rem;
+    padding-bottom: 0.5rem;
+    scroll-padding-block: 0.75rem;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+  }
+
+  .ration-sidebar-scroll::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .ration-sidebar-scroll::-webkit-scrollbar-track {
+    background: transparent;
+    margin-block: 6px;
+  }
+
+  .ration-sidebar-scroll::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.42);
+    border-radius: 9999px;
+  }
+
+  .ration-sidebar-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(100, 116, 139, 0.65);
+  }
+
+  .dark .ration-sidebar-scroll {
+    scrollbar-color: rgba(71, 85, 105, 0.7) transparent;
+  }
+
+  .dark .ration-sidebar-scroll::-webkit-scrollbar-thumb {
+    background: rgba(71, 85, 105, 0.65);
+  }
+
+  .dark .ration-sidebar-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(100, 116, 139, 0.85);
+  }
+
+  .ration-preview-sticky {
+    position: sticky;
+    top: var(--studio-sticky-top, 4.75rem);
+    min-width: 0;
+  }
+}
+
 /* Screen: Printable container must never be visible or interactive on screen */
 #printable-sheet-container {
   display: none;

@@ -253,7 +253,7 @@ export const CropPreviewCard: React.FC<CropPreviewCardProps> = ({
       </div>
 
       {/* Preview Viewport */}
-      <div className="relative w-full aspect-[4/5] max-h-[340px] bg-surface-100 rounded-2xl border border-surface-200 flex items-center justify-center overflow-hidden shadow-inner p-4 select-none">
+      <div className="relative w-full aspect-[4/5] max-h-[340px] lg:max-h-[clamp(200px,28vh,320px)] bg-surface-100 rounded-2xl border border-surface-200 flex items-center justify-center overflow-hidden shadow-inner p-4 select-none">
         {/* Transparency Checkerboard */}
         <div className="absolute inset-0 bg-[linear-gradient(45deg,#e2e8f0_25%,transparent_25%),linear-gradient(-45deg,#e2e8f0_25%,transparent_25%),linear-gradient(45deg,transparent_75%,#e2e8f0_75%),linear-gradient(-45deg,transparent_75%,#e2e8f0_75%)] [background-size:14px_14px] [background-position:0_0,0_7px,7px_-7px,-7px_0px] opacity-60 pointer-events-none" />
 
@@ -262,7 +262,7 @@ export const CropPreviewCard: React.FC<CropPreviewCardProps> = ({
           <div className="relative z-10 shadow-xl rounded-md overflow-hidden border-2 border-white ring-1 ring-surface-900/10 max-h-full max-w-full flex items-center justify-center">
             <canvas
               ref={previewCanvasRef}
-              className="block max-h-[300px] max-w-full object-contain"
+              className="block max-h-[300px] lg:max-h-[calc(clamp(200px,28vh,320px)-2rem)] max-w-full object-contain"
             />
           </div>
         ) : (
@@ -382,7 +382,7 @@ export const CropPreviewCard: React.FC<CropPreviewCardProps> = ({
       {/* Export Cropped Photo Actions (Phase 03G Requirement 4) */}
       {imageElement && (
         <div className="space-y-3 pt-1">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
             <div className="flex-1 flex items-center p-1 bg-surface-100 rounded-xl border border-surface-200 text-xs">
               <button
                 type="button"
@@ -420,7 +420,7 @@ export const CropPreviewCard: React.FC<CropPreviewCardProps> = ({
               type="button"
               onClick={handleExportCroppedPhoto}
               disabled={isExporting || !targetCalculation.isValid}
-              className="py-2.5 px-4 rounded-xl bg-surface-900 hover:bg-black text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all disabled:opacity-50 shrink-0"
+              className="w-full sm:w-auto py-2.5 px-4 rounded-xl bg-surface-900 hover:bg-black text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-all disabled:opacity-50 shrink-0"
               title="Download cropped photo at exact calculated pixel dimensions"
             >
               {isExporting ? (

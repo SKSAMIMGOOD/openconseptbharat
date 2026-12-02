@@ -42,6 +42,7 @@ import {
 import { SheetControlsPanel } from "./SheetControlsPanel";
 import { SheetPreviewPanel } from "./SheetPreviewPanel";
 import { PrintPreviewModal } from "./PrintPreviewModal";
+import { PhotoStudioSplitWorkspace } from "../PhotoStudioSplitWorkspace";
 import { PrintContainer } from "@/components/common/PrintContainer";
 import {
   createTrackedObjectURL,
@@ -687,10 +688,11 @@ export const PhotoSheetWorkspace: React.FC<PhotoSheetWorkspaceProps> = ({
         </div>
       )}
 
-      {/* 2-Column Responsive Workspace Grid: LEFT PANEL (5 cols) + RIGHT PANEL (7 cols) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* LEFT PANEL (5 cols on lg) */}
-        <div className="lg:col-span-5 space-y-6">
+      {/* 2-Column Responsive Workspace Grid: LEFT PANEL (Scrollable Settings) + RIGHT PANEL (Sticky Preview) */}
+      <PhotoStudioSplitWorkspace
+        workspaceId="step-2-sheet"
+        settingsPosition="left"
+        settingsPanel={
           <SheetControlsPanel
             config={sheetConfig}
             layout={layout}
@@ -709,10 +711,8 @@ export const PhotoSheetWorkspace: React.FC<PhotoSheetWorkspaceProps> = ({
             onOpenPrintPreview={() => setIsPrintPreviewOpen(true)}
             onNavigateToCrop={onNavigateToCrop}
           />
-        </div>
-
-        {/* RIGHT PANEL (7 cols on lg) */}
-        <div className="lg:col-span-7 space-y-6">
+        }
+        previewPanel={
           <SheetPreviewPanel
             canvasRef={previewCanvasRef}
             config={sheetConfig}
@@ -725,8 +725,8 @@ export const PhotoSheetWorkspace: React.FC<PhotoSheetWorkspaceProps> = ({
             onPrintClick={handlePrintSheet}
             onOpenPrintPreview={() => setIsPrintPreviewOpen(true)}
           />
-        </div>
-      </div>
+        }
+      />
 
       {/* Interactive 1:1 Print Preview & Calibration Modal */}
       <PrintPreviewModal

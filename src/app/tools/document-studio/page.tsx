@@ -42,7 +42,7 @@ export default function DocumentStudioPage() {
   const tool = TOOLS.find((t) => t.id === "document-studio")!;
 
   return (
-    <ModuleLayout tool={tool}>
+    <ModuleLayout tool={tool} fullWidth>
       <Suspense fallback={null}>
         <DocumentStudioContent />
       </Suspense>

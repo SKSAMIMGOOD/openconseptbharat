@@ -43,6 +43,7 @@ export interface DocumentEnhancementPanelProps {
   };
   isOpen?: boolean;
   onToggleOpen?: () => void;
+  compactLayout?: boolean;
   className?: string;
 }
 
@@ -58,6 +59,7 @@ export const DocumentEnhancementPanel: React.FC<DocumentEnhancementPanelProps> =
   showingBeforeAfter,
   isOpen: controlledIsOpen,
   onToggleOpen: controlledToggleOpen,
+  compactLayout = false,
   className,
 }) => {
   const [internalIsOpen, setInternalIsOpen] = useState(true);
@@ -93,7 +95,10 @@ export const DocumentEnhancementPanel: React.FC<DocumentEnhancementPanelProps> =
       {/* 1. Compact Panel Header with Side Switcher in Header */}
       <div
         onClick={toggleOpen}
-        className="w-full px-3.5 py-2 sm:px-4 sm:py-2.5 flex items-center justify-between cursor-pointer select-none bg-surface-50/70 dark:bg-surface-800/50 hover:bg-surface-100/70 dark:hover:bg-surface-700/50 transition-colors gap-2"
+        className={cn(
+          "w-full flex items-center justify-between cursor-pointer select-none bg-surface-50/70 dark:bg-surface-800/50 hover:bg-surface-100/70 dark:hover:bg-surface-700/50 transition-colors gap-2",
+          compactLayout ? "px-3 py-2 flex-wrap" : "px-3.5 py-2 sm:px-4 sm:py-2.5"
+        )}
         role="button"
         tabIndex={0}
         aria-expanded={isOpen}
@@ -173,9 +178,20 @@ export const DocumentEnhancementPanel: React.FC<DocumentEnhancementPanelProps> =
 
       {/* 2. Compact Expanded Body: 4-Column Sliders + Single Action Row */}
       {isOpen && (
-        <div className="p-3 sm:p-3.5 space-y-2.5 border-t border-surface-200/80 dark:border-surface-700">
-          {/* Sliders Grid: 2 columns on mobile, 4 columns on desktop in 1 single row */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div
+          className={cn(
+            "space-y-2.5 border-t border-surface-200/80 dark:border-surface-700",
+            compactLayout ? "p-2.5" : "p-3 sm:p-3.5"
+          )}
+        >
+          {/* Sliders Grid: 1 column in compact sidebar, 2/4 columns in classic wide layout */}
+          <div
+            className={
+              compactLayout
+                ? "grid grid-cols-1 gap-2.5"
+                : "grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"
+            }
+          >
             {/* Brightness (-100 to +100, default -6) */}
             <div className="space-y-1">
               <div className="flex items-center justify-between text-xs">
@@ -338,9 +354,14 @@ export const DocumentEnhancementPanel: React.FC<DocumentEnhancementPanelProps> =
           </div>
 
           {/* Grayscale, Invert, Compare Before/After, and Reset in single compact bottom strip */}
-          <div className="pt-2 border-t border-surface-100 dark:border-surface-700/60 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div
+            className={cn(
+              "pt-2 border-t border-surface-100 dark:border-surface-700/60 flex flex-wrap items-center gap-2 text-xs",
+              compactLayout ? "justify-start" : "justify-between"
+            )}
+          >
             {/* Left Toggles: Grayscale & Invert */}
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-1.5 flex-wrap">
               <button
                 type="button"
                 onClick={() => handleToggle("grayscale")}
@@ -391,7 +412,12 @@ export const DocumentEnhancementPanel: React.FC<DocumentEnhancementPanelProps> =
             </div>
 
             {/* Right Actions: Before/After & Reset Side Enhancements */}
-            <div className="flex items-center gap-2 ml-auto">
+            <div
+              className={cn(
+                "flex items-center gap-1.5 flex-wrap",
+                !compactLayout && "ml-auto"
+              )}
+            >
               <button
                 type="button"
                 onClick={() => onToggleBeforeAfter(activeSide)}

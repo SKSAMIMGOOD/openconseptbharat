@@ -11,6 +11,7 @@ import { PhotoDimensionsPanel } from "@/components/photo-studio/PhotoDimensionsP
 import { InteractiveCropEditor } from "@/components/photo-studio/InteractiveCropEditor";
 import { PhotoPresetSelector } from "@/components/photo-studio/PhotoPresetSelector";
 import { CropPreviewCard } from "@/components/photo-studio/CropPreviewCard";
+import { PhotoStudioSplitWorkspace } from "@/components/photo-studio/PhotoStudioSplitWorkspace";
 import { PhotoSheetWorkspace } from "@/components/photo-studio/sheet/PhotoSheetWorkspace";
 import { ValidatedImageFile } from "@/types/image-engine";
 import type { PhotoPreset, CustomDimensionsInput, CropMode } from "@/types/crop-preset";
@@ -806,73 +807,76 @@ export default function PhotoStudioPage() {
               disabled={engine.isProcessing}
             />
 
-            {/* Main Interactive Grid: Crop Workspace (7 cols) + Presets & Controls (5 cols) */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              {/* Left Column (7 cols): Interactive Crop Editor & Final Crop Preview */}
-              <div className="lg:col-span-7 space-y-6">
-                {/* 1. Main Interactive Crop Editor */}
-                <InteractiveCropEditor
-                  imageSource={engine.currentFile.previewUrl}
-                  naturalWidth={engine.dimensions?.width ?? 800}
-                  naturalHeight={engine.dimensions?.height ?? 600}
-                  crop={crop}
-                  aspectRatio={activeTargetRatio}
-                  cropMode={cropMode}
-                  backgroundColor={backgroundColor}
-                  presetName={selectedPreset.name}
-                  onCropChange={handleCropChange}
-                  onCropModeToggle={handleCropModeToggle}
-                />
+            {/* Main Interactive Grid: Photo Workspace (Sticky Left) + Settings Panel (Scrollable Right) */}
+            <PhotoStudioSplitWorkspace
+              workspaceId="step-1-crop"
+              settingsPosition="right"
+              previewPanel={
+                <>
+                  {/* 1. Main Interactive Crop Editor */}
+                  <InteractiveCropEditor
+                    imageSource={engine.currentFile.previewUrl}
+                    naturalWidth={engine.dimensions?.width ?? 800}
+                    naturalHeight={engine.dimensions?.height ?? 600}
+                    crop={crop}
+                    aspectRatio={activeTargetRatio}
+                    cropMode={cropMode}
+                    backgroundColor={backgroundColor}
+                    presetName={selectedPreset.name}
+                    onCropChange={handleCropChange}
+                    onCropModeToggle={handleCropModeToggle}
+                  />
 
-                {/* 2. Live Composition Preview Card */}
-                <CropPreviewCard
-                  imageElement={imageElement}
-                  crop={crop}
-                  preset={selectedPreset}
-                  dpi={dpi}
-                  backgroundColor={backgroundColor}
-                  originalDimensions={engine.dimensions}
-                  currentZoom={1}
-                  cropMode={cropMode}
-                  onNavigateToSheet={() => setActiveTab("sheet_a4")}
-                />
+                  {/* 2. Live Composition Preview Card */}
+                  <CropPreviewCard
+                    imageElement={imageElement}
+                    crop={crop}
+                    preset={selectedPreset}
+                    dpi={dpi}
+                    backgroundColor={backgroundColor}
+                    originalDimensions={engine.dimensions}
+                    currentZoom={1}
+                    cropMode={cropMode}
+                    onNavigateToSheet={() => setActiveTab("sheet_a4")}
+                  />
 
-                {/* 3. Original File Technical Metadata */}
-                <PhotoStudioInfoPanel imageFile={engine.currentFile} />
-              </div>
+                  {/* 3. Original File Technical Metadata */}
+                  <PhotoStudioInfoPanel imageFile={engine.currentFile} />
+                </>
+              }
+              settingsPanel={
+                <>
+                  {/* 1. Photo Preset Selector & Custom Dimensions */}
+                  <PhotoPresetSelector
+                    selectedPreset={selectedPreset}
+                    cropMode={cropMode}
+                    backgroundColor={backgroundColor}
+                    dpi={dpi}
+                    onPresetChange={handlePresetChange}
+                    onCustomDimensionsChange={handleCustomDimensionsChange}
+                    onCropModeToggle={handleCropModeToggle}
+                    onBackgroundColorChange={handleBackgroundColorChange}
+                    onDpiChange={setDpi}
+                  />
 
-              {/* Right Column (5 cols): Preset Selector, Custom Dimensions, Background & DPI */}
-              <div className="lg:col-span-5 space-y-6">
-                {/* 1. Photo Preset Selector & Custom Dimensions */}
-                <PhotoPresetSelector
-                  selectedPreset={selectedPreset}
-                  cropMode={cropMode}
-                  backgroundColor={backgroundColor}
-                  dpi={dpi}
-                  onPresetChange={handlePresetChange}
-                  onCustomDimensionsChange={handleCustomDimensionsChange}
-                  onCropModeToggle={handleCropModeToggle}
-                  onBackgroundColorChange={handleBackgroundColorChange}
-                  onDpiChange={setDpi}
-                />
-
-                {/* 2. Dedicated DPI & Physical Resolution Assessment Panel */}
-                <PhotoDimensionsPanel
-                  imageFile={engine.currentFile}
-                  crop={crop}
-                  cropMode={cropMode}
-                  currentWidthMm={photoDimensionsMm.width}
-                  currentHeightMm={photoDimensionsMm.height}
-                  currentDpi={dpi}
-                  currentPresetId={selectedPreset.id}
-                  onDimensionsChange={(dims) => {
-                    if (dims.dpi !== dpi) {
-                      setDpi(dims.dpi);
-                    }
-                  }}
-                />
-              </div>
-            </div>
+                  {/* 2. Dedicated DPI & Physical Resolution Assessment Panel */}
+                  <PhotoDimensionsPanel
+                    imageFile={engine.currentFile}
+                    crop={crop}
+                    cropMode={cropMode}
+                    currentWidthMm={photoDimensionsMm.width}
+                    currentHeightMm={photoDimensionsMm.height}
+                    currentDpi={dpi}
+                    currentPresetId={selectedPreset.id}
+                    onDimensionsChange={(dims) => {
+                      if (dims.dpi !== dpi) {
+                        setDpi(dims.dpi);
+                      }
+                    }}
+                  />
+                </>
+              }
+            />
           </div>
         )}
       </div>

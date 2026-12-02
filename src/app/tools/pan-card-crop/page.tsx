@@ -9,7 +9,7 @@ export default function PanCardCropPage() {
   const tool = TOOLS.find((t) => t.id === "pan-card-crop")!;
 
   return (
-    <ModuleLayout tool={tool}>
+    <ModuleLayout tool={tool} fullWidth>
       <DocumentStudioWorkspace initialDocType="pan" lockDocType={true} />
     </ModuleLayout>
   );

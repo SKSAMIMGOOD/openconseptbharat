@@ -9,7 +9,7 @@ export default function AadhaarCardCropPage() {
   const tool = TOOLS.find((t) => t.id === "aadhaar-card-crop")!;
 
   return (
-    <ModuleLayout tool={tool}>
+    <ModuleLayout tool={tool} fullWidth>
       <DocumentStudioWorkspace initialDocType="aadhaar" lockDocType={true} />
     </ModuleLayout>
   );

@@ -123,7 +123,7 @@ export const SheetPreviewPanel: React.FC<SheetPreviewPanelProps> = ({
   return (
     <div className={cn("space-y-6", className)}>
       {/* 1. Main Sheet Preview Card */}
-      <div className="bg-white rounded-3xl border border-surface-200 p-5 sm:p-6 shadow-card space-y-5">
+      <div className="bg-white rounded-3xl border border-surface-200 p-5 sm:p-6 shadow-card space-y-5 lg:space-y-4">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-surface-100 pb-3">
           <div>
@@ -189,7 +189,7 @@ export const SheetPreviewPanel: React.FC<SheetPreviewPanelProps> = ({
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
           className={cn(
-            "relative w-full aspect-[4/3] sm:aspect-[3/2] max-h-[460px] bg-surface-100 rounded-2xl border border-surface-200 flex items-center justify-center overflow-hidden shadow-inner p-4 select-none",
+            "relative w-full aspect-[4/3] sm:aspect-[3/2] max-h-[460px] lg:aspect-auto lg:h-[clamp(220px,32vh,390px)] bg-surface-100 rounded-2xl border border-surface-200 flex items-center justify-center overflow-hidden shadow-inner p-4 select-none",
             zoom > 1.0 ? (isDragging ? "cursor-grabbing" : "cursor-grab") : "cursor-default"
           )}
         >
@@ -204,7 +204,10 @@ export const SheetPreviewPanel: React.FC<SheetPreviewPanelProps> = ({
               transformOrigin: "center center",
             }}
           >
-            <canvas ref={canvasRef} className="block max-h-[400px] max-w-full object-contain" />
+            <canvas
+              ref={canvasRef}
+              className="block max-h-[400px] lg:max-h-[calc(clamp(220px,32vh,390px)-2rem)] max-w-full object-contain"
+            />
           </div>
 
           {/* Floating HUD: Orientation, Capacity & DPI */}

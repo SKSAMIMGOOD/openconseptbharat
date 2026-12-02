@@ -9,7 +9,7 @@ export default function RationCardCropPage() {
   const tool = TOOLS.find((t) => t.id === "ration-card-crop")!;
 
   return (
-    <ModuleLayout tool={tool}>
+    <ModuleLayout tool={tool} fullWidth>
       <DocumentStudioWorkspace initialDocType="ration-card" lockDocType={true} />
     </ModuleLayout>
   );

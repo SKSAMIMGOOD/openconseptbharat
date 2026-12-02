@@ -9,6 +9,11 @@ import { DocumentStudioControls } from "./DocumentStudioControls";
 import { DocumentEnhancementPanel } from "./DocumentEnhancementPanel";
 import { DocumentPrintSettingsPanel } from "./DocumentPrintSettingsPanel";
 import { DocumentPrintStudio } from "./DocumentPrintStudio";
+import { RationCardStudioWorkspace } from "./RationCardStudioWorkspace";
+import { AadhaarCardStudioWorkspace } from "./AadhaarCardStudioWorkspace";
+import { PanCardStudioWorkspace } from "./PanCardStudioWorkspace";
+import { VoterCardStudioWorkspace } from "./VoterCardStudioWorkspace";
+import { CustomDocumentStudioWorkspace } from "./CustomDocumentStudioWorkspace";
 import { PdfPasswordPrompt } from "./PdfPasswordPrompt";
 import {
   ALLOWED_DOCUMENT_EXTENSIONS,
@@ -215,7 +220,7 @@ export const DocumentStudioWorkspace: React.FC<DocumentStudioWorkspaceProps> = (
 
       {/* 1. Initial Empty State: Sidebar + Dropzone */}
       {!hasAnyFile && (
-        <div className="flex flex-col lg:flex-row items-start gap-8">
+        <div className="max-w-7xl mx-auto flex flex-col lg:flex-row items-start gap-8">
           <aside className="w-full lg:w-88 xl:w-96 shrink-0 order-2 lg:order-1">
             <DocumentStudioControls
               state={state}
@@ -355,8 +360,211 @@ export const DocumentStudioWorkspace: React.FC<DocumentStudioWorkspaceProps> = (
       )}
 
       {/* 2. Uploaded Document Active Workspace */}
-      {hasAnyFile && (
-        <div className="w-full space-y-3.5 sm:space-y-4">
+      {hasAnyFile && state.selectedDocType === "ration-card" && (
+        <RationCardStudioWorkspace
+          state={state}
+          currentDocDef={currentDocDef}
+          isDualSide={isDualSide}
+          isFrontActive={isFrontActive}
+          isBackActive={isBackActive}
+          isSingleSided={isSingleSided}
+          sourceLayoutMode={sourceLayoutMode}
+          layoutOptions={LAYOUT_OPTIONS}
+          setSourceLayoutMode={setSourceLayoutMode}
+          changePdfPage={changePdfPage}
+          openCropEditor={openCropEditor}
+          closeCropEditor={closeCropEditor}
+          setSideCrop={setSideCrop}
+          setSideRotation={setSideRotation}
+          setSideZoom={setSideZoom}
+          setSideAspectRatioLocked={setSideAspectRatioLocked}
+          toggleSideActiveView={toggleSideActiveView}
+          rotateSide={rotateSide}
+          zoomSide={zoomSide}
+          applyCrop={applyCrop}
+          runAutoDetection={runAutoDetection}
+          resetCrop={resetCrop}
+          resetBothCrops={resetBothCrops}
+          downloadSideCrop={downloadSideCrop}
+          setSideEnhancement={setSideEnhancement}
+          resetSideEnhancements={resetSideEnhancements}
+          toggleSideBeforeAfter={toggleSideBeforeAfter}
+          setSidePrintSettings={setSidePrintSettings}
+          setAllPrintSettings={setAllPrintSettings}
+          setPrintStudioMode={setPrintStudioMode}
+          setPrintStudioArrangement={setPrintStudioArrangement}
+          setPrintLayoutSettings={setPrintLayoutSettings}
+          clearAll={clearAll}
+          triggerBrowse={triggerBrowse}
+        />
+      )}
+
+      {hasAnyFile && state.selectedDocType === "aadhaar" && (
+        <AadhaarCardStudioWorkspace
+          state={state}
+          currentDocDef={currentDocDef}
+          isDualSide={isDualSide}
+          isFrontActive={isFrontActive}
+          isBackActive={isBackActive}
+          isSingleSided={isSingleSided}
+          sourceLayoutMode={sourceLayoutMode}
+          layoutOptions={LAYOUT_OPTIONS}
+          setSourceLayoutMode={setSourceLayoutMode}
+          changePdfPage={changePdfPage}
+          openCropEditor={openCropEditor}
+          closeCropEditor={closeCropEditor}
+          setSideCrop={setSideCrop}
+          setSideRotation={setSideRotation}
+          setSideZoom={setSideZoom}
+          setSideAspectRatioLocked={setSideAspectRatioLocked}
+          toggleSideActiveView={toggleSideActiveView}
+          rotateSide={rotateSide}
+          zoomSide={zoomSide}
+          applyCrop={applyCrop}
+          runAutoDetection={runAutoDetection}
+          resetCrop={resetCrop}
+          resetBothCrops={resetBothCrops}
+          downloadSideCrop={downloadSideCrop}
+          setSideEnhancement={setSideEnhancement}
+          resetSideEnhancements={resetSideEnhancements}
+          toggleSideBeforeAfter={toggleSideBeforeAfter}
+          setSidePrintSettings={setSidePrintSettings}
+          setAllPrintSettings={setAllPrintSettings}
+          setPrintStudioMode={setPrintStudioMode}
+          setPrintStudioArrangement={setPrintStudioArrangement}
+          setPrintLayoutSettings={setPrintLayoutSettings}
+          clearAll={clearAll}
+          triggerBrowse={triggerBrowse}
+        />
+      )}
+
+      {hasAnyFile && state.selectedDocType === "pan" && (
+        <PanCardStudioWorkspace
+          state={state}
+          currentDocDef={currentDocDef}
+          panFormat={panFormat}
+          setPanFormat={setPanFormat}
+          isDualSide={isDualSide}
+          isFrontActive={isFrontActive}
+          isBackActive={isBackActive}
+          isSingleSided={isSingleSided}
+          sourceLayoutMode={sourceLayoutMode}
+          layoutOptions={LAYOUT_OPTIONS}
+          setSourceLayoutMode={setSourceLayoutMode}
+          changePdfPage={changePdfPage}
+          openCropEditor={openCropEditor}
+          closeCropEditor={closeCropEditor}
+          setSideCrop={setSideCrop}
+          setSideRotation={setSideRotation}
+          setSideZoom={setSideZoom}
+          setSideAspectRatioLocked={setSideAspectRatioLocked}
+          toggleSideActiveView={toggleSideActiveView}
+          rotateSide={rotateSide}
+          zoomSide={zoomSide}
+          applyCrop={applyCrop}
+          runAutoDetection={runAutoDetection}
+          resetCrop={resetCrop}
+          resetBothCrops={resetBothCrops}
+          downloadSideCrop={downloadSideCrop}
+          setSideEnhancement={setSideEnhancement}
+          resetSideEnhancements={resetSideEnhancements}
+          toggleSideBeforeAfter={toggleSideBeforeAfter}
+          setSidePrintSettings={setSidePrintSettings}
+          setAllPrintSettings={setAllPrintSettings}
+          setPrintStudioMode={setPrintStudioMode}
+          setPrintStudioArrangement={setPrintStudioArrangement}
+          setPrintLayoutSettings={setPrintLayoutSettings}
+          clearAll={clearAll}
+          triggerBrowse={triggerBrowse}
+        />
+      )}
+
+      {hasAnyFile && state.selectedDocType === "voter-id" && (
+        <VoterCardStudioWorkspace
+          state={state}
+          currentDocDef={currentDocDef}
+          isDualSide={isDualSide}
+          isFrontActive={isFrontActive}
+          isBackActive={isBackActive}
+          isSingleSided={isSingleSided}
+          sourceLayoutMode={sourceLayoutMode}
+          layoutOptions={LAYOUT_OPTIONS}
+          setSourceLayoutMode={setSourceLayoutMode}
+          changePdfPage={changePdfPage}
+          openCropEditor={openCropEditor}
+          closeCropEditor={closeCropEditor}
+          setSideCrop={setSideCrop}
+          setSideRotation={setSideRotation}
+          setSideZoom={setSideZoom}
+          setSideAspectRatioLocked={setSideAspectRatioLocked}
+          toggleSideActiveView={toggleSideActiveView}
+          rotateSide={rotateSide}
+          zoomSide={zoomSide}
+          applyCrop={applyCrop}
+          runAutoDetection={runAutoDetection}
+          resetCrop={resetCrop}
+          resetBothCrops={resetBothCrops}
+          downloadSideCrop={downloadSideCrop}
+          setSideEnhancement={setSideEnhancement}
+          resetSideEnhancements={resetSideEnhancements}
+          toggleSideBeforeAfter={toggleSideBeforeAfter}
+          setSidePrintSettings={setSidePrintSettings}
+          setAllPrintSettings={setAllPrintSettings}
+          setPrintStudioMode={setPrintStudioMode}
+          setPrintStudioArrangement={setPrintStudioArrangement}
+          setPrintLayoutSettings={setPrintLayoutSettings}
+          clearAll={clearAll}
+          triggerBrowse={triggerBrowse}
+        />
+      )}
+
+      {hasAnyFile && state.selectedDocType === "custom" && (
+        <CustomDocumentStudioWorkspace
+          state={state}
+          currentDocDef={currentDocDef}
+          isDualSide={isDualSide}
+          isFrontActive={isFrontActive}
+          isBackActive={isBackActive}
+          isSingleSided={isSingleSided}
+          sourceLayoutMode={sourceLayoutMode}
+          layoutOptions={LAYOUT_OPTIONS}
+          setSourceLayoutMode={setSourceLayoutMode}
+          setCustomSidesMode={setCustomSidesMode}
+          changePdfPage={changePdfPage}
+          openCropEditor={openCropEditor}
+          closeCropEditor={closeCropEditor}
+          setSideCrop={setSideCrop}
+          setSideRotation={setSideRotation}
+          setSideZoom={setSideZoom}
+          setSideAspectRatioLocked={setSideAspectRatioLocked}
+          toggleSideActiveView={toggleSideActiveView}
+          rotateSide={rotateSide}
+          zoomSide={zoomSide}
+          applyCrop={applyCrop}
+          runAutoDetection={runAutoDetection}
+          resetCrop={resetCrop}
+          resetBothCrops={resetBothCrops}
+          downloadSideCrop={downloadSideCrop}
+          setSideEnhancement={setSideEnhancement}
+          resetSideEnhancements={resetSideEnhancements}
+          toggleSideBeforeAfter={toggleSideBeforeAfter}
+          setSidePrintSettings={setSidePrintSettings}
+          setAllPrintSettings={setAllPrintSettings}
+          setPrintStudioMode={setPrintStudioMode}
+          setPrintStudioArrangement={setPrintStudioArrangement}
+          setPrintLayoutSettings={setPrintLayoutSettings}
+          clearAll={clearAll}
+          triggerBrowse={triggerBrowse}
+        />
+      )}
+
+      {hasAnyFile &&
+        state.selectedDocType !== "ration-card" &&
+        state.selectedDocType !== "aadhaar" &&
+        state.selectedDocType !== "pan" &&
+        state.selectedDocType !== "voter-id" &&
+        state.selectedDocType !== "custom" && (
+        <div className="max-w-7xl mx-auto w-full space-y-3.5 sm:space-y-4">
           {state.source.error && (
             <div
               role="alert"
@@ -810,34 +1018,34 @@ export const DocumentStudioWorkspace: React.FC<DocumentStudioWorkspaceProps> = (
             onArrangementChange={setPrintStudioArrangement}
             onLayoutChange={setPrintLayoutSettings}
           />
-
-          {/* LARGE MANUAL CROP EDITOR MODAL (Single Enlarged Viewing Area) */}
-          {activeCropSide && state.source.previewUrl && state.source.dimensions && (
-            <DocumentCropEditor
-              side={activeCropSide}
-              sideTitle={activeCropSide === "front" ? "Front Side" : "Back Side"}
-              previewUrl={state.source.previewUrl}
-              nativeDimensions={state.source.dimensions}
-              crop={
-                state[activeCropSide].crop || {
-                  x: 0,
-                  y: 0,
-                  width: state.source.dimensions.width,
-                  height: state.source.dimensions.height,
-                }
-              }
-              otherCrop={activeCropSide === "front" ? state.back.crop : state.front.crop}
-              otherSideTitle={activeCropSide === "front" ? "Back Side Region" : "Front Side Region"}
-              rotation={state[activeCropSide].rotation}
-              zoom={state[activeCropSide].zoom}
-              aspectRatioLocked={state[activeCropSide].aspectRatioLocked}
-              targetAspectRatio={state[activeCropSide].targetAspectRatio}
-              isLoading={state.source.isLoading}
-              onApplyCrop={(appliedCrop, appliedRot) => applyCrop(activeCropSide, appliedCrop, appliedRot)}
-              onClose={() => closeCropEditor(activeCropSide)}
-            />
-          )}
         </div>
+      )}
+
+      {/* LARGE MANUAL CROP EDITOR MODAL (Single Enlarged Viewing Area — shared across all studio modes) */}
+      {hasAnyFile && activeCropSide && state.source.previewUrl && state.source.dimensions && (
+        <DocumentCropEditor
+          side={activeCropSide}
+          sideTitle={activeCropSide === "front" ? "Front Side" : "Back Side"}
+          previewUrl={state.source.previewUrl}
+          nativeDimensions={state.source.dimensions}
+          crop={
+            state[activeCropSide].crop || {
+              x: 0,
+              y: 0,
+              width: state.source.dimensions.width,
+              height: state.source.dimensions.height,
+            }
+          }
+          otherCrop={activeCropSide === "front" ? state.back.crop : state.front.crop}
+          otherSideTitle={activeCropSide === "front" ? "Back Side Region" : "Front Side Region"}
+          rotation={state[activeCropSide].rotation}
+          zoom={state[activeCropSide].zoom}
+          aspectRatioLocked={state[activeCropSide].aspectRatioLocked}
+          targetAspectRatio={state[activeCropSide].targetAspectRatio}
+          isLoading={state.source.isLoading}
+          onApplyCrop={(appliedCrop, appliedRot) => applyCrop(activeCropSide, appliedCrop, appliedRot)}
+          onClose={() => closeCropEditor(activeCropSide)}
+        />
       )}
     </div>
   );

@@ -49,6 +49,7 @@ export interface DocumentPrintSettingsPanelProps {
   onApplyToBoth?: (updates: Partial<DocumentPrintSettings>) => void;
   isOpen?: boolean;
   onToggleOpen?: () => void;
+  compactLayout?: boolean;
   className?: string;
 }
 
@@ -70,6 +71,7 @@ export const DocumentPrintSettingsPanel: React.FC<DocumentPrintSettingsPanelProp
   onApplyToBoth,
   isOpen: controlledIsOpen,
   onToggleOpen: controlledToggleOpen,
+  compactLayout = false,
   className,
 }) => {
   const [internalIsOpen, setInternalIsOpen] = useState(false);
@@ -247,7 +249,10 @@ export const DocumentPrintSettingsPanel: React.FC<DocumentPrintSettingsPanelProp
       {/* 1. Compact Panel Header with Side Switcher & Summary */}
       <div
         onClick={toggleOpen}
-        className="w-full px-3.5 py-2.5 sm:px-4 sm:py-3 flex items-center justify-between cursor-pointer select-none bg-surface-50/70 dark:bg-surface-800/50 hover:bg-surface-100/70 dark:hover:bg-surface-700/50 transition-colors gap-2"
+        className={cn(
+          "w-full flex items-center justify-between cursor-pointer select-none bg-surface-50/70 dark:bg-surface-800/50 hover:bg-surface-100/70 dark:hover:bg-surface-700/50 transition-colors gap-2",
+          compactLayout ? "px-3 py-2 flex-wrap" : "px-3.5 py-2.5 sm:px-4 sm:py-3"
+        )}
         role="button"
         tabIndex={0}
         aria-expanded={isOpen}
@@ -258,16 +263,16 @@ export const DocumentPrintSettingsPanel: React.FC<DocumentPrintSettingsPanelProp
           }
         }}
       >
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
           <div className="w-6 h-6 rounded-lg bg-brand-100 dark:bg-brand-900/60 text-brand-700 dark:text-brand-300 flex items-center justify-center shrink-0">
             <Printer className="w-3.5 h-3.5" />
           </div>
 
-          <div className="flex items-center gap-2 truncate">
+          <div className={cn("min-w-0", compactLayout ? "space-y-0.5" : "flex items-center gap-2 truncate")}>
             <h3 className="text-xs sm:text-sm font-bold text-surface-900 dark:text-surface-100 truncate">
               Print Quality & Dimensions
             </h3>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 border border-brand-200/80 dark:border-brand-800/50 shrink-0 font-mono">
+            <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 border border-brand-200/80 dark:border-brand-800/50 shrink-0 font-mono">
               {presetDisplayName} ({currentSettings.widthMm.toFixed(1)}×{currentSettings.heightMm.toFixed(1)} mm) • {currentSettings.dpi} DPI
             </span>
           </div>
@@ -319,18 +324,25 @@ export const DocumentPrintSettingsPanel: React.FC<DocumentPrintSettingsPanelProp
 
       {/* 2. Expanded Settings Body */}
       {isOpen && (
-        <div className="p-3.5 sm:p-4 space-y-4 border-t border-surface-200/80 dark:border-surface-700">
+        <div
+          className={cn(
+            "space-y-3.5 border-t border-surface-200/80 dark:border-surface-700",
+            compactLayout ? "p-2.5" : "p-3.5 sm:p-4 space-y-4"
+          )}
+        >
           {/* Dual-Side Synchronization Toggle */}
           {isDualSide && (
-            <div className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-surface-50 dark:bg-surface-900/40 border border-surface-200/70 dark:border-surface-700 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-surface-50 dark:bg-surface-900/40 border border-surface-200/70 dark:border-surface-700 text-xs">
               <div className="flex items-center gap-1.5 text-surface-600 dark:text-surface-300">
                 <Link2 className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400 shrink-0" />
                 <span className="font-medium">
                   Synchronize Print Settings:
                 </span>
-                <span className="text-[11px] text-surface-500 hidden sm:inline">
-                  {syncSides ? "Front and Back print sizes stay identical" : "Configuring sides independently"}
-                </span>
+                {!compactLayout && (
+                  <span className="text-[11px] text-surface-500 hidden sm:inline">
+                    {syncSides ? "Front and Back print sizes stay identical" : "Configuring sides independently"}
+                  </span>
+                )}
               </div>
               <label className="flex items-center gap-1.5 cursor-pointer text-xs font-semibold text-surface-700 dark:text-surface-200">
                 <input
@@ -344,7 +356,13 @@ export const DocumentPrintSettingsPanel: React.FC<DocumentPrintSettingsPanelProp
             </div>
           )}
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+          <div
+            className={
+              compactLayout
+                ? "grid grid-cols-1 gap-4"
+                : "grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6"
+            }
+          >
             {/* SECTION 1: PRINT QUALITY (DPI) */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
@@ -358,7 +376,13 @@ export const DocumentPrintSettingsPanel: React.FC<DocumentPrintSettingsPanelProp
               </div>
 
               {/* DPI Presets Pills */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+              <div
+                className={
+                  compactLayout
+                    ? "grid grid-cols-2 gap-1.5"
+                    : "grid grid-cols-2 sm:grid-cols-4 gap-1.5"
+                }
+              >
                 {PRINT_QUALITY_PRESET_OPTIONS.map((opt) => {
                   const isSelected =
                     currentSettings.qualityPreset === opt.id ||
@@ -553,7 +577,7 @@ export const DocumentPrintSettingsPanel: React.FC<DocumentPrintSettingsPanelProp
                 )}
 
                 {/* Target Physical & Pixel Calculation Summary */}
-                <div className="pt-2 border-t border-surface-200/80 dark:border-surface-700/80 flex items-center justify-between text-[11px] text-surface-500 font-mono">
+                <div className="pt-2 border-t border-surface-200/80 dark:border-surface-700/80 flex flex-wrap items-center justify-between gap-1 text-[11px] text-surface-500 font-mono">
                   <span>
                     Print: {currentSettings.widthMm.toFixed(2)} × {currentSettings.heightMm.toFixed(2)} mm ({(currentSettings.widthMm / 25.4).toFixed(2)} × {(currentSettings.heightMm / 25.4).toFixed(2)} in)
                   </span>

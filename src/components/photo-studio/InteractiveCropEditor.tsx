@@ -494,7 +494,7 @@ export const InteractiveCropEditor: React.FC<InteractiveCropEditorProps> = ({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        className="relative w-full h-[400px] sm:h-[480px] lg:h-[520px] bg-surface-950 overflow-hidden select-none touch-none flex items-center justify-center cursor-default"
+        className="relative w-full h-[400px] sm:h-[480px] lg:h-[clamp(280px,38vh,450px)] bg-surface-950 overflow-hidden select-none touch-none flex items-center justify-center cursor-default"
         style={{
           cursor:
             dragMode.type === "pan" || isPanToolActive

@@ -53,6 +53,8 @@ export interface DocumentSideWorkspaceProps {
   onToggleBeforeAfter?: (side: DocumentSide) => void;
   onOpenEnhancePanel?: (side: DocumentSide) => void;
   onOpenPrintPanel?: (side: DocumentSide) => void;
+  expandedPreview?: boolean;
+  onOpenLightbox?: (side: DocumentSide) => void;
   className?: string;
 }
 
@@ -80,9 +82,18 @@ export const DocumentSideWorkspace: React.FC<DocumentSideWorkspaceProps> = ({
   onToggleBeforeAfter,
   onOpenEnhancePanel,
   onOpenPrintPanel,
+  expandedPreview = false,
+  onOpenLightbox,
   className,
 }) => {
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
+  const triggerLightbox = () => {
+    if (onOpenLightbox) {
+      onOpenLightbox(side);
+    } else {
+      setIsLightboxOpen(true);
+    }
+  };
   const isFront = side === "front";
   const sideTitle = isFront ? "Front Side" : "Back Side";
 
@@ -138,8 +149,15 @@ export const DocumentSideWorkspace: React.FC<DocumentSideWorkspaceProps> = ({
         )}
       >
         {/* Compact Side Header Bar */}
-        <div className="px-3.5 py-2 sm:px-4 sm:py-2.5 border-b border-surface-200/80 dark:border-surface-700 flex items-center justify-between gap-3 bg-surface-50/70 dark:bg-surface-800/50">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <div
+          className={cn(
+            "border-b border-surface-200/80 dark:border-surface-700 flex items-center justify-between bg-surface-50/70 dark:bg-surface-800/50",
+            expandedPreview
+              ? "px-3 py-2 flex-wrap gap-2"
+              : "px-3.5 py-2 sm:px-4 sm:py-2.5 gap-3"
+          )}
+        >
+          <div className="flex items-center gap-2 min-w-0">
             <div
               className={cn(
                 "w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0",
@@ -151,7 +169,7 @@ export const DocumentSideWorkspace: React.FC<DocumentSideWorkspaceProps> = ({
               {isFront ? "F" : "B"}
             </div>
 
-            <div className="flex items-center gap-2 truncate">
+            <div className={cn("flex items-center gap-1.5 min-w-0", expandedPreview ? "flex-wrap" : "truncate gap-2")}>
               <h3 className="text-sm font-bold text-surface-900 dark:text-surface-100 truncate">
                 {sideTitle}
               </h3>
@@ -159,13 +177,20 @@ export const DocumentSideWorkspace: React.FC<DocumentSideWorkspaceProps> = ({
                 {docDef.shortName}
               </span>
               {isCropped && (
-                <span className="hidden sm:inline-flex text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 shrink-0">
-                  Cropped & Isolated • CR80 (85.60 × 53.98 mm)
+                <span
+                  className={cn(
+                    "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 shrink-0",
+                    expandedPreview ? "inline-flex" : "hidden sm:inline-flex"
+                  )}
+                >
+                  {expandedPreview ? "CR80 (85.6×54.0 mm)" : "Cropped & Isolated • CR80 (85.60 × 53.98 mm)"}
                 </span>
               )}
               {sideResult.printSettings && (
                 <span className="hidden md:inline-flex text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 border border-brand-200/80 dark:border-brand-800/50 shrink-0 font-mono">
-                  {sideResult.printSettings.widthMm.toFixed(1)}×{sideResult.printSettings.heightMm.toFixed(1)} mm • {sideResult.printSettings.dpi} DPI
+                  {expandedPreview
+                    ? `${sideResult.printSettings.dpi} DPI`
+                    : `${sideResult.printSettings.widthMm.toFixed(1)}×${sideResult.printSettings.heightMm.toFixed(1)} mm • ${sideResult.printSettings.dpi} DPI`}
                 </span>
               )}
               {hasActiveEnhancements && (
@@ -251,7 +276,12 @@ export const DocumentSideWorkspace: React.FC<DocumentSideWorkspaceProps> = ({
           {activePreviewUrl && (
             <div className="space-y-2.5">
               {/* Secondary Quick Controls Strip */}
-              <div className="flex items-center justify-between gap-2 p-1 sm:p-1.5 rounded-xl bg-surface-50 dark:bg-surface-800/80 border border-surface-200/70 dark:border-surface-700 text-xs">
+              <div
+                className={cn(
+                  "flex items-center justify-between gap-2 p-1 sm:p-1.5 rounded-xl bg-surface-50 dark:bg-surface-800/80 border border-surface-200/70 dark:border-surface-700 text-xs",
+                  expandedPreview && "flex-wrap"
+                )}
+              >
                 <div className="flex items-center gap-1 sm:gap-1.5">
                   {/* Rotate Left CCW */}
                   <button
@@ -354,7 +384,7 @@ export const DocumentSideWorkspace: React.FC<DocumentSideWorkspaceProps> = ({
 
                   <button
                     type="button"
-                    onClick={() => setIsLightboxOpen(true)}
+                    onClick={triggerLightbox}
                     className="px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-white dark:bg-surface-700 text-surface-700 dark:text-surface-300 border border-surface-200/80 dark:border-surface-600 hover:bg-surface-100 text-[11px] font-semibold transition-colors flex items-center gap-1 shadow-2xs"
                     title="Enlarge preview in lightbox modal"
                   >
@@ -376,10 +406,15 @@ export const DocumentSideWorkspace: React.FC<DocumentSideWorkspaceProps> = ({
                 </div>
               </div>
 
-              {/* Compact Document Preview Container (Fits simultaneously on-screen with enhancement panel) */}
+              {/* Document Preview Container */}
               <div
-                onClick={() => setIsLightboxOpen(true)}
-                className="group relative w-full rounded-2xl border border-surface-200 dark:border-surface-700/80 bg-surface-100/70 dark:bg-surface-900/90 p-2 sm:p-3 flex items-center justify-center min-h-[220px] sm:min-h-[250px] lg:min-h-[270px] max-h-[360px] overflow-hidden cursor-zoom-in transition-all hover:border-brand-300 dark:hover:border-brand-700 shadow-inner"
+                onClick={triggerLightbox}
+                className={cn(
+                  "group relative w-full rounded-2xl border border-surface-200 dark:border-surface-700/80 bg-surface-100/70 dark:bg-surface-900/90 flex items-center justify-center overflow-hidden cursor-zoom-in transition-all hover:border-brand-300 dark:hover:border-brand-700 shadow-inner",
+                  expandedPreview
+                    ? "p-3 sm:p-4 min-h-[300px] sm:min-h-[360px] lg:min-h-[410px] xl:min-h-[470px] max-h-[65vh]"
+                    : "p-2 sm:p-3 min-h-[220px] sm:min-h-[250px] lg:min-h-[270px] max-h-[360px]"
+                )}
                 title="Click to enlarge in lightbox modal"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -391,7 +426,12 @@ export const DocumentSideWorkspace: React.FC<DocumentSideWorkspaceProps> = ({
                       setEnhancedLoadFailed(true);
                     }
                   }}
-                  className="max-w-full max-h-[240px] sm:max-h-[280px] w-auto h-auto object-contain rounded-xl shadow-md border border-surface-300/60 dark:border-surface-700 select-none transition-transform duration-200 group-hover:scale-[1.01]"
+                  className={cn(
+                    "w-auto h-auto max-w-full object-contain rounded-xl shadow-md border border-surface-300/60 dark:border-surface-700 select-none transition-transform duration-200 group-hover:scale-[1.01]",
+                    expandedPreview
+                      ? "max-h-[280px] sm:max-h-[340px] lg:max-h-[calc(65vh-2.25rem)]"
+                      : "max-h-[240px] sm:max-h-[280px]"
+                  )}
                   style={{
                     transform:
                       isViewingOriginal && sideResult.rotation !== 0
