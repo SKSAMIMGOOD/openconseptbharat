@@ -130,6 +130,7 @@ const createEmptySideResult = (
   enhancements: createDefaultEnhancementSettings(),
   enhancedPreviewUrl: null,
   enhancedBlob: null,
+  enhancedSettingsSnapshot: null,
   showBefore: false,
   printSettings: createDefaultPrintSettings(docType),
 });
@@ -196,9 +197,11 @@ export function useDocumentStudio(
   const frontEnhancedUrlRef = useRef<string | null>(null);
   const backEnhancedUrlRef = useRef<string | null>(null);
 
-  // Debounce timers for enhancement rendering
+  // Debounce timers and sequence guards for enhancement rendering
   const frontEnhanceTimerRef = useRef<NodeJS.Timeout | null>(null);
   const backEnhanceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const frontEnhanceReqIdRef = useRef<number>(0);
+  const backEnhanceReqIdRef = useRef<number>(0);
 
   // Live state refs to prevent stale closures and satisfies hook dependencies
   const frontRef = useRef(front);
@@ -413,18 +416,24 @@ export function useDocumentStudio(
         });
 
         // Re-apply existing front enhancements if active
+        const frontAppliedEnhancements = { ...frontRef.current.enhancements };
+        const frontEnhanceReqId = ++frontEnhanceReqIdRef.current;
         let frontEnhancedRes: { previewUrl: string; blob: Blob } | null = null;
-        if (isEnhancementActive(frontRef.current.enhancements) && frontResult.previewUrl) {
+        if (isEnhancementActive(frontAppliedEnhancements) && frontResult.previewUrl) {
           try {
             frontEnhancedRes = await renderEnhancedFromUrl(
               frontResult.previewUrl,
               frontResult.dimensions.width,
               frontResult.dimensions.height,
-              frontRef.current.enhancements
+              frontAppliedEnhancements
             );
           } catch (e) {
             console.error("Re-apply front enhancements error:", e);
           }
+        }
+        if (frontEnhanceReqId !== frontEnhanceReqIdRef.current && frontEnhancedRes) {
+          URL.revokeObjectURL(frontEnhancedRes.previewUrl);
+          frontEnhancedRes = null;
         }
 
         setFront((prev) => {
@@ -462,6 +471,7 @@ export function useDocumentStudio(
             croppedDimensions: frontResult.dimensions,
             enhancedPreviewUrl: frontEnhancedRes?.previewUrl ?? null,
             enhancedBlob: frontEnhancedRes?.blob ?? null,
+            enhancedSettingsSnapshot: frontEnhancedRes ? frontAppliedEnhancements : null,
             isCropped: true,
             isManualCrop: false,
             isCropEditorOpen: false,
@@ -481,18 +491,24 @@ export function useDocumentStudio(
             targetDpi: backDpi && backDpi >= 600 ? backDpi : undefined,
           });
 
+          const backAppliedEnhancements = { ...backRef.current.enhancements };
+          const backEnhanceReqId = ++backEnhanceReqIdRef.current;
           let backEnhancedRes: { previewUrl: string; blob: Blob } | null = null;
-          if (isEnhancementActive(backRef.current.enhancements) && backResult.previewUrl) {
+          if (isEnhancementActive(backAppliedEnhancements) && backResult.previewUrl) {
             try {
               backEnhancedRes = await renderEnhancedFromUrl(
                 backResult.previewUrl,
                 backResult.dimensions.width,
                 backResult.dimensions.height,
-                backRef.current.enhancements
+                backAppliedEnhancements
               );
             } catch (e) {
               console.error("Re-apply back enhancements error:", e);
             }
+          }
+          if (backEnhanceReqId !== backEnhanceReqIdRef.current && backEnhancedRes) {
+            URL.revokeObjectURL(backEnhancedRes.previewUrl);
+            backEnhancedRes = null;
           }
 
           setBack((prev) => {
@@ -530,6 +546,7 @@ export function useDocumentStudio(
               croppedDimensions: backResult.dimensions,
               enhancedPreviewUrl: backEnhancedRes?.previewUrl ?? null,
               enhancedBlob: backEnhancedRes?.blob ?? null,
+              enhancedSettingsSnapshot: backEnhancedRes ? backAppliedEnhancements : null,
               isCropped: true,
               isManualCrop: false,
               isCropEditorOpen: false,
@@ -625,6 +642,8 @@ export function useDocumentStudio(
         clearTimeout(backEnhanceTimerRef.current);
         backEnhanceTimerRef.current = null;
       }
+      frontEnhanceReqIdRef.current += 1;
+      backEnhanceReqIdRef.current += 1;
 
       if (frontCroppedUrlRef.current) {
         URL.revokeObjectURL(frontCroppedUrlRef.current);
@@ -653,6 +672,7 @@ export function useDocumentStudio(
         croppedDimensions: null,
         enhancedPreviewUrl: null,
         enhancedBlob: null,
+        enhancedSettingsSnapshot: null,
         isCropped: false,
         isManualCrop: false,
         isCropEditorOpen: false,
@@ -812,6 +832,8 @@ export function useDocumentStudio(
         clearTimeout(backEnhanceTimerRef.current);
         backEnhanceTimerRef.current = null;
       }
+      frontEnhanceReqIdRef.current += 1;
+      backEnhanceReqIdRef.current += 1;
       initialFrontCropRef.current = null;
       initialBackCropRef.current = null;
       vectorInfoRef.current = null;
@@ -1230,18 +1252,25 @@ export function useDocumentStudio(
           URL.revokeObjectURL(currentSide.croppedPreviewUrl);
         }
 
+        const enhanceReqIdRef = side === "front" ? frontEnhanceReqIdRef : backEnhanceReqIdRef;
+        const enhanceReqId = ++enhanceReqIdRef.current;
+        const appliedEnhancements = { ...currentSide.enhancements };
         let enhancedRes: { previewUrl: string; blob: Blob } | null = null;
-        if (isEnhancementActive(currentSide.enhancements) && result.previewUrl) {
+        if (isEnhancementActive(appliedEnhancements) && result.previewUrl) {
           try {
             enhancedRes = await renderEnhancedFromUrl(
               result.previewUrl,
               result.dimensions.width,
               result.dimensions.height,
-              currentSide.enhancements
+              appliedEnhancements
             );
           } catch (e) {
             console.error("Apply crop enhancement error:", e);
           }
+        }
+        if (enhanceReqId !== enhanceReqIdRef.current && enhancedRes) {
+          URL.revokeObjectURL(enhancedRes.previewUrl);
+          enhancedRes = null;
         }
 
         const croppedUrlRef = side === "front" ? frontCroppedUrlRef : backCroppedUrlRef;
@@ -1261,6 +1290,7 @@ export function useDocumentStudio(
           croppedDimensions: result.dimensions,
           enhancedPreviewUrl: enhancedRes?.previewUrl ?? null,
           enhancedBlob: enhancedRes?.blob ?? null,
+          enhancedSettingsSnapshot: enhancedRes ? appliedEnhancements : null,
           isCropped: true,
           isManualCrop: true,
           isCropEditorOpen: false,
@@ -1304,18 +1334,25 @@ export function useDocumentStudio(
           URL.revokeObjectURL(currentSide.croppedPreviewUrl);
         }
 
+        const enhanceReqIdRef = side === "front" ? frontEnhanceReqIdRef : backEnhanceReqIdRef;
+        const enhanceReqId = ++enhanceReqIdRef.current;
+        const appliedEnhancements = { ...currentSide.enhancements };
         let enhancedRes: { previewUrl: string; blob: Blob } | null = null;
-        if (isEnhancementActive(currentSide.enhancements) && result.previewUrl) {
+        if (isEnhancementActive(appliedEnhancements) && result.previewUrl) {
           try {
             enhancedRes = await renderEnhancedFromUrl(
               result.previewUrl,
               result.dimensions.width,
               result.dimensions.height,
-              currentSide.enhancements
+              appliedEnhancements
             );
           } catch (e) {
             console.error("Rotate side enhancement error:", e);
           }
+        }
+        if (enhanceReqId !== enhanceReqIdRef.current && enhancedRes) {
+          URL.revokeObjectURL(enhancedRes.previewUrl);
+          enhancedRes = null;
         }
 
         const croppedUrlRef = side === "front" ? frontCroppedUrlRef : backCroppedUrlRef;
@@ -1334,6 +1371,7 @@ export function useDocumentStudio(
           croppedDimensions: result.dimensions,
           enhancedPreviewUrl: enhancedRes?.previewUrl ?? null,
           enhancedBlob: enhancedRes?.blob ?? null,
+          enhancedSettingsSnapshot: enhancedRes ? appliedEnhancements : null,
           activeView: "cropped",
         }));
       } catch (err) {
@@ -1436,18 +1474,25 @@ export function useDocumentStudio(
         );
 
         const targetSide = isTargetFront ? frontRef.current : backRef.current;
+        const enhanceReqIdRef = isTargetFront ? frontEnhanceReqIdRef : backEnhanceReqIdRef;
+        const enhanceReqId = ++enhanceReqIdRef.current;
+        const appliedEnhancements = { ...targetSide.enhancements };
         let enhancedRes: { previewUrl: string; blob: Blob } | null = null;
-        if (isEnhancementActive(targetSide.enhancements) && result.previewUrl) {
+        if (isEnhancementActive(appliedEnhancements) && result.previewUrl) {
           try {
             enhancedRes = await renderEnhancedFromUrl(
               result.previewUrl,
               result.dimensions.width,
               result.dimensions.height,
-              targetSide.enhancements
+              appliedEnhancements
             );
           } catch (e) {
             console.error("Reset crop enhancement error:", e);
           }
+        }
+        if (enhanceReqId !== enhanceReqIdRef.current && enhancedRes) {
+          URL.revokeObjectURL(enhancedRes.previewUrl);
+          enhancedRes = null;
         }
 
         if (isTargetFront) {
@@ -1470,6 +1515,7 @@ export function useDocumentStudio(
             croppedDimensions: result.dimensions,
             enhancedPreviewUrl: enhancedRes?.previewUrl ?? null,
             enhancedBlob: enhancedRes?.blob ?? null,
+            enhancedSettingsSnapshot: enhancedRes ? appliedEnhancements : null,
             isCropped: true,
             isManualCrop: false,
             isCropEditorOpen: false,
@@ -1495,6 +1541,7 @@ export function useDocumentStudio(
             croppedDimensions: result.dimensions,
             enhancedPreviewUrl: enhancedRes?.previewUrl ?? null,
             enhancedBlob: enhancedRes?.blob ?? null,
+            enhancedSettingsSnapshot: enhancedRes ? appliedEnhancements : null,
             isCropped: true,
             isManualCrop: false,
             isCropEditorOpen: false,
@@ -1540,15 +1587,19 @@ export function useDocumentStudio(
       value: number | boolean
     ) => {
       const isTargetFront = side === "front";
-      const targetSide = isTargetFront ? frontRef.current : backRef.current;
+      const sideRef = isTargetFront ? frontRef : backRef;
+      const targetSide = sideRef.current;
       const setSide = isTargetFront ? setFront : setBack;
       const timerRef = isTargetFront ? frontEnhanceTimerRef : backEnhanceTimerRef;
+      const reqIdRef = isTargetFront ? frontEnhanceReqIdRef : backEnhanceReqIdRef;
       const enhancedUrlRef = isTargetFront ? frontEnhancedUrlRef : backEnhancedUrlRef;
 
       const newSettings: DocumentEnhancementSettings = {
         ...targetSide.enhancements,
         [key]: value,
       };
+      sideRef.current = { ...targetSide, enhancements: newSettings };
+      const reqId = ++reqIdRef.current;
 
       // 1. Immediately update React state for instant slider / toggle UI response
       setSide((prev) => ({
@@ -1570,6 +1621,7 @@ export function useDocumentStudio(
           ...prev,
           enhancedPreviewUrl: null,
           enhancedBlob: null,
+          enhancedSettingsSnapshot: null,
         }));
         return;
       }
@@ -1583,7 +1635,7 @@ export function useDocumentStudio(
 
       timerRef.current = setTimeout(async () => {
         timerRef.current = null;
-        const currentSideData = isTargetFront ? frontRef.current : backRef.current;
+        const currentSideData = sideRef.current;
         if (!currentSideData.croppedPreviewUrl || !currentSideData.croppedDimensions) return;
 
         try {
@@ -1594,6 +1646,11 @@ export function useDocumentStudio(
             newSettings
           );
 
+          if (reqId !== reqIdRef.current) {
+            URL.revokeObjectURL(enhanced.previewUrl);
+            return;
+          }
+
           if (enhancedUrlRef.current && enhancedUrlRef.current !== enhanced.previewUrl) {
             URL.revokeObjectURL(enhancedUrlRef.current);
           }
@@ -1603,6 +1660,7 @@ export function useDocumentStudio(
             ...prev,
             enhancedPreviewUrl: enhanced.previewUrl,
             enhancedBlob: enhanced.blob,
+            enhancedSettingsSnapshot: newSettings,
           }));
         } catch (err) {
           console.error(`Enhancement render error for ${side}:`, err);
@@ -1618,15 +1676,19 @@ export function useDocumentStudio(
   const setSideEnhancements = useCallback(
     (side: DocumentSide, settings: Partial<DocumentEnhancementSettings>) => {
       const isTargetFront = side === "front";
-      const targetSide = isTargetFront ? frontRef.current : backRef.current;
+      const sideRef = isTargetFront ? frontRef : backRef;
+      const targetSide = sideRef.current;
       const setSide = isTargetFront ? setFront : setBack;
       const timerRef = isTargetFront ? frontEnhanceTimerRef : backEnhanceTimerRef;
+      const reqIdRef = isTargetFront ? frontEnhanceReqIdRef : backEnhanceReqIdRef;
       const enhancedUrlRef = isTargetFront ? frontEnhancedUrlRef : backEnhancedUrlRef;
 
       const newSettings: DocumentEnhancementSettings = {
         ...targetSide.enhancements,
         ...settings,
       };
+      sideRef.current = { ...targetSide, enhancements: newSettings };
+      const reqId = ++reqIdRef.current;
 
       setSide((prev) => ({
         ...prev,
@@ -1646,6 +1708,7 @@ export function useDocumentStudio(
           ...prev,
           enhancedPreviewUrl: null,
           enhancedBlob: null,
+          enhancedSettingsSnapshot: null,
         }));
         return;
       }
@@ -1653,7 +1716,7 @@ export function useDocumentStudio(
       if (timerRef.current) clearTimeout(timerRef.current);
       timerRef.current = setTimeout(async () => {
         timerRef.current = null;
-        const currentSideData = isTargetFront ? frontRef.current : backRef.current;
+        const currentSideData = sideRef.current;
         if (!currentSideData.croppedPreviewUrl || !currentSideData.croppedDimensions) return;
 
         try {
@@ -1664,6 +1727,11 @@ export function useDocumentStudio(
             newSettings
           );
 
+          if (reqId !== reqIdRef.current) {
+            URL.revokeObjectURL(enhanced.previewUrl);
+            return;
+          }
+
           if (enhancedUrlRef.current && enhancedUrlRef.current !== enhanced.previewUrl) {
             URL.revokeObjectURL(enhancedUrlRef.current);
           }
@@ -1673,6 +1741,7 @@ export function useDocumentStudio(
             ...prev,
             enhancedPreviewUrl: enhanced.previewUrl,
             enhancedBlob: enhanced.blob,
+            enhancedSettingsSnapshot: newSettings,
           }));
         } catch (err) {
           console.error(`Batch enhancement render error for ${side}:`, err);
@@ -1688,9 +1757,11 @@ export function useDocumentStudio(
    */
   const resetSideEnhancements = useCallback(async (side: DocumentSide) => {
     const isTargetFront = side === "front";
-    const targetSide = isTargetFront ? frontRef.current : backRef.current;
+    const sideRef = isTargetFront ? frontRef : backRef;
+    const targetSide = sideRef.current;
     const setSide = isTargetFront ? setFront : setBack;
     const timerRef = isTargetFront ? frontEnhanceTimerRef : backEnhanceTimerRef;
+    const reqIdRef = isTargetFront ? frontEnhanceReqIdRef : backEnhanceReqIdRef;
     const enhancedUrlRef = isTargetFront ? frontEnhancedUrlRef : backEnhancedUrlRef;
 
     if (timerRef.current) {
@@ -1699,6 +1770,8 @@ export function useDocumentStudio(
     }
 
     const defaultSettings = createDefaultEnhancementSettings();
+    sideRef.current = { ...targetSide, enhancements: defaultSettings };
+    const reqId = ++reqIdRef.current;
 
     if (isEnhancementActive(defaultSettings) && targetSide.croppedPreviewUrl && targetSide.croppedDimensions) {
       try {
@@ -1708,6 +1781,10 @@ export function useDocumentStudio(
           targetSide.croppedDimensions.height,
           defaultSettings
         );
+        if (reqId !== reqIdRef.current) {
+          URL.revokeObjectURL(enhanced.previewUrl);
+          return;
+        }
         if (enhancedUrlRef.current && enhancedUrlRef.current !== enhanced.previewUrl) {
           URL.revokeObjectURL(enhancedUrlRef.current);
         }
@@ -1718,6 +1795,7 @@ export function useDocumentStudio(
           enhancements: defaultSettings,
           enhancedPreviewUrl: enhanced.previewUrl,
           enhancedBlob: enhanced.blob,
+          enhancedSettingsSnapshot: defaultSettings,
           showBefore: false,
         }));
         return;
@@ -1725,6 +1803,8 @@ export function useDocumentStudio(
         console.error(`Reset enhancement render error for ${side}:`, err);
       }
     }
+
+    if (reqId !== reqIdRef.current) return;
 
     if (enhancedUrlRef.current) {
       URL.revokeObjectURL(enhancedUrlRef.current);
@@ -1736,6 +1816,7 @@ export function useDocumentStudio(
       enhancements: defaultSettings,
       enhancedPreviewUrl: null,
       enhancedBlob: null,
+      enhancedSettingsSnapshot: null,
       showBefore: false,
     }));
   }, []);
@@ -1810,6 +1891,8 @@ export function useDocumentStudio(
       clearTimeout(backEnhanceTimerRef.current);
       backEnhanceTimerRef.current = null;
     }
+    frontEnhanceReqIdRef.current += 1;
+    backEnhanceReqIdRef.current += 1;
     initialFrontCropRef.current = null;
     initialBackCropRef.current = null;
     vectorInfoRef.current = null;

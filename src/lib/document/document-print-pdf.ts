@@ -35,6 +35,7 @@ import {
   type ProportionalFitResult,
 } from "./pdf-coordinate-converter.ts";
 import { generateExperimentalPngIntermediatePdf } from "./experimental-png-pipeline.ts";
+import { resolveSideExportPngBytes } from "./document-enhancer.ts";
 import {
   createTrackedObjectURL,
   revokeObjectUrlSafely,
@@ -602,12 +603,11 @@ async function tryGenerateDirectImagePdf(options: {
       if (sideBlobs.has(side)) continue;
 
       const sideResult = side === "front" ? options.front : options.back;
-      const blob = sideResult.enhancedBlob || sideResult.croppedBlob;
-      if (!blob) {
+      const bytes = await resolveSideExportPngBytes(sideResult);
+      if (!bytes) {
         return null;
       }
-      const buffer = await blob.arrayBuffer();
-      sideBlobs.set(side, new Uint8Array(buffer));
+      sideBlobs.set(side, bytes);
     }
 
     if (sideBlobs.size === 0) {
@@ -781,8 +781,14 @@ export async function generatePrintReadyPdf(options: {
   // 3. High-fidelity non-destructive export pipeline:
   // If neither explicit imageBytes nor masterCanvas was provided, attempt vector or direct embedding first.
   if (!options.imageBytes && !options.masterCanvas) {
-    // 3A. Non-destructive Vector PDF Embedding (for PDF uploads without destructive raster filters)
-    if (source && source.fileType === "pdf" && source.file) {
+    const hasActivePlacedEnhancements = paperLayout.items.some((item) => {
+      if (!item.isAvailable) return false;
+      const sideResult = item.side === "front" ? front : back;
+      return isEnhancementActive(sideResult.enhancements);
+    });
+
+    // 3A. Non-destructive Vector PDF Embedding (only when no pixel enhancements are active on placed sides)
+    if (!hasActivePlacedEnhancements && source && source.fileType === "pdf" && source.file) {
       const vectorPdfBytes = await tryGenerateVectorPdf({
         paperLayout,
         front,

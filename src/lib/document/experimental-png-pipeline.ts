@@ -36,6 +36,7 @@ import {
 } from "./pdf-coordinate-converter.ts";
 import { calculateCR80Scaling } from "./cr80-normalizer.ts";
 import { normalizeRotation, getRotatedDimensions } from "./document-cropper.ts";
+import { resolveSideExportPngBytes } from "./document-enhancer.ts";
 
 export type ExperimentalPipelineDpi = 300 | 600;
 
@@ -270,22 +271,13 @@ export async function renderCropToLosslessPng(
 }
 
 /**
- * Extracts raw, un-enhanced PNG bytes from a DocumentSideResult,
- * ensuring no artificial sharpening, contrast boost, or thinning filters are present.
+ * Resolves PNG bytes for a DocumentSideResult, honoring active Document Enhancements
+ * when present and falling back to the unenhanced crop when inactive.
  */
 async function extractRawCardPngBytes(
   sideResult: DocumentSideResult
 ): Promise<Uint8Array | null> {
-  // Prefer the pristine croppedBlob (raw crop) over enhancedBlob to prevent artificial thinning!
-  const targetBlob = sideResult.croppedBlob || sideResult.enhancedBlob;
-  if (!targetBlob) return null;
-
-  try {
-    const buffer = await targetBlob.arrayBuffer();
-    return new Uint8Array(buffer);
-  } catch {
-    return null;
-  }
+  return resolveSideExportPngBytes(sideResult);
 }
 
 /**
@@ -340,15 +332,22 @@ export async function generateExperimentalPngIntermediatePdf(
   const docName = docDef?.name || "Document";
   const docId = docDef?.id || "document";
 
-  // 3. Acquire lossless PNG bytes for front and back sides
+  // 3. Acquire lossless PNG bytes for active front and back sides, preserving Document Enhancements
+  const needsFront = paperLayout.items.some(
+    (item) => item.side === "front" && item.isAvailable
+  );
+  const needsBack =
+    !isSingleSided &&
+    paperLayout.items.some((item) => item.side === "back" && item.isAvailable);
+
   let frontBytes = options.frontPngBytes;
-  if (!frontBytes) {
-    frontBytes = (await extractRawCardPngBytes(front)) || undefined;
+  if (!frontBytes && needsFront) {
+    frontBytes = (await resolveSideExportPngBytes(front)) || undefined;
   }
 
   let backBytes = options.backPngBytes;
-  if (!backBytes) {
-    backBytes = (await extractRawCardPngBytes(back)) || undefined;
+  if (!backBytes && needsBack) {
+    backBytes = (await resolveSideExportPngBytes(back)) || undefined;
   }
 
   // 4. Create target PDF Document

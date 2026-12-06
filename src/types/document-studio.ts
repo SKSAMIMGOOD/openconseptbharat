@@ -111,6 +111,21 @@ export function isEnhancementModified(
   );
 }
 
+export function areEnhancementSettingsEqual(
+  a?: DocumentEnhancementSettings | null,
+  b?: DocumentEnhancementSettings | null
+): boolean {
+  if (!a || !b) return a === b;
+  return (
+    a.brightness === b.brightness &&
+    a.contrast === b.contrast &&
+    a.saturation === b.saturation &&
+    a.sharpness === b.sharpness &&
+    Boolean(a.grayscale) === Boolean(b.grayscale) &&
+    Boolean(a.invert) === Boolean(b.invert)
+  );
+}
+
 /**
  * Phase 08D — Document Studio Print Quality & Dimensions Settings
  */
@@ -338,6 +353,7 @@ export interface DocumentSideResult {
   enhancements: DocumentEnhancementSettings;
   enhancedPreviewUrl?: string | null;
   enhancedBlob?: Blob | null;
+  enhancedSettingsSnapshot?: DocumentEnhancementSettings | null;
   showBefore?: boolean;
   printSettings: DocumentPrintSettings;
 }

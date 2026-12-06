@@ -35,7 +35,7 @@ export const TOOL_CATEGORIES: CategoryMetadata[] = [
     description:
       "Crop PAN, Aadhaar, and Ration cards to strict ISO ID-1 physical card proportions for laminated printing, and craft ATS-ready resumes.",
     iconName: "SlidersHorizontal",
-    toolCount: 7,
+    toolCount: 8,
   },
   {
     id: "design-studio",
@@ -312,6 +312,28 @@ export const TOOLS: ToolMetadata[] = [
     ],
     fileAccept: ["image/jpeg", "image/png", "image/webp"],
     maxFileSizeMB: 20,
+  },
+  {
+    id: "bulk-card-crop",
+    name: "Free Bulk Card Crop",
+    category: "utilities",
+    categories: ["utilities", "document", "pdf"],
+    shortDescription:
+      "Upload and classify multiple Aadhaar, PAN (UTIITSL & NSDL), Voter ID, Ration Card, and custom document files in browser memory.",
+    description:
+      "Batch workspace for uploading multiple PDF, JPG, JPEG, and PNG identity documents with isolated per-file validation, password unlocking, and filename-suggested document types.",
+    route: "/tools/bulk-card-crop",
+    status: "ready",
+    badge: "Bulk Batch",
+    iconName: "FileCheck",
+    features: [
+      "Multiple PDF, JPG, JPEG & PNG uploads",
+      "Aadhaar, UTIITSL PAN, NSDL PAN, Voter, Ration & Custom types",
+      "Per-file validation & PDF password unlocking",
+      "100% browser-only isolated memory processing",
+    ],
+    fileAccept: ["application/pdf", "image/jpeg", "image/png"],
+    maxFileSizeMB: 30,
   },
 ];
 

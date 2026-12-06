@@ -1224,6 +1224,101 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
       },
     ],
   },
+  "bulk-card-crop": {
+    toolId: "bulk-card-crop",
+    h1: "Free Bulk Card Crop – Batch ID & Document Studio",
+    seoTitle:
+      "Free Bulk Card Crop Online – Batch Aadhaar, PAN, Voter & Ration Card Tool | Print Ready Designs",
+    metaDescription:
+      "Upload multiple Aadhaar, UTIITSL PAN, NSDL PAN, Voter ID, Ration Card, and custom PDF or image documents together in browser memory with isolated per-file validation and password unlocking.",
+    primaryKeyword: "bulk card crop online",
+    keywords: [
+      "bulk card crop online",
+      "batch aadhaar pan card cropper",
+      "multiple id card pdf upload",
+      "nsdl utiitsl pan bulk tool",
+    ],
+    intro:
+      "Prepare multiple identity documents together in one privacy-first browser batch. Upload PDF, JPG, JPEG, and PNG files with isolated per-file state, local password unlocking for protected PDFs, and editable card-type detection from filenames.",
+    howToUse: [
+      {
+        step: 1,
+        title: "Drop or Select Multiple Files",
+        description:
+          "Drag and drop or browse multiple PDF, JPG, JPEG, and PNG files up to 30 MB per file directly in your browser.",
+      },
+      {
+        step: 2,
+        title: "Verify Filename Card-Type Suggestions",
+        description:
+          "Matching filenames automatically suggest Aadhaar, UTIITSL PAN, NSDL PAN, Voter Card, or Ration Card while leaving ambiguous files ready for your selection.",
+      },
+      {
+        step: 3,
+        title: "Unlock Protected PDFs Individually",
+        description:
+          "Enter passwords directly on any encrypted PDF card without affecting or interrupting other uploaded files in your batch.",
+      },
+      {
+        step: 4,
+        title: "Review Batch Upload Summary",
+        description:
+          "Check readiness, duplicate notices, and validation statuses across your entire batch before moving forward.",
+      },
+    ],
+    faqs: [
+      {
+        question: "Are my uploaded documents sent to a server during bulk upload?",
+        answer:
+          "No. All file validation, image previewing, and PDF decryption run strictly inside your browser memory with zero server uploads.",
+      },
+      {
+        question: "Does Bulk Card Crop distinguish between UTIITSL and NSDL PAN cards?",
+        answer:
+          "Yes. UTIITSL PAN Card and NSDL PAN Card are kept as separate document types, and filenames mentioning PAN without NSDL/Protean or UTI/UTIITSL remain unselected for manual choice.",
+      },
+      {
+        question: "What happens if one uploaded file is invalid or corrupted?",
+        answer:
+          "Only that individual file shows a validation error indicator; all other valid files in your batch continue loading normally.",
+      },
+      {
+        question: "Can I override an automatically suggested document type?",
+        answer:
+          "Yes. Every file card has an independent dropdown, and any manual selection always overrides filename suggestions and will not be automatically changed.",
+      },
+    ],
+    relatedTools: [
+      {
+        toolId: "document-studio",
+        title: "Free Document Studio",
+        href: "/tools/document-studio",
+        description:
+          "Single-document studio for auto-detecting, cropping, enhancing, and printing ID cards.",
+      },
+      {
+        toolId: "aadhaar-card-crop",
+        title: "Free Aadhaar Card Crop Tool",
+        href: "/tools/aadhaar-card-crop",
+        description:
+          "Dedicated single-document e-Aadhaar cropper with CR80 and A4 print layouts.",
+      },
+      {
+        toolId: "pan-card-crop",
+        title: "Free PAN Card Crop Tool",
+        href: "/tools/pan-card-crop",
+        description:
+          "Extract front and back NSDL or UTIITSL PAN cards to CR80 print proportions.",
+      },
+      {
+        toolId: "ration-card-crop",
+        title: "Free Ration Card Crop Tool",
+        href: "/tools/ration-card-crop",
+        description:
+          "Crop and enhance digital Ration Card slips for laminated wallet printing.",
+      },
+    ],
+  },
 };
 
 /**

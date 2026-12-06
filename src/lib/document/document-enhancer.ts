@@ -12,9 +12,13 @@
  * - Zero network calls, zero server uploads, 100% client-side memory execution.
  */
 
-import type { DocumentEnhancementSettings } from "../../types/document-studio.ts";
+import type {
+  DocumentEnhancementSettings,
+  DocumentSideResult,
+} from "../../types/document-studio.ts";
 import {
   DEFAULT_ENHANCEMENT_SETTINGS,
+  areEnhancementSettingsEqual,
   isEnhancementActive,
 } from "../../types/document-studio.ts";
 import { loadImageElement } from "./document-cropper.ts";
@@ -184,17 +188,17 @@ export interface EnhancedRenderResult {
 }
 
 /**
- * Applies enhancements to a canvas or image source and outputs an enhanced Blob and Object URL.
+ * Applies enhancements to a canvas or image source and outputs an enhanced Blob without creating an Object URL.
  * Never modifies the source image or canvas.
  */
-export async function renderEnhancedCanvas(
+export async function renderEnhancedBlob(
   source: CanvasImageSource,
   width: number,
   height: number,
   settings: DocumentEnhancementSettings,
   mimeType: "image/png" | "image/jpeg" = "image/png",
   quality: number = 1.0
-): Promise<EnhancedRenderResult> {
+): Promise<Blob> {
   if (typeof document === "undefined" && typeof OffscreenCanvas === "undefined") {
     throw new Error("Canvas support is required for document enhancement rendering.");
   }
@@ -233,22 +237,42 @@ export async function renderEnhancedCanvas(
     ctx.putImageData(imgData, 0, 0);
   }
 
-  let blob: Blob;
   if (canvas instanceof OffscreenCanvas) {
-    blob = await canvas.convertToBlob({ type: mimeType, quality });
-  } else {
-    blob = await new Promise<Blob>((resolve, reject) => {
-      (canvas as HTMLCanvasElement).toBlob(
-        (b) => {
-          if (!b) reject(new Error("Canvas toBlob conversion failed."));
-          else resolve(b);
-        },
-        mimeType,
-        quality
-      );
-    });
+    return await canvas.convertToBlob({ type: mimeType, quality });
   }
 
+  return await new Promise<Blob>((resolve, reject) => {
+    (canvas as HTMLCanvasElement).toBlob(
+      (b) => {
+        if (!b) reject(new Error("Canvas toBlob conversion failed."));
+        else resolve(b);
+      },
+      mimeType,
+      quality
+    );
+  });
+}
+
+/**
+ * Applies enhancements to a canvas or image source and outputs an enhanced Blob and Object URL.
+ * Never modifies the source image or canvas.
+ */
+export async function renderEnhancedCanvas(
+  source: CanvasImageSource,
+  width: number,
+  height: number,
+  settings: DocumentEnhancementSettings,
+  mimeType: "image/png" | "image/jpeg" = "image/png",
+  quality: number = 1.0
+): Promise<EnhancedRenderResult> {
+  const blob = await renderEnhancedBlob(
+    source,
+    width,
+    height,
+    settings,
+    mimeType,
+    quality
+  );
   const previewUrl = URL.createObjectURL(blob);
   return { blob, previewUrl };
 }
@@ -266,4 +290,147 @@ export async function renderEnhancedFromUrl(
 ): Promise<EnhancedRenderResult> {
   const img = await loadImageElement(cleanCropUrl);
   return renderEnhancedCanvas(img, width, height, settings, mimeType);
+}
+
+function canRenderCanvasInEnvironment(): boolean {
+  return (
+    (typeof document !== "undefined" || typeof OffscreenCanvas !== "undefined") &&
+    (typeof createImageBitmap === "function" || typeof Image !== "undefined")
+  );
+}
+
+/**
+ * Resolves the exact image bytes for a document side for PDF/print export:
+ * - When enhancements are inactive, returns the unenhanced cropped bytes.
+ * - When enhancements are active, returns the up-to-date enhanced bytes, or renders them
+ *   on-demand from the clean cropped source if the cached enhancedBlob is missing or stale.
+ */
+export async function resolveSideExportPngBytes(
+  sideResult: DocumentSideResult
+): Promise<Uint8Array | null> {
+  const active = isEnhancementActive(sideResult.enhancements);
+
+  if (!active) {
+    if (sideResult.croppedBlob) {
+      return new Uint8Array(await sideResult.croppedBlob.arrayBuffer());
+    }
+    if (sideResult.croppedPreviewUrl && canRenderCanvasInEnvironment()) {
+      try {
+        const img = await loadImageElement(sideResult.croppedPreviewUrl);
+        const width = sideResult.croppedDimensions?.width || img.naturalWidth || img.width;
+        const height = sideResult.croppedDimensions?.height || img.naturalHeight || img.height;
+        if (width > 0 && height > 0) {
+          const blob = await renderEnhancedBlob(
+            img,
+            width,
+            height,
+            sideResult.enhancements,
+            "image/png",
+            1.0
+          );
+          return new Uint8Array(await blob.arrayBuffer());
+        }
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  // Enhancements are active: verify cached enhancedBlob matches current enhancement settings
+  const hasSnapshot = sideResult.enhancedSettingsSnapshot !== undefined;
+  const isEnhancedUpToDate =
+    Boolean(sideResult.enhancedBlob) &&
+    (!hasSnapshot ||
+      areEnhancementSettingsEqual(
+        sideResult.enhancedSettingsSnapshot,
+        sideResult.enhancements
+      ));
+
+  if (isEnhancedUpToDate && sideResult.enhancedBlob) {
+    return new Uint8Array(await sideResult.enhancedBlob.arrayBuffer());
+  }
+
+  // Cached enhancedBlob is missing or stale: render on-demand when Canvas is available
+  if (canRenderCanvasInEnvironment()) {
+    if (sideResult.croppedBlob) {
+      if (typeof createImageBitmap === "function") {
+        let bitmap: ImageBitmap | null = null;
+        try {
+          bitmap = await createImageBitmap(sideResult.croppedBlob);
+          const width = sideResult.croppedDimensions?.width || bitmap.width;
+          const height = sideResult.croppedDimensions?.height || bitmap.height;
+          if (width > 0 && height > 0) {
+            const blob = await renderEnhancedBlob(
+              bitmap,
+              width,
+              height,
+              sideResult.enhancements,
+              "image/png",
+              1.0
+            );
+            return new Uint8Array(await blob.arrayBuffer());
+          }
+        } catch {
+          // Fall through to URL-based image decoding or fallback blob
+        } finally {
+          bitmap?.close?.();
+        }
+      }
+
+      if (typeof URL !== "undefined" && typeof Image !== "undefined") {
+        const tempUrl = URL.createObjectURL(sideResult.croppedBlob);
+        try {
+          const img = await loadImageElement(tempUrl);
+          const width = sideResult.croppedDimensions?.width || img.naturalWidth || img.width;
+          const height = sideResult.croppedDimensions?.height || img.naturalHeight || img.height;
+          if (width > 0 && height > 0) {
+            const blob = await renderEnhancedBlob(
+              img,
+              width,
+              height,
+              sideResult.enhancements,
+              "image/png",
+              1.0
+            );
+            return new Uint8Array(await blob.arrayBuffer());
+          }
+        } catch {
+          // Fall through
+        } finally {
+          URL.revokeObjectURL(tempUrl);
+        }
+      }
+    }
+
+    if (sideResult.croppedPreviewUrl) {
+      try {
+        const img = await loadImageElement(sideResult.croppedPreviewUrl);
+        const width = sideResult.croppedDimensions?.width || img.naturalWidth || img.width;
+        const height = sideResult.croppedDimensions?.height || img.naturalHeight || img.height;
+        if (width > 0 && height > 0) {
+          const blob = await renderEnhancedBlob(
+            img,
+            width,
+            height,
+            sideResult.enhancements,
+            "image/png",
+            1.0
+          );
+          return new Uint8Array(await blob.arrayBuffer());
+        }
+      } catch {
+        // Fall through to fallback blob
+      }
+    }
+  }
+
+  const fallbackBlob = sideResult.enhancedBlob || sideResult.croppedBlob;
+  if (!fallbackBlob) return null;
+
+  try {
+    return new Uint8Array(await fallbackBlob.arrayBuffer());
+  } catch {
+    return null;
+  }
 }
