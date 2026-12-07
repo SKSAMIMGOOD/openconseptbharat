@@ -277,7 +277,6 @@ export interface BulkA4PdfSettings {
   arrangement: PrintStudioArrangement;
   marginPreset: PrintMarginPreset;
   margins: PrintMargins;
-  arrangement: PrintStudioArrangement;
   alignment: PrintAlignment;
   customPosition: PrintCustomPosition;
   spacingMm: number;
