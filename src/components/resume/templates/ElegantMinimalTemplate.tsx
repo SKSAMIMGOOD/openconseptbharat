@@ -2,6 +2,7 @@
 
 import React from "react";
 import { ResumeData } from "@/types/resume";
+import { getTemplateDefaultColors, hexToRgba } from "@/constants/resume-defaults";
 import { getPhotoDimensions } from "@/lib/resume/resume-photo";
 import { Phone, Mail, Linkedin, MapPin, Globe, Twitter, Github } from "lucide-react";
 
@@ -22,6 +23,8 @@ export const ElegantMinimalTemplate: React.FC<TemplateProps> = ({ data }) => {
     awards,
     achievements,
   } = data;
+
+  const colors = data.colors || getTemplateDefaultColors(data.templateId);
 
   // Build Contact Items with Lucide Icons
   const contactItems: { icon: React.ReactNode; label: string; url?: string }[] = [];
@@ -104,16 +107,22 @@ export const ElegantMinimalTemplate: React.FC<TemplateProps> = ({ data }) => {
 
   return (
     <div className="w-full bg-white text-slate-800 font-sans p-6 sm:p-10 text-[12px] leading-relaxed select-text min-h-full">
-      {/* 1. HEADER: FULL-WIDTH MUTED-BLUE BAND WITH WHITE NAME BOX */}
-      <header className="relative w-full bg-[#94B0D5] flex items-start justify-between min-h-[46px] mb-5 pl-4 sm:pl-6 pr-4 shadow-2xs">
-        {/* Left: Blue tab offset followed by white candidate name block */}
+      {/* 1. HEADER: FULL-WIDTH ACCENT BAND WITH WHITE NAME BOX */}
+      <header
+        className="relative w-full flex items-start justify-between min-h-[46px] mb-5 pl-4 sm:pl-6 pr-4 shadow-2xs"
+        style={{ backgroundColor: colors.primaryAccent }}
+      >
+        {/* Left: Accent tab offset followed by white candidate name block */}
         <div className="flex-1 min-w-0 flex items-center my-1.5">
           <div className="bg-white px-5 sm:px-6 py-2 shadow-xs flex flex-col justify-center">
             <h1 className="text-base sm:text-lg font-bold tracking-wider text-slate-900 uppercase">
               {personalInfo.fullName?.trim() || "YOUR FULL NAME"}
             </h1>
             {personalInfo.jobTitle && (
-              <span className="text-[10px] font-semibold tracking-wider text-slate-500 uppercase mt-0.5">
+              <span
+                className="resume-job-title text-[10px] font-semibold tracking-wider uppercase mt-0.5"
+                style={{ color: colors.titleColor }}
+              >
                 {personalInfo.jobTitle}
               </span>
             )}
@@ -177,10 +186,16 @@ export const ElegantMinimalTemplate: React.FC<TemplateProps> = ({ data }) => {
         <div className="w-full md:w-[38%] shrink-0 space-y-5">
           {/* A. CONTACT CARD: Soft-blue rounded rectangle */}
           {contactItems.length > 0 && (
-            <div className="bg-[#EBF2FA] rounded-lg p-3.5 sm:p-4 space-y-2.5 shadow-2xs border border-[#94B0D5]/20">
+            <div
+              className="bg-[#EBF2FA] rounded-lg p-3.5 sm:p-4 space-y-2.5 shadow-2xs border"
+              style={{ borderColor: hexToRgba(colors.primaryAccent, 0.2) }}
+            >
               {contactItems.map((item, idx) => (
                 <div key={idx} className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-5 h-5 rounded-xs bg-[#94B0D5] flex items-center justify-center shrink-0">
+                  <div
+                    className="w-5 h-5 rounded-xs flex items-center justify-center shrink-0"
+                    style={{ backgroundColor: colors.primaryAccent }}
+                  >
                     {item.icon}
                   </div>
                   <div className="min-w-0 flex-1">
@@ -313,11 +328,17 @@ export const ElegantMinimalTemplate: React.FC<TemplateProps> = ({ data }) => {
                 {education.map((edu) => (
                   <div key={edu.id} className="relative group">
                     {/* Timeline Marker: Hollow Circle */}
-                    <div className="absolute -left-[19px] top-1 w-2.5 h-2.5 rounded-full border-2 border-[#94B0D5] bg-white ring-2 ring-white" />
+                    <div
+                      className="absolute -left-[19px] top-1 w-2.5 h-2.5 rounded-full border-2 bg-white ring-2 ring-white"
+                      style={{ borderColor: colors.primaryAccent }}
+                    />
 
                     {/* Row 1: Institution on Left, Year on Right */}
                     <div className="flex items-baseline justify-between gap-2">
-                      <h3 className="font-bold text-xs text-slate-900 uppercase tracking-wide">
+                      <h3
+                        className="font-bold text-xs text-slate-900 uppercase tracking-wide"
+                        style={{ color: colors.headingColor }}
+                      >
                         {edu.institution || "INSTITUTION"}
                       </h3>
                       {edu.graduationYear && (
@@ -367,11 +388,17 @@ export const ElegantMinimalTemplate: React.FC<TemplateProps> = ({ data }) => {
                 {experiences.map((exp) => (
                   <div key={exp.id} className="relative group">
                     {/* Timeline Marker: Hollow Circle */}
-                    <div className="absolute -left-[19px] top-1 w-2.5 h-2.5 rounded-full border-2 border-[#94B0D5] bg-white ring-2 ring-white" />
+                    <div
+                      className="absolute -left-[19px] top-1 w-2.5 h-2.5 rounded-full border-2 bg-white ring-2 ring-white"
+                      style={{ borderColor: colors.primaryAccent }}
+                    />
 
                     {/* Row 1: Job Title on Left, Dates on Right */}
                     <div className="flex items-baseline justify-between gap-2">
-                      <h3 className="font-bold text-xs text-slate-900 uppercase tracking-wide">
+                      <h3
+                        className="font-bold text-xs text-slate-900 uppercase tracking-wide"
+                        style={{ color: colors.headingColor }}
+                      >
                         {exp.jobTitle || "ROLE"}
                       </h3>
                       <span className="text-xs font-semibold text-slate-600 shrink-0">
@@ -436,7 +463,8 @@ export const ElegantMinimalTemplate: React.FC<TemplateProps> = ({ data }) => {
                           href={proj.projectUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-[11px] text-[#557fae] hover:underline"
+                          className="text-[11px] hover:underline"
+                          style={{ color: colors.primaryAccent }}
                         >
                           {proj.projectUrl.replace(/^https?:\/\/(www\.)?/, "")}
                         </a>

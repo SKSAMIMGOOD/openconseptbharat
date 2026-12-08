@@ -74,6 +74,11 @@ const nextConfig = {
         destination: "/tools/multiple-photo-maker",
         permanent: true,
       },
+      {
+        source: "/tools/raw-image-to-pdf",
+        destination: "/tools/whatsapp-image-to-clean-pdf",
+        permanent: true,
+      },
     ];
   },
   webpack: (config, { isServer }) => {

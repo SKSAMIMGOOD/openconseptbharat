@@ -232,8 +232,8 @@ describe('Raw Image to Clean PDF — Phase 1 Test Suite', () => {
       const tool = getToolById('raw-image-to-pdf');
       assert.ok(tool, 'Tool raw-image-to-pdf must be registered in TOOLS');
       assert.equal(tool.id, 'raw-image-to-pdf');
-      assert.equal(tool.name, 'Free Raw Image to Clean PDF');
-      assert.equal(tool.route, '/tools/raw-image-to-pdf');
+      assert.equal(tool.name, 'Free WhatsApp Image to Clean PDF');
+      assert.equal(tool.route, '/tools/whatsapp-image-to-clean-pdf');
       assert.equal(tool.category, 'utilities');
       assert.equal(tool.status, 'ready');
       assert.equal(tool.iconName, 'FileText');
@@ -246,7 +246,7 @@ describe('Raw Image to Clean PDF — Phase 1 Test Suite', () => {
     it('exposes raw-image-to-pdf on homepage tools listing', () => {
       const hpTool = HOMEPAGE_TOOLS.find((t) => t.id === 'raw-image-to-pdf');
       assert.ok(hpTool, 'raw-image-to-pdf must be available in HOMEPAGE_TOOLS');
-      assert.equal(hpTool.route, '/tools/raw-image-to-pdf');
+      assert.equal(hpTool.route, '/tools/whatsapp-image-to-clean-pdf');
     });
 
     it('allows discovering raw-image-to-pdf via keyword search', () => {

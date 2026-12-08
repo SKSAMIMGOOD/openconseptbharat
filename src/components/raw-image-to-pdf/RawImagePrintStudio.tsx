@@ -287,7 +287,7 @@ export const RawImagePrintStudio: React.FC<RawImagePrintStudioProps> = ({
         "bg-white dark:bg-surface-900 rounded-2xl border border-surface-200 dark:border-surface-800 shadow-xs transition-all overflow-hidden",
         className
       )}
-      aria-label="Raw Image to Clean PDF Print & Export Studio"
+      aria-label="WhatsApp Image to Clean PDF Print & Export Studio"
     >
       {/* 1. Header Bar with Expand/Collapse */}
       <div

@@ -85,11 +85,13 @@ describe("Phase 2: Individual Tool-Page SEO Optimization Test Suite", () => {
     },
     {
       id: "raw-image-to-pdf",
+      expectedSlug: "whatsapp-image-to-clean-pdf",
+      expectedFaqCount: 8,
       expectedH1:
-        "Free Online Raw Image to Clean PDF Converter – Multi-Photo Document Maker",
+        "Free WhatsApp Image to Clean PDF Converter",
       expectedTitle:
-        "Free Image to PDF Converter – Multiple Images to Clean PDF | Print Ready Designs",
-      primaryKeyword: "image to PDF converter",
+        "Free WhatsApp Image to Clean PDF Converter Online",
+      primaryKeyword: "whatsapp image to pdf converter",
     },
     {
       id: "design-studio",
@@ -148,10 +150,10 @@ describe("Phase 2: Individual Tool-Page SEO Optimization Test Suite", () => {
 
   describe("3. Frequently Asked Questions (FAQs) & Structured Data", () => {
     for (const target of targetTools) {
-      test(`Tool '${target.id}' has 4 tool-specific visible FAQs`, () => {
+      test(`Tool '${target.id}' has ${target.expectedFaqCount || 4} tool-specific visible FAQs`, () => {
         const seoData = getToolSeoData(target.id);
         assert.ok(seoData);
-        assert.equal(seoData.faqs.length, 4);
+        assert.equal(seoData.faqs.length, target.expectedFaqCount || 4);
 
         for (const faq of seoData.faqs) {
           assert.ok(faq.question.endsWith("?"), "FAQ question should end with '?'");
@@ -167,7 +169,7 @@ describe("Phase 2: Individual Tool-Page SEO Optimization Test Suite", () => {
         assert.ok(faqSchema, `FAQ schema should be generated for ${target.id}`);
         assert.equal(faqSchema["@context"], "https://schema.org");
         assert.equal(faqSchema["@type"], "FAQPage");
-        assert.equal(faqSchema.mainEntity.length, 4);
+        assert.equal(faqSchema.mainEntity.length, target.expectedFaqCount || 4);
 
         faqSchema.mainEntity.forEach((entity, index) => {
           assert.equal(entity["@type"], "Question");
@@ -214,9 +216,10 @@ describe("Phase 2: Individual Tool-Page SEO Optimization Test Suite", () => {
         assert.ok(meta);
         assert.equal(meta.title.absolute, target.expectedTitle);
         assert.ok(meta.description);
-        assert.equal(meta.alternates.canonical, `/tools/${target.id}`);
+        const expectedSlug = target.expectedSlug || target.id;
+        assert.equal(meta.alternates.canonical, `/tools/${expectedSlug}`);
         assert.equal(meta.openGraph.title, target.expectedTitle);
-        assert.equal(meta.openGraph.url, `/tools/${target.id}`);
+        assert.equal(meta.openGraph.url, `/tools/${expectedSlug}`);
         assert.equal(meta.openGraph.siteName, "Print Ready Designs");
         assert.equal(meta.twitter.title, target.expectedTitle);
       });
@@ -226,9 +229,10 @@ describe("Phase 2: Individual Tool-Page SEO Optimization Test Suite", () => {
   describe("6. Layout Files Integration & Absence of Legacy Domain", () => {
     for (const target of targetTools) {
       test(`Layout file for '${target.id}' exists and uses Print Ready Designs metadata`, () => {
+        const expectedSlug = target.expectedSlug || target.id;
         const layoutFilePath = path.resolve(
           process.cwd(),
-          `src/app/tools/${target.id}/layout.tsx`
+          `src/app/tools/${expectedSlug}/layout.tsx`
         );
         assert.ok(
           fs.existsSync(layoutFilePath),

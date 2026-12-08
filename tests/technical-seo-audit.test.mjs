@@ -105,6 +105,14 @@ describe("Phase 4: Technical SEO Audit & Verification Test Suite", () => {
       assert.ok(aliasRedirect);
       assert.equal(aliasRedirect.destination, "/tools/multiple-photo-maker");
       assert.equal(aliasRedirect.permanent, true);
+
+      // Renamed WhatsApp Image to Clean PDF route redirect
+      const whatsappPdfRedirect = redirects.find(
+        (r) => r.source === "/tools/raw-image-to-pdf"
+      );
+      assert.ok(whatsappPdfRedirect);
+      assert.equal(whatsappPdfRedirect.destination, "/tools/whatsapp-image-to-clean-pdf");
+      assert.equal(whatsappPdfRedirect.permanent, true);
     });
   });
 

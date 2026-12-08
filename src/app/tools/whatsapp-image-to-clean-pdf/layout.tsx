@@ -3,7 +3,7 @@ import { generateToolMetadata } from "@/constants/tool-seo";
 
 export const metadata: Metadata = generateToolMetadata("raw-image-to-pdf");
 
-export default function RawImageToPdfLayout({
+export default function WhatsAppImageToCleanPdfLayout({
   children,
 }: {
   children: React.ReactNode;

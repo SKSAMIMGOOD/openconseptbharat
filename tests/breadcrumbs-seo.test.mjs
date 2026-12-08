@@ -92,9 +92,9 @@ describe("SEO Breadcrumb Navigation & BreadcrumbList Structured Data", () => {
     {
       toolId: "raw-image-to-pdf",
       expectedCategory: "Utilities",
-      expectedToolName: "Free Raw Image to Clean PDF",
+      expectedToolName: "WhatsApp Image to Clean PDF",
       expectedCategoryPath: "/tools?category=utilities",
-      expectedToolPath: "/tools/raw-image-to-pdf",
+      expectedToolPath: "/tools/whatsapp-image-to-clean-pdf",
     },
     {
       toolId: "design-studio",

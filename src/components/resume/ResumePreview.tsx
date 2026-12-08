@@ -11,7 +11,7 @@ import { CreativeTemplate } from "./templates/CreativeTemplate";
 import { StudentFresherTemplate } from "./templates/StudentFresherTemplate";
 import { ElegantMinimalTemplate } from "./templates/ElegantMinimalTemplate";
 import { generateResumePdf, downloadPdfBuffer } from "@/lib/resume/resume-pdf";
-import { DEFAULT_TYPOGRAPHY, getTemplateDefaultColors } from "@/constants/resume-defaults";
+import { DEFAULT_TYPOGRAPHY, getTemplateDefaultColors, hexToRgba } from "@/constants/resume-defaults";
 
 function getFontFamilyCss(fontFamily?: string): string {
   switch (fontFamily) {
@@ -262,11 +262,13 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({ data, onNotify }) 
                   .resume-color-root header h1 {
                     color: ${colors.nameColor} !important;
                   }
-                  .resume-color-root header p {
+                  .resume-color-root header p,
+                  .resume-color-root header .resume-job-title {
                     color: ${colors.titleColor} !important;
                   }
                   .resume-color-root h2,
-                  .resume-color-root h2 span {
+                  .resume-color-root h2 span,
+                  .resume-color-root h3.text-violet-800 {
                     color: ${colors.headingColor} !important;
                   }
                   .resume-color-root p,
@@ -300,22 +302,52 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({ data, onNotify }) 
                   .resume-color-root .border-neutral-900 {
                     border-color: ${colors.dividerColor} !important;
                   }
-                  .resume-color-root svg.lucide {
+                  .resume-color-root .border-brand-200,
+                  .resume-color-root .border-violet-200,
+                  .resume-color-root .border-violet-300,
+                  .resume-color-root .border-teal-400 {
+                    border-color: ${hexToRgba(colors.dividerColor, 0.45)} !important;
+                  }
+                  .resume-color-root .border-brand-100\/60,
+                  .resume-color-root .border-violet-100,
+                  .resume-color-root .border-teal-100 {
+                    border-color: ${hexToRgba(colors.primaryAccent, 0.2)} !important;
+                  }
+                  .resume-color-root svg.lucide:not(.text-white) {
                     color: ${colors.primaryAccent} !important;
                     stroke: ${colors.primaryAccent} !important;
                   }
+                  .resume-color-root svg.lucide.text-white {
+                    color: #ffffff !important;
+                    stroke: #ffffff !important;
+                  }
                   .resume-color-root .text-brand-600,
                   .resume-color-root .text-brand-700,
+                  .resume-color-root .text-brand-800,
                   .resume-color-root .text-violet-600,
                   .resume-color-root .text-violet-700,
+                  .resume-color-root .text-violet-800,
+                  .resume-color-root .text-violet-900,
                   .resume-color-root .text-teal-600,
-                  .resume-color-root .text-teal-700 {
+                  .resume-color-root .text-teal-700,
+                  .resume-color-root .text-teal-800,
+                  .resume-color-root .text-teal-900 {
                     color: ${colors.primaryAccent} !important;
                   }
                   .resume-color-root .bg-violet-600,
                   .resume-color-root .bg-brand-600,
                   .resume-color-root .bg-teal-600 {
                     background-color: ${colors.primaryAccent} !important;
+                  }
+                  .resume-color-root .bg-violet-100,
+                  .resume-color-root .bg-violet-50,
+                  .resume-color-root .bg-brand-50 {
+                    background-color: ${hexToRgba(colors.primaryAccent, 0.1)} !important;
+                  }
+                  .resume-color-root .bg-violet-50\/40,
+                  .resume-color-root .bg-teal-50\/40,
+                  .resume-color-root .bg-brand-50\/50 {
+                    background-color: ${hexToRgba(colors.primaryAccent, 0.06)} !important;
                   }
                 `,
               }}

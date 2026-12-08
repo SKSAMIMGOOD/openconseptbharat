@@ -34,7 +34,7 @@ export const TOOL_TO_GUIDE_MAP: Record<string, { slug: string; title: string }> 
   },
   "raw-image-to-pdf": {
     slug: "straighten-crooked-document-photo",
-    title: "How to Straighten and Convert Document Photos to Clean PDF",
+    title: "How to Straighten and Convert WhatsApp & Document Photos to Clean PDF",
   },
   "design-studio": {
     slug: "crop-aadhaar-card-pvc-printing",

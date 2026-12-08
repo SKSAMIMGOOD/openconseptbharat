@@ -105,7 +105,7 @@ export const RawImageToPdfWorkspace: React.FC = () => {
               </div>
               <div className="flex items-center gap-2">
                 <h2 className="text-lg font-bold text-surface-900 dark:text-surface-100">
-                  Raw Image to Clean PDF
+                  WhatsApp Image to Clean PDF
                 </h2>
                 <Badge variant="brand" size="sm">
                   Phase 4: A4 Print & Multi-Page PDF Studio
@@ -113,7 +113,7 @@ export const RawImageToPdfWorkspace: React.FC = () => {
               </div>
             </div>
             <p className="mt-1 text-xs sm:text-sm text-surface-600 dark:text-surface-400">
-              Crop document perspectives, enhance brightness/contrast, erase unwanted marks, highlight text, add watermarks, and compile print-ready A4 PDFs — 100% in browser memory.
+              Crop document perspectives from WhatsApp photos or any raw image, enhance brightness/contrast, erase unwanted marks, highlight text, add watermarks, and compile print-ready A4 PDFs — 100% in browser memory.
             </p>
           </div>
 

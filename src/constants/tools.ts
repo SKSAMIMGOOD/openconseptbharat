@@ -271,14 +271,14 @@ export const TOOLS: ToolMetadata[] = [
   },
   {
     id: "raw-image-to-pdf",
-    name: "Free Raw Image to Clean PDF",
+    name: "Free WhatsApp Image to Clean PDF",
     category: "utilities",
     categories: ["utilities", "document", "image-tools", "pdf"],
     shortDescription:
-      "Transform smartphone photos of documents, notes and receipts into clean, straightened multi-page A4 PDFs.",
+      "Convert WhatsApp document images, smartphone photos, notes and receipts into clean, straightened, print-ready PDFs for free.",
     description:
-      "Upload up to 20 document photographs to straighten perspective distortion, enhance contrast and readability, annotate, and compile into a single print-ready A4 PDF in browser memory.",
-    route: "/tools/raw-image-to-pdf",
+      "Upload up to 20 WhatsApp document images, gallery pictures, or raw smartphone photos to straighten perspective distortion, enhance contrast and readability, annotate, and compile into a single print-ready A4 PDF in browser memory.",
+    route: "/tools/whatsapp-image-to-clean-pdf",
     status: "ready",
     badge: "Multi-Image PDF",
     iconName: "FileText",

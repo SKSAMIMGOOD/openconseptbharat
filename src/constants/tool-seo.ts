@@ -35,6 +35,7 @@ export interface ToolCategoryHighlight {
 
 export interface ToolSeoData {
   toolId: string;
+  canonicalPath?: string;
   h1: string;
   seoTitle: string;
   metaDescription: string;
@@ -593,9 +594,9 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
     relatedTools: [
       {
         toolId: "raw-image-to-pdf",
-        title: "Raw Image to Clean PDF",
-        href: "/tools/raw-image-to-pdf",
-        description: "Transform up to 20 multi-page mobile photos into a compiled A4 document PDF.",
+        title: "Free WhatsApp Image to Clean PDF",
+        href: "/tools/whatsapp-image-to-clean-pdf",
+        description: "Transform up to 20 WhatsApp document photos or mobile images into a compiled A4 PDF.",
       },
       {
         toolId: "document-studio",
@@ -994,72 +995,92 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
   },
   "raw-image-to-pdf": {
     toolId: "raw-image-to-pdf",
-    h1: "Free Online Raw Image to Clean PDF Converter – Multi-Photo Document Maker",
-    seoTitle:
-      "Free Image to PDF Converter – Multiple Images to Clean PDF | Print Ready Designs",
+    canonicalPath: "/tools/whatsapp-image-to-clean-pdf",
+    h1: "Free WhatsApp Image to Clean PDF Converter",
+    seoTitle: "Free WhatsApp Image to Clean PDF Converter Online",
     metaDescription:
-      "Convert multiple images into a clean document PDF online for free. Straighten crooked photos, enhance contrast, reorder pages, and export A4 PDFs locally with zero uploads.",
-    primaryKeyword: "image to PDF converter",
+      "Convert WhatsApp document photos into clean, print-ready PDFs for free. Crop, straighten and enhance up to 20 images online. No software required.",
+    primaryKeyword: "whatsapp image to pdf converter",
     keywords: [
-      "free image to PDF converter",
+      "whatsapp image to pdf",
+      "whatsapp image to clean pdf",
+      "convert whatsapp image to pdf",
+      "whatsapp document photo to pdf",
       "image to PDF converter",
-      "multiple images to PDF",
       "clean document PDF online",
-      "convert photos to PDF",
+      "straighten document photo to pdf",
+      "raw image to clean pdf",
+      "mobile photo to pdf converter",
       "JPG to PDF converter free",
-      "PNG to PDF online",
-      "scan documents to PDF",
-      "clean image to PDF",
-      "photo to PDF converter",
     ],
     intro:
-      "Transform smartphone photos of paper documents, receipts, contracts, and study notes into crisp, multi-page A4 PDFs directly in your browser. Correct 4-corner perspective distortion, optimize contrast for printer clarity, arrange page sequences, and generate professional documents with 100% client-side privacy.",
+      "Convert WhatsApp document photos and smartphone images into clean, professional, print-ready PDFs. Easily crop, straighten and enhance document images directly in your browser for free—whether they come from WhatsApp downloads, your phone gallery, or raw camera captures.",
     howToUse: [
       {
         step: 1,
-        title: "Upload Up to 20 Document Photos",
+        title: "Upload WhatsApp or Gallery Document Photos",
         description:
-          "Select up to 20 photos (JPG, PNG, or WebP) of physical paperwork, bills, receipts, or notes taken with your phone or camera.",
+          "Select up to 20 images (JPG, PNG, or WebP) from WhatsApp downloads, your phone gallery, or raw camera photos of bills, notes, and receipts.",
       },
       {
         step: 2,
-        title: "Crop Perspective & Straighten",
+        title: "Crop Perspective & Straighten Crooked Pages",
         description:
-          "Use the interactive 4-point corner handles to eliminate skew and perspective distortion, producing flat, scanner-like rectangular pages.",
+          "Use the interactive corner and edge crop handles to eliminate skew and perspective distortion, turning tilted mobile photos into flat rectangular pages.",
       },
       {
         step: 3,
-        title: "Enhance Contrast & Adjust Readability",
+        title: "Enhance Contrast & Clean Up Readability",
         description:
-          "Apply calibrated black-and-white or high-contrast filters to remove shadows, background noise, and brighten document text for clear printing.",
+          "Adjust brightness, contrast, and document enhancement filters to reduce shadows and brighten text for crisp printing, or add optional annotations.",
       },
       {
         step: 4,
-        title: "Reorder Pages & Export Clean A4 PDF",
+        title: "Reorder Pages & Download Clean A4 PDF",
         description:
-          "Drag to rearrange page sequences, verify thumbnail previews, and compile a standardized multi-page 300 DPI A4 PDF ready to download or print.",
+          "Drag to arrange your page sequence, verify thumbnail previews, and export a print-ready multi-page A4 PDF directly from your browser.",
       },
     ],
     faqs: [
       {
-        question: "How does client-side image to PDF conversion work?",
+        question: "How do I convert WhatsApp images to a clean PDF?",
         answer:
-          "Images are processed directly within your browser's local memory using HTML5 Canvas and client-side PDF synthesis libraries. No image bytes or personal documents are uploaded to external cloud servers.",
+          "Save the document photos from WhatsApp to your device, upload up to 20 images into the tool, crop and straighten each page using the perspective handles, adjust brightness or contrast if needed, and click download to generate your clean A4 PDF.",
       },
       {
-        question: "Can I combine multiple JPG, PNG, and WebP images into one PDF?",
+        question: "Can I convert multiple WhatsApp images into one PDF?",
         answer:
-          "Yes. You can upload up to 20 mixed JPG, PNG, and WebP photos. The tool compiles them into a single, cohesive multi-page A4 document with consistent margins and orientation.",
+          "Yes. You can upload up to 20 mixed JPG, PNG, or WebP images at once, reorder the pages in any sequence, and compile them into a single multi-page A4 PDF.",
       },
       {
-        question: "How does perspective cropping correct tilted smartphone photos?",
+        question: "Is the WhatsApp Image to PDF converter free?",
         answer:
-          "The 4-corner perspective unwarping algorithm maps angled quadrilateral document corners into true right-angled rectangles, straightening keystoned phone photos into scanner-quality pages.",
+          "Yes. The converter is completely free to use in your browser with no account sign-up, no watermarks added by the tool, and no software installation required.",
       },
       {
-        question: "Are my uploaded receipts or personal documents stored anywhere?",
+        question: "Can I straighten crooked WhatsApp document photos?",
         answer:
-          "No. Zero server transmission or retention takes place. All images, perspective adjustments, and generated PDF pages exist only ephemerally in browser RAM and vanish when you close the tab.",
+          "Yes. The built-in perspective cropper lets you drag corner and edge handles around tilted or angled document photos to straighten them into clean, flat rectangular pages.",
+      },
+      {
+        question: "Can I convert blurry or dark document photos into PDFs?",
+        answer:
+          "Yes, you can upload dark or uneven document photos and use brightness, contrast, and black-and-white or document enhancement filters to improve legibility for printing. Note that enhancement improves contrast and tone, and cannot reconstruct missing or completely unreadable text.",
+      },
+      {
+        question: "Are my WhatsApp images processed locally?",
+        answer:
+          "Yes. All image cropping, enhancement, and PDF generation happen 100% locally inside your web browser memory. Your files are never uploaded to external servers, and this tool does not connect to WhatsApp or access your chats.",
+      },
+      {
+        question: "Can I convert images from my phone gallery?",
+        answer:
+          "Yes. You can upload any supported JPG, PNG, or WebP image from any source—including your phone gallery, camera, computer folders, or WhatsApp downloads.",
+      },
+      {
+        question: "How many images can I convert at once?",
+        answer:
+          "You can upload and combine up to 20 images per PDF (up to 5 MB per image file) in a single multi-page document.",
       },
     ],
     relatedTools: [
@@ -1337,7 +1358,7 @@ export function generateToolMetadata(toolId: string): Metadata {
     return {};
   }
 
-  const toolUrl = `/tools/${toolId}`;
+  const toolUrl = seo.canonicalPath || `/tools/${toolId}`;
 
   return {
     title: {

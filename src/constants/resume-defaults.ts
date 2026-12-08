@@ -214,6 +214,24 @@ export function isValidHexColor(hex: string): boolean {
   return /^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(hex.trim());
 }
 
+export function hexToRgba(hex: string, alpha: number): string {
+  if (!hex || typeof hex !== "string") {
+    return `rgba(26, 71, 153, ${alpha})`;
+  }
+  let clean = hex.replace("#", "").trim();
+  if (clean.length === 3) {
+    clean = clean.split("").map((c) => c + c).join("");
+  }
+  const num = parseInt(clean, 16);
+  if (isNaN(num) || clean.length !== 6) {
+    return `rgba(26, 71, 153, ${alpha})`;
+  }
+  const r = (num >> 16) & 255;
+  const g = (num >> 8) & 255;
+  const b = num & 255;
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
 export const RESUME_FONT_FAMILIES: {
   id: ResumeFontFamily;
   name: string;
