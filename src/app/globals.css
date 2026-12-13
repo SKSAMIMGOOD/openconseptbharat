@@ -305,3 +305,31 @@ body {
     margin: 0 !important;
   }
 }
+
+/* Question Paper Maker: scoped independent scroll regions with hidden scrollbars */
+.qpm-scroll-region {
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.qpm-scroll-region::-webkit-scrollbar {
+  display: none;
+}
+
+.qpm-scroll-region-xy {
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.qpm-scroll-region-xy::-webkit-scrollbar {
+  display: none;
+}

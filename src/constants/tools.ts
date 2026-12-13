@@ -335,6 +335,30 @@ export const TOOLS: ToolMetadata[] = [
     fileAccept: ["application/pdf", "image/jpeg", "image/png"],
     maxFileSizeMB: 30,
   },
+  {
+    id: "question-paper-maker",
+    name: "Question Paper Maker",
+    category: "utilities",
+    categories: ["utilities", "document"],
+    shortDescription:
+      "Create professional examination papers with automatic marks, multilingual typing, customizable templates and print-ready PDF downloads.",
+    description:
+      "Create professional school, college, and university examination papers with 16 question types, 6 templates, 15 supported languages, automatic marks calculation, answer keys, and print-ready PDF/PNG/JPG/ZIP exports directly in browser memory.",
+    route: "/question-paper-maker",
+    status: "ready",
+    badge: "New",
+    iconName: "FileText",
+    features: [
+      "16 question types & visual math equations",
+      "6 professional templates (School to University)",
+      "15 languages with offline phonetic typing",
+      "Automatic marks, Answer Keys & Exam Sets",
+      "Print-ready PDF, PNG, JPG, ZIP & Print",
+      "100% browser-only with zero uploads",
+    ],
+    fileAccept: [],
+    maxFileSizeMB: 20,
+  },
 ];
 
 /**

@@ -67,7 +67,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const guideRoutes: MetadataRoute.Sitemap = GUIDES.map((guide) => ({
     url: `${baseUrl}/guides/${guide.slug}`,
-    lastModified,
+    lastModified: new Date(guide.updatedAt),
     changeFrequency: "weekly",
     priority: 0.8,
   }));

@@ -54,7 +54,12 @@ export interface GuideItem {
   seoTitle: string;
   metaDescription: string;
   primaryKeyword: string;
-  category: "ID Card Printing" | "Passport Photos" | "Document Processing" | "Career Tools";
+  category:
+    | "ID Card Printing"
+    | "Passport Photos"
+    | "Document Processing"
+    | "Career Tools"
+    | "Education Tools";
   readTime: string;
   publishedAt: string;
   updatedAt: string;
@@ -935,6 +940,378 @@ export const GUIDES: GuideItem[] = [
     relatedGuides: [
       "indian-passport-size-photo-guide",
       "straighten-crooked-document-photo",
+    ],
+  },
+  {
+    slug: "how-to-make-question-paper-online-free",
+    title: "How to Make a Question Paper Online for Free",
+    seoTitle: "How to Make a Question Paper Online for Free (Step-by-Step) | Print Ready Designs",
+    metaDescription:
+      "Learn how to create school, college, and university question papers online for free with automatic marks calculation, 6 templates, 15 languages, and print-ready PDF export.",
+    primaryKeyword: "how to make a question paper online for free",
+    category: "Education Tools",
+    readTime: "5 min read",
+    publishedAt: "2026-12-12",
+    updatedAt: "2026-12-12",
+    author: "Print Ready Designs Editorial Team",
+    summary:
+      "Complete workflow for setting up exam metadata, adding multiple question types, calculating marks automatically, choosing a print template, and exporting PDFs in your browser.",
+    introduction:
+      "Formatting an examination paper in a generic word processor often causes misaligned marks, broken columns, and shifting question numbers. With the Print Ready Designs Question Paper Maker, teachers can author structured question papers in browser memory, calculate marks automatically, and export consistent PDF, PNG, JPG, or printed pages without creating an account.",
+    keySpecs: [
+      { label: "Supported Question Types", value: "16 formats (MCQ to Case Study)" },
+      { label: "Paper Templates", value: "6 print-ready layouts" },
+      { label: "Paper Sizes", value: "A4, A5, A3, Letter, Legal" },
+      { label: "Account / Storage", value: "No login • Temporary browser memory" },
+    ],
+    steps: [
+      {
+        stepNumber: 1,
+        title: "Select Education Level & Exam Details",
+        description:
+          "Open the Exam Settings panel and select your education category (Pre-primary, Primary, Secondary, Higher Secondary, Undergraduate, Postgraduate, Competitive, or Custom). Enter the institution name, optional logo, subject, paper code, date, and duration.",
+        tip: "Use the built-in examination name presets or type any custom exam title.",
+      },
+      {
+        stepNumber: 2,
+        title: "Add Question Sections & Questions",
+        description:
+          "Use the Question Editor on the left to add sections such as Multiple Choice, Fill in the Blanks, True/False, Match the Columns, Short Answer, or Long Answer. You can add multiple sections of the same type and reorder them at any time.",
+      },
+      {
+        stepNumber: 3,
+        title: "Configure Marks & Attempt Rules",
+        description:
+          "Set default marks per question at the section level, apply individual question overrides (including decimal marks), or specify attempt rules such as 'Attempt any 5 out of 7'. The marks engine updates full marks automatically.",
+      },
+      {
+        stepNumber: 4,
+        title: "Choose a Template & Export PDF",
+        description:
+          "Pick from Classic School, Compact Exam, University, Kids Worksheet, Coaching Test, or Modern Exam, review the live paginated preview, and download print-ready PDF, PNG, JPG, ZIP, or an editable .qpaper project file.",
+      },
+    ],
+    commonMistakes: [
+      {
+        mistake: "Leaving empty placeholder questions counted in manual totals",
+        fix: "The built-in marks engine ignores blank draft placeholders and warns you if your manual Full Marks differs from the calculated section total.",
+      },
+      {
+        mistake: "Closing the tab without downloading a project backup",
+        fix: "Because examination content is kept strictly in temporary browser memory and never auto-saved, always click Save Project (.qpaper) before closing if you want to edit later.",
+      },
+      {
+        mistake: "Using a single question type for mixed-format exams",
+        fix: "Add separate sections for objective, matching, comprehension, and descriptive questions so each section gets its own default marks, instructions, and numbering.",
+      },
+    ],
+    faqs: [
+      {
+        question: "Do I need to install any font or software to make a paper?",
+        answer:
+          "No. Everything runs in your browser and regional Noto fonts are loaded on demand when you select a regional language.",
+      },
+      {
+        question: "Can I print a double-column question paper to save pages?",
+        answer:
+          "Yes. In Page Layout settings (or by selecting Compact Exam / Coaching Test), switch to Double Column and the layout engine wraps and paginates both columns cleanly.",
+      },
+      {
+        question: "Is there any limit on the number of questions or pages?",
+        answer:
+          "No artificial limit is enforced. The pagination engine flows multi-page papers cleanly across A4, A5, A3, Letter, and Legal paper sizes.",
+      },
+    ],
+    relatedTool: {
+      id: "question-paper-maker",
+      name: "Question Paper Maker",
+      route: "/question-paper-maker",
+      description:
+        "Create professional examination papers with automatic marks, 15 languages, 6 templates, and print-ready PDF downloads.",
+      badge: "New",
+    },
+    relatedGuides: [
+      "create-bengali-question-paper-english-keyboard",
+      "make-maths-question-paper-with-equations",
+      "create-question-papers-with-answer-keys-multiple-sets",
+    ],
+  },
+  {
+    slug: "create-bengali-question-paper-english-keyboard",
+    title: "How to Create a Bengali Question Paper Using an English Keyboard",
+    seoTitle: "How to Create a Bengali Question Paper Using an English Keyboard | Print Ready Designs",
+    metaDescription:
+      "Type Bengali (বাংলা) question papers using a normal English QWERTY keyboard with offline browser-side phonetic transliteration, word suggestions, and Noto Serif Bengali PDF export.",
+    primaryKeyword: "create bengali question paper using english keyboard",
+    category: "Education Tools",
+    readTime: "4 min read",
+    publishedAt: "2026-12-12",
+    updatedAt: "2026-12-12",
+    author: "Print Ready Designs Editorial Team",
+    summary:
+      "Step-by-step guide to typing Bengali question papers phonetically with an English keyboard, handling mixed English-Bengali terms, and exporting crisp Bengali Unicode PDFs.",
+    introduction:
+      "Teachers preparing Bengali-medium or bilingual school and college question papers often struggle with desktop Bijoy/Avro installations. Our Question Paper Maker includes an offline, browser-side Bengali phonetic typing engine that lets you type naturally on a standard English keyboard and select accurate Bengali Unicode suggestions.",
+    keySpecs: [
+      { label: "Typing Mode", value: "Offline browser-side phonetic" },
+      { label: "Bengali Fonts", value: "Noto Sans Bengali & Noto Serif Bengali" },
+      { label: "Numbering Support", value: "Bengali numerals (১, ২, ৩) & letters (ক, খ, গ)" },
+      { label: "Privacy", value: "Zero remote transliteration APIs" },
+    ],
+    steps: [
+      {
+        stepNumber: 1,
+        title: "Set Paper & Typing Language to Bengali",
+        description:
+          "Open Exam Settings → Language and set Paper Language to Bengali (বাংলা) for localized headings and numerals, and set Typing Language to Bengali for phonetic input.",
+        tip: "Interface Language can remain English or switch to Bengali independently without altering your typed questions.",
+      },
+      {
+        stepNumber: 2,
+        title: "Type Phonetically with Your English Keyboard",
+        description:
+          "Click any question prompt or option field and type Romanized Bengali words (for example, 'bangla', 'prashna', 'uttar', or 'shrenibibhag'). Pick from the floating suggestion bar or press Space/Enter to commit.",
+      },
+      {
+        stepNumber: 3,
+        title: "Mix English Terms Effortlessly",
+        description:
+          "Use the English Bypass toggle in the Language Input Toolbar (or choose the original Roman word from the candidate list) whenever you need scientific terms, formulas, or English words inside a Bengali question.",
+      },
+      {
+        stepNumber: 4,
+        title: "Preview & Export Bengali Print-Ready PDF",
+        description:
+          "Wait for the Bengali font readiness indicator, inspect line wrapping and Bengali numbering in the live preview, and export as PDF, PNG, JPG, or Print.",
+      },
+    ],
+    commonMistakes: [
+      {
+        mistake: "Expecting changing Paper Language to auto-translate existing English text",
+        fix: "Changing Paper Language updates paper labels, default section instructions, and numeral styles without overwriting your authored question text.",
+      },
+      {
+        mistake: "Copying legacy ANSI/Bijoy encoded text into Unicode fields",
+        fix: "Use standard Unicode Bengali or type directly with the built-in phonetic engine so conjuncts and PDFs render cleanly.",
+      },
+      {
+        mistake: "Exporting before regional fonts finish loading",
+        fix: "Check the font readiness status in Language Settings; the export controller waits for required Noto Bengali fonts before building your PDF or PNG.",
+      },
+    ],
+    faqs: [
+      {
+        question: "Does Bengali phonetic typing send my text to any external server?",
+        answer:
+          "No. All phonetic conversion and word suggestions run locally inside your browser using offline adapters.",
+      },
+      {
+        question: "Which other Indian languages support offline phonetic typing?",
+        answer:
+          "Alongside Bengali, offline phonetic adapters are active for Hindi, Assamese, Odia, Urdu, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi (Gurmukhi), Sanskrit, and Nepali.",
+      },
+      {
+        question: "Can I use Bengali numerals and letters for question numbering?",
+        answer:
+          "Yes. Setting the paper language to Bengali enables Bengali numerals (১, ২, ৩) and Bengali option/section labels (ক, খ, গ) automatically.",
+      },
+    ],
+    relatedTool: {
+      id: "question-paper-maker",
+      name: "Question Paper Maker",
+      route: "/question-paper-maker",
+      description:
+        "Create Bengali and multilingual question papers with offline phonetic typing and Noto fonts.",
+      badge: "New",
+    },
+    relatedGuides: [
+      "how-to-make-question-paper-online-free",
+      "make-maths-question-paper-with-equations",
+    ],
+  },
+  {
+    slug: "make-maths-question-paper-with-equations",
+    title: "How to Make a Mathematics Question Paper with Equations",
+    seoTitle: "How to Make a Mathematics Question Paper with Equations | Print Ready Designs",
+    metaDescription:
+      "Build mathematics and science question papers online with fractions, square roots, exponents, Greek symbols, scientific notation, and crisp PDF export.",
+    primaryKeyword: "make mathematics question paper with equations",
+    category: "Education Tools",
+    readTime: "4 min read",
+    publishedAt: "2026-12-12",
+    updatedAt: "2026-12-12",
+    author: "Print Ready Designs Editorial Team",
+    summary:
+      "Learn how to use the visual Math Equation Modal and Special Character Picker to write fractions, roots, powers, and numerical problems cleanly.",
+    introduction:
+      "Typing algebraic expressions, fractions, surds, and trigonometric identities in plain text quickly becomes unreadable for students. Our Question Paper Maker includes a visual equation builder and symbol picker so mathematics and physics teachers can compose clean equations inside MCQs, numericals, and long-answer questions.",
+    keySpecs: [
+      { label: "Equation Structures", value: "Fractions, roots, powers, subscripts, matrices" },
+      { label: "Symbol Picker", value: "Greek letters, operators, geometry & set symbols" },
+      { label: "Question Types", value: "Numerical Problems, MCQ, Short & Long Answer" },
+      { label: "Export Fidelity", value: "Exact match between live preview and PDF/PNG" },
+    ],
+    steps: [
+      {
+        stepNumber: 1,
+        title: "Add a Numerical or Math Question Section",
+        description:
+          "Select Numerical Problems, Multiple Choice, Short Answer, or Long Answer from the Question Editor to create your mathematics section.",
+      },
+      {
+        stepNumber: 2,
+        title: "Open the Math Equation Editor",
+        description:
+          "Click the Equation button in the question's Rich Content Toolbar to open the visual Math Equation Modal. Insert fractions, square roots, nth roots, superscripts, subscripts, or Greek symbols.",
+        tip: "You can also insert common math and science symbols directly via the Special Character Picker.",
+      },
+      {
+        stepNumber: 3,
+        title: "Attach Diagrams or Graph Images if Needed",
+        description:
+          "For geometry, mensuration, or physics problems, use Image-based or Diagram question fields to attach clean local figures with optional captions.",
+      },
+      {
+        stepNumber: 4,
+        title: "Verify Equation Spacing & Export",
+        description:
+          "Check how equations wrap across single or double columns in the live preview, then download a print-ready PDF or PNG sheet.",
+      },
+    ],
+    commonMistakes: [
+      {
+        mistake: "Using ambiguous slash notation like 1/2x+3 instead of structured fractions",
+        fix: "Use the Equation Editor fraction builder so numerators and denominators render clearly for students.",
+      },
+      {
+        mistake: "Forgetting to allocate answer space for rough work or steps",
+        fix: "Enable answer writing lines or box spaces in Numerical Problems and Short/Long Answer sections for worksheet-style printouts.",
+      },
+      {
+        mistake: "Placing wide equations in narrow columns without checking preview",
+        fix: "Always inspect the live preview when using Double Column layout so long equations wrap or stay legible without clipping.",
+      },
+    ],
+    faqs: [
+      {
+        question: "Can I include decimal marks like 1.5 or 2.5 for step-marked math questions?",
+        answer:
+          "Yes. Both section default marks and individual question mark overrides support decimal values.",
+      },
+      {
+        question: "Can I write equations inside MCQ answer options too?",
+        answer:
+          "Yes. Equations and mathematical symbols can be inserted in both question prompts and MCQ options.",
+      },
+      {
+        question: "Do math equations export crisply in PDF and PNG?",
+        answer:
+          "Yes. Both live preview and PDF/PNG/JPG exports use the same authoritative layout representation.",
+      },
+    ],
+    relatedTool: {
+      id: "question-paper-maker",
+      name: "Question Paper Maker",
+      route: "/question-paper-maker",
+      description:
+        "Author mathematics question papers with visual equations, numericals, and print-ready PDFs.",
+      badge: "New",
+    },
+    relatedGuides: [
+      "how-to-make-question-paper-online-free",
+      "create-question-papers-with-answer-keys-multiple-sets",
+    ],
+  },
+  {
+    slug: "create-question-papers-with-answer-keys-multiple-sets",
+    title: "How to Create Question Papers with Answer Keys and Multiple Sets",
+    seoTitle: "How to Create Question Papers with Answer Keys and Multiple Sets | Print Ready Designs",
+    metaDescription:
+      "Generate teacher-entered Answer Keys and shuffled Set A, Set B, Set C, and Set D examination papers in your browser with matching set-wise keys.",
+    primaryKeyword: "question paper maker with answer key and multiple sets",
+    category: "Education Tools",
+    readTime: "4 min read",
+    publishedAt: "2026-12-12",
+    updatedAt: "2026-12-12",
+    author: "Print Ready Designs Editorial Team",
+    summary:
+      "How to record expected answers during authoring, switch to Answer Key mode, and generate shuffled Set A/B/C/D papers with matching answer keys.",
+    introduction:
+      "Coaching institutes and schools often need multiple shuffled examination sets (Set A, Set B, Set C, Set D) along with an accurate answer key for evaluation. Our Question Paper Maker lets you record optional correct answers while authoring and generate both set-specific papers and matching answer keys locally in your browser.",
+    keySpecs: [
+      { label: "Answer Key Source", value: "Teacher-entered correct options & expected answers" },
+      { label: "Exam Sets", value: "Shuffled Set A / B / C / D variants" },
+      { label: "Student Paper Privacy", value: "Answers never shown on student paper output" },
+      { label: "Reusable Collections", value: "Manual .qbank Question Bank export/import" },
+    ],
+    steps: [
+      {
+        stepNumber: 1,
+        title: "Enter Optional Correct Answers While Authoring",
+        description:
+          "For MCQs, Multiple Correct, True/False, Assertion-Reason, or descriptive questions, mark the correct option or fill in the expected answer field. Student papers keep these hidden.",
+      },
+      {
+        stepNumber: 2,
+        title: "Generate Shuffled Examination Sets",
+        description:
+          "Click Exam Sets in the workspace header to configure Set A, Set B, Set C, or Set D with deterministic question/option shuffling and clear set labels.",
+      },
+      {
+        stepNumber: 3,
+        title: "Preview & Export Set-Specific Answer Keys",
+        description:
+          "Switch the preview output mode to Answer Key (Compact or Detailed) to verify each set's answers, then export as PDF, PNG, JPG, or Print.",
+      },
+      {
+        stepNumber: 4,
+        title: "Save Reusable Questions to a Question Bank",
+        description:
+          "Open the Question Bank dialog to save selected questions into a local .qbank file that you can import into future examinations.",
+      },
+    ],
+    commonMistakes: [
+      {
+        mistake: "Assuming answer keys are AI-generated automatically",
+        fix: "Answer keys are compiled strictly from the correct options and expected answers entered by the teacher—no external AI services are used.",
+      },
+      {
+        mistake: "Printing Set B with Set A's answer key",
+        fix: "Always preview and export the matching set-specific Answer Key directly from the Exam Sets dialog.",
+      },
+      {
+        mistake: "Expecting deleted MCQ options to keep stale answer references",
+        fix: "Options use stable identifiers so reordering or deleting options never corrupts the selected correct answer.",
+      },
+    ],
+    faqs: [
+      {
+        question: "Do student question papers accidentally show the selected correct answers?",
+        answer:
+          "No. Correct answers are only displayed when you explicitly switch to Answer Key output mode.",
+      },
+      {
+        question: "How many examination sets can I generate?",
+        answer:
+          "You can generate Set A, Set B, Set C, and Set D variants with shuffled question and option orders.",
+      },
+      {
+        question: "Can I reuse questions across different exams?",
+        answer:
+          "Yes. Save questions to a local .qbank file via the Question Bank dialog and import them into any future paper.",
+      },
+    ],
+    relatedTool: {
+      id: "question-paper-maker",
+      name: "Question Paper Maker",
+      route: "/question-paper-maker",
+      description:
+        "Build exam papers with shuffled Set A/B/C/D variants, teacher Answer Keys, and .qbank collections.",
+      badge: "New",
+    },
+    relatedGuides: [
+      "how-to-make-question-paper-online-free",
+      "make-maths-question-paper-with-equations",
     ],
   },
 ];

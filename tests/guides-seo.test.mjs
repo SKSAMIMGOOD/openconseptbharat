@@ -26,11 +26,15 @@ describe("Phase 3: Helpful Content & SEO Guides Test Suite", () => {
     "print-multiple-passport-photos-a4",
     "straighten-crooked-document-photo",
     "create-ats-friendly-resume",
+    "how-to-make-question-paper-online-free",
+    "create-bengali-question-paper-english-keyboard",
+    "make-maths-question-paper-with-equations",
+    "create-question-papers-with-answer-keys-multiple-sets",
   ];
 
   describe("1. Guide Registry & Content Quality", () => {
-    test("defines exactly 6 prioritized educational guides", () => {
-      assert.equal(GUIDES.length, 6);
+    test("defines all 10 educational guides", () => {
+      assert.equal(GUIDES.length, 10);
       const slugs = GUIDES.map((g) => g.slug);
       assert.deepEqual(slugs, expectedSlugs);
     });

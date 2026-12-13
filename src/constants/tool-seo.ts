@@ -46,6 +46,12 @@ export interface ToolSeoData {
   faqs: ToolFaq[];
   relatedTools: RelatedToolLink[];
   categoryHighlights?: ToolCategoryHighlight[];
+  ogImage?: {
+    url: string;
+    width: number;
+    height: number;
+    alt: string;
+  };
 }
 
 export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
@@ -1340,6 +1346,156 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
       },
     ],
   },
+  "question-paper-maker": {
+    toolId: "question-paper-maker",
+    canonicalPath: "/question-paper-maker",
+    h1: "Free Online Question Paper Maker",
+    seoTitle: "Free Question Paper Maker Online | PDF & 15 Languages",
+    metaDescription:
+      "Create question papers online for schools and universities. Customize exam templates, type in regional languages, generate answer keys and download print-ready PDFs.",
+    primaryKeyword: "Free Question Paper Maker",
+    keywords: [
+      "Free Question Paper Maker",
+      "Online Question Paper Maker",
+      "Question Paper Maker PDF",
+      "School Question Paper Maker",
+      "Examination Paper Maker",
+      "Question Paper Maker Without Login",
+      "Bengali Question Paper Maker",
+      "Hindi Question Paper Maker",
+      "MCQ Question Paper Maker",
+      "Maths Question Paper Maker",
+      "Question Paper Maker with Answer Key",
+      "University Question Paper Maker",
+      "Kids Worksheet Maker",
+    ],
+    intro:
+      "Create professional school, college and university examination papers with customizable templates, multilingual typing, automatic marks calculation and print-ready downloads.",
+    ogImage: {
+      url: "/question-paper-maker/opengraph-image",
+      width: 1200,
+      height: 630,
+      alt: "Free Question Paper Maker Online – 15 Languages & Print-Ready PDF | Print Ready Designs",
+    },
+    howToUse: [
+      {
+        step: 1,
+        title: "Choose Education Level & Exam Details",
+        description:
+          "Select from Pre-primary, School, Undergraduate, Postgraduate, Competitive, or Custom education categories, and enter your institution name, subject, paper code, date, and duration.",
+      },
+      {
+        step: 2,
+        title: "Add Sections, Questions & Equations",
+        description:
+          "Build your paper using 16 question types—including MCQ, Fill in the Blanks, Match the Columns, Comprehension, Assertion & Reason, Numericals, and Image/Diagram questions—with built-in math equations.",
+      },
+      {
+        step: 3,
+        title: "Pick a Template & Regional Language",
+        description:
+          "Switch between 6 print-ready templates (Classic School, Compact Exam, University, Kids Worksheet, Coaching Test, Modern Exam) and type in 15 supported languages with offline phonetic typing.",
+      },
+      {
+        step: 4,
+        title: "Export PDF, PNG, JPG or Answer Key",
+        description:
+          "Review live pagination, generate teacher Answer Keys or shuffled Exam Sets (A/B/C/D), save an editable .qpaper project file, and download print-ready PDF, PNG, JPG, or ZIP.",
+      },
+    ],
+    faqs: [
+      {
+        question: "Is the Question Paper Maker free?",
+        answer:
+          "Yes. Print Ready Designs Question Paper Maker is 100% free to use with no subscription, no watermark on exported papers, and no limit on the number of question papers you can create or download.",
+      },
+      {
+        question: "Can I create a Bengali question paper using an English keyboard?",
+        answer:
+          "Yes. Select Bengali as your Typing Language in the Language Settings tab or input toolbar to type phonetically using a standard English QWERTY keyboard (for example, typing 'bangla' or 'prashna' suggests Bengali Unicode words completely offline inside your browser).",
+      },
+      {
+        question: "Which Indian languages are supported?",
+        answer:
+          "The workspace supports 15 languages for both interface labels and question paper rendering: English, Bengali, Hindi, Assamese, Odia, Urdu (with RTL support), Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi (Gurmukhi), Sanskrit, and Nepali—all with offline browser-side phonetic typing adapters and on-demand Noto fonts.",
+      },
+      {
+        question: "Can I create a question paper without an account?",
+        answer:
+          "Yes. No login, registration, email address, or account is required. You can open the workspace and start building your exam paper immediately.",
+      },
+      {
+        question: "Can I download my question paper as PDF?",
+        answer:
+          "Yes. You can export your composed paper as a multi-page print-ready PDF, high-resolution PNG or JPG images, a ZIP archive of all pages, or print directly from your browser using the same authoritative layout engine.",
+      },
+      {
+        question: "Can I create mathematics question papers with equations?",
+        answer:
+          "Yes. The built-in visual Math Equation Editor lets you insert fractions, square and nth roots, superscripts/subscripts, Greek symbols, matrices, and scientific notation directly inside questions and options.",
+      },
+      {
+        question: "Can I generate an answer key?",
+        answer:
+          "Yes. When you mark correct options or enter expected answers while authoring questions, you can switch to the Answer Key view and export a dedicated Answer Key PDF or image set.",
+      },
+      {
+        question: "Can I create multiple examination sets?",
+        answer:
+          "Yes. Use the Exam Sets dialog to generate shuffled variants (such as Set A, Set B, Set C, and Set D) with matching set-specific Answer Keys.",
+      },
+      {
+        question: "Does the tool support nursery and UKG worksheets?",
+        answer:
+          "Yes. Select Pre-primary (Playgroup, Nursery, LKG, UKG, Kindergarten) together with the Kids Worksheet template for larger readable text, optional worksheet borders, student name/roll fields, and image/diagram answer spaces.",
+      },
+      {
+        question: "Can university teachers create semester examination papers?",
+        answer:
+          "Yes. The University template and Higher Education categories support department names, degree/course titles, year or semester labels, paper codes, academic sessions, and structured sub-questions.",
+      },
+      {
+        question: "Is my question paper uploaded or automatically saved?",
+        answer:
+          "No. All question authoring, marks calculation, phonetic typing, and PDF/image rendering run locally in temporary browser memory. Examination content is never uploaded to a server or stored automatically in LocalStorage, SessionStorage, or IndexedDB.",
+      },
+      {
+        question: "Can I reopen a downloaded editable project?",
+        answer:
+          "Yes. Use Save Project to download a .qpaper file to your device, and use Open Project later to reload and continue editing your examination paper or import reusable .qbank question collections.",
+      },
+    ],
+    relatedTools: [
+      {
+        toolId: "design-studio",
+        title: "Free Design Studio",
+        href: "/tools/design-studio",
+        description:
+          "Create school certificates, ID cards, project covers, and printable templates.",
+      },
+      {
+        toolId: "document-straightener",
+        title: "Free Document Straightener",
+        href: "/tools/document-straightener",
+        description:
+          "Straighten crooked mobile photos of handwritten notes or question sheets.",
+      },
+      {
+        toolId: "whatsapp-image-to-clean-pdf",
+        title: "WhatsApp Image to Clean PDF",
+        href: "/tools/whatsapp-image-to-clean-pdf",
+        description:
+          "Clean up and convert scanned worksheets or notes into sharp black-and-white PDFs.",
+      },
+      {
+        toolId: "resume-maker",
+        title: "Free Resume / CV Maker",
+        href: "/tools/resume-maker",
+        description:
+          "Build clean, ATS-friendly academic CVs and resumes with live PDF preview.",
+      },
+    ],
+  },
 };
 
 /**
@@ -1359,6 +1515,16 @@ export function generateToolMetadata(toolId: string): Metadata {
   }
 
   const toolUrl = seo.canonicalPath || `/tools/${toolId}`;
+  const ogImages = seo.ogImage
+    ? [seo.ogImage]
+    : [
+        {
+          url: "/og-image.png",
+          width: 1200,
+          height: 630,
+          alt: seo.seoTitle,
+        },
+      ];
 
   return {
     title: {
@@ -1375,11 +1541,13 @@ export function generateToolMetadata(toolId: string): Metadata {
       url: toolUrl,
       type: "website",
       siteName: "Print Ready Designs",
+      images: ogImages,
     },
     twitter: {
       card: "summary_large_image",
       title: seo.seoTitle,
       description: seo.metaDescription,
+      images: ogImages.map((img) => img.url),
     },
   };
 }

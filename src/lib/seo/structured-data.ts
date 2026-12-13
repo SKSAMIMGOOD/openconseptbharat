@@ -43,22 +43,64 @@ export function getWebsiteStructuredData(baseUrl = SITE_URL) {
 }
 
 export function getToolSoftwareApplicationData(tool: ToolMetadata, baseUrl = SITE_URL) {
+  const isQuestionPaperMaker = tool.id === "question-paper-maker";
   return {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
+    ...(isQuestionPaperMaker ? { "@id": `${baseUrl}${tool.route}#software` } : {}),
     "name": tool.name,
     "operatingSystem": "All modern web browsers (Chrome, Edge, Firefox, Safari)",
-    "applicationCategory": tool.category === "utilities" ? "BusinessApplication" : "MultimediaApplication",
+    "applicationCategory": isQuestionPaperMaker
+      ? "EducationalApplication"
+      : tool.category === "utilities"
+        ? "BusinessApplication"
+        : "MultimediaApplication",
+    "isAccessibleForFree": true,
     "offers": {
       "@type": "Offer",
       "price": "0",
-      "priceCurrency": "USD",
+      "priceCurrency": isQuestionPaperMaker ? "INR" : "USD",
     },
     "description": tool.description,
     "featureList": tool.features,
     "url": `${baseUrl}${tool.route}`,
     "browserRequirements": "Requires JavaScript and HTML5 Canvas/WebAssembly support",
     "permissions": "None. Runs entirely within client-side browser memory.",
+    "publisher": {
+      "@id": `${baseUrl}/#organization`,
+    },
+    ...(isQuestionPaperMaker
+      ? {
+          "screenshot": `${baseUrl}/question-paper-maker/opengraph-image`,
+        }
+      : {}),
+  };
+}
+
+export function getQuestionPaperWebPageData(baseUrl = SITE_URL) {
+  const cleanBase = (baseUrl || SITE_URL).replace(/\/+$/, "");
+  const pageUrl = `${cleanBase}/question-paper-maker`;
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "@id": `${pageUrl}#webpage`,
+    "url": pageUrl,
+    "name": "Free Question Paper Maker Online | PDF & 15 Languages",
+    "description":
+      "Create question papers online for schools and universities. Customize exam templates, type in regional languages, generate answer keys and download print-ready PDFs.",
+    "inLanguage": "en-IN",
+    "isPartOf": {
+      "@id": `${cleanBase}/#website`,
+    },
+    "publisher": {
+      "@id": `${cleanBase}/#organization`,
+    },
+    "breadcrumb": {
+      "@id": `${pageUrl}#breadcrumb`,
+    },
+    "mainEntity": {
+      "@id": `${pageUrl}#software`,
+    },
   };
 }
 
