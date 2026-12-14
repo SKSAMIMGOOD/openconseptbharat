@@ -2,13 +2,15 @@
 
 import React, { useRef, useEffect } from "react";
 import type { Point2D, CornerHandleKey, EdgeHandleKey } from "@/types/document-straightener";
+import { rotatePoint } from "@/lib/document/perspective-engine";
 
 export interface PerspectiveMagnifierProps {
   imageElement: HTMLImageElement | null;
-  targetPoint: Point2D | null; // In source native image coordinates
+  targetPoint: Point2D | null; // In source native image coordinates (post-rotation)
   displayPoint: Point2D | null; // In viewport display coordinates
   activeCorner: CornerHandleKey | null;
   activeEdge?: EdgeHandleKey | null;
+  rotation?: number; // 0, 90, 180, 270
   isVisible: boolean;
   zoom?: number; // e.g. 3.0
   size?: number; // Diameter in pixels (e.g. 128)
@@ -22,6 +24,7 @@ export const PerspectiveMagnifier: React.FC<PerspectiveMagnifierProps> = ({
   displayPoint,
   activeCorner,
   activeEdge = null,
+  rotation = 0,
   isVisible,
   zoom = 3.0,
   size = 128,
@@ -66,10 +69,21 @@ export const PerspectiveMagnifier: React.FC<PerspectiveMagnifierProps> = ({
     ctx.arc(radius, radius, radius - 1, 0, Math.PI * 2);
     ctx.clip();
 
-    // 2. High-resolution source slice
+    // 2. High-resolution source slice (map rotated targetPoint back to unrotated imageElement)
+    const normRot = ((rotation % 360) + 360) % 360;
+    const natW = imageElement.naturalWidth || imageElement.width;
+    const natH = imageElement.naturalHeight || imageElement.height;
+    const is90or270 = normRot === 90 || normRot === 270;
+    const rotW = is90or270 ? natH : natW;
+    const rotH = is90or270 ? natW : natH;
+    const samplePt =
+      normRot === 0
+        ? targetPoint
+        : rotatePoint(targetPoint, (360 - normRot) % 360, rotW, rotH);
+
     const srcRadius = radius / zoom;
-    const sx = targetPoint.x - srcRadius;
-    const sy = targetPoint.y - srcRadius;
+    const sx = samplePt.x - srcRadius;
+    const sy = samplePt.y - srcRadius;
     const sWidth = srcRadius * 2;
     const sHeight = srcRadius * 2;
 
@@ -80,8 +94,15 @@ export const PerspectiveMagnifier: React.FC<PerspectiveMagnifierProps> = ({
     ctx.fillStyle = "#1e293b";
     ctx.fillRect(0, 0, size, size);
 
-    // Draw full resolution original image pixels
+    // Draw full resolution original image pixels (rotated to match editor orientation)
+    ctx.save();
+    if (normRot !== 0) {
+      ctx.translate(radius, radius);
+      ctx.rotate((normRot * Math.PI) / 180);
+      ctx.translate(-radius, -radius);
+    }
     ctx.drawImage(imageElement, sx, sy, sWidth, sHeight, 0, 0, size, size);
+    ctx.restore();
 
     // 3. Draw Crosshair (+) centered at (radius, radius)
     const crossHairSize = 14; // Line half-length
@@ -118,7 +139,7 @@ export const PerspectiveMagnifier: React.FC<PerspectiveMagnifierProps> = ({
     ctx.fill();
 
     ctx.restore();
-  }, [isVisible, imageElement, targetPoint, zoom, size]);
+  }, [isVisible, imageElement, targetPoint, rotation, zoom, size]);
 
   if (!isVisible || !targetPoint) return null;
 

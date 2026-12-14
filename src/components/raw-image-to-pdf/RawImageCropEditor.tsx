@@ -160,8 +160,11 @@ export const RawImageCropEditor: React.FC<RawImageCropEditorProps> = ({
     };
   }, [page.file]);
 
-  // Update container size on resize
+  // Update container size on resize (window + element ResizeObserver)
   useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
     const updateSize = () => {
       if (containerRef.current) {
         setViewportDims({
@@ -173,7 +176,17 @@ export const RawImageCropEditor: React.FC<RawImageCropEditorProps> = ({
 
     updateSize();
     window.addEventListener("resize", updateSize);
-    return () => window.removeEventListener("resize", updateSize);
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(() => updateSize());
+      observer.observe(el);
+    }
+
+    return () => {
+      window.removeEventListener("resize", updateSize);
+      observer?.disconnect();
+    };
   }, []);
 
   // Effective dimensions accounting for rotation (90 or 270 deg swaps width & height)
@@ -732,6 +745,7 @@ export const RawImageCropEditor: React.FC<RawImageCropEditorProps> = ({
           targetPoint={activeTargetPoint}
           displayPoint={activeDisplayPoint}
           activeCorner={draggingCorner}
+          rotation={rotation}
           isVisible={Boolean(draggingCorner || draggingEdge)}
           zoom={3.2}
           size={132}
@@ -761,9 +775,16 @@ export const RawImageCropEditor: React.FC<RawImageCropEditorProps> = ({
             <img
               src={ephemeralUrl}
               alt={page.name}
-              className="w-full h-full object-contain pointer-events-none"
+              className="pointer-events-none"
               style={{
-                transform: `rotate(${rotation}deg)`,
+                position: "absolute",
+                left: "50%",
+                top: "50%",
+                width: nativeDims.width * layout.scale,
+                height: nativeDims.height * layout.scale,
+                maxWidth: "none",
+                maxHeight: "none",
+                transform: `translate(-50%, -50%) rotate(${rotation}deg)`,
                 transformOrigin: "center center",
               }}
             />

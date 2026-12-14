@@ -34,7 +34,7 @@ import type {
 } from "@/types/raw-image-to-pdf";
 import {
   DEFAULT_RAW_IMAGE_CONFIG,
-  DEFAULT_ENHANCEMENT_SETTINGS,
+  NEUTRAL_ENHANCEMENT_SETTINGS,
   DEFAULT_COLOR_FILTER_SETTINGS,
   hasPageAnnotations,
 } from "@/types/raw-image-to-pdf";
@@ -103,9 +103,9 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
   const [isCropModalOpen, setIsCropModalOpen] = useState<boolean>(false);
   const [cropActivePageIndex, setCropActivePageIndex] = useState<number>(0);
 
-  // Phase 3: Global Enhancement Settings (applies across all pages)
+  // Phase 3: Global Enhancement Settings (neutral by default for natural color preservation)
   const [globalEnhancements, setGlobalEnhancements] = useState<DocumentEnhancementSettings>({
-    ...DEFAULT_ENHANCEMENT_SETTINGS,
+    ...NEUTRAL_ENHANCEMENT_SETTINGS,
   });
 
   // Phase 3.1: Global Color Filter Settings (applies across all pages)
@@ -375,6 +375,8 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
 
         if (updated.length === 0) {
           setWorkflowStep("upload");
+          setGlobalEnhancements({ ...NEUTRAL_ENHANCEMENT_SETTINGS });
+          setGlobalColorFilter({ ...DEFAULT_COLOR_FILTER_SETTINGS });
         }
 
         setActivePageIndex((currIdx) => {
@@ -555,7 +557,8 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
     setWorkflowStep("upload");
     setValidationErrors([]);
     setStatusMessage(null);
-    setGlobalEnhancements({ ...DEFAULT_ENHANCEMENT_SETTINGS });
+    setGlobalEnhancements({ ...NEUTRAL_ENHANCEMENT_SETTINGS });
+    setGlobalColorFilter({ ...DEFAULT_COLOR_FILTER_SETTINGS });
   }, [
     pages,
     releaseThumbnailUrl,
@@ -784,7 +787,7 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
   );
 
   const resetGlobalEnhancements = useCallback(() => {
-    setGlobalEnhancements({ ...DEFAULT_ENHANCEMENT_SETTINGS });
+    setGlobalEnhancements({ ...NEUTRAL_ENHANCEMENT_SETTINGS });
   }, []);
 
   // ==========================================
