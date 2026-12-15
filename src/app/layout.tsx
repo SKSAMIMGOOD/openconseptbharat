@@ -3,6 +3,7 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { PreferencesProvider } from "@/context/PreferencesContext";
 import { WelcomeSupportPopup } from "@/components/support";
+import { AdSenseScript } from "@/components/ads/AdSenseScript";
 import { getWebsiteStructuredData, SITE_URL } from "@/lib/seo/structured-data";
 import "@/app/globals.css";
 
@@ -144,6 +145,7 @@ export default function RootLayout({
             __html: JSON.stringify(getWebsiteStructuredData()),
           }}
         />
+        <AdSenseScript />
       </head>
       <body className="flex flex-col min-h-screen font-sans antialiased text-surface-900 bg-surface-50 dark:bg-surface-950 dark:text-surface-100 selection:bg-brand-100 selection:text-brand-900 transition-colors duration-150">
         <PreferencesProvider>
