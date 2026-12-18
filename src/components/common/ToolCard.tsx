@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { ToolMetadata } from "@/types/tools";
 import { Badge } from "@/components/common/Badge";
+import { getToolCardTheme } from "@/constants/tool-themes";
 import { recordToolUsage } from "@/lib/utils/recent-tools";
 import { cn } from "@/lib/utils/cn";
 
@@ -43,70 +44,43 @@ const TOOL_ICON_MAP: Record<string, React.ElementType> = {
 
 const CATEGORY_ACCENTS: Record<
   string,
-  { iconBg: string; iconColor: string; hoverBorder: string; badgeClass: string; label: string }
+  { badgeClass: string; label: string }
 > = {
   "photo-studio": {
-    iconBg: "bg-blue-50",
-    iconColor: "text-blue-600",
-    hoverBorder: "hover:border-blue-300",
-    badgeClass: "bg-blue-50 text-blue-700 border-blue-200",
+    badgeClass: "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800/70",
     label: "Photo Studio",
   },
   "image-tools": {
-    iconBg: "bg-violet-50",
-    iconColor: "text-violet-600",
-    hoverBorder: "hover:border-violet-300",
-    badgeClass: "bg-violet-50 text-violet-700 border-violet-200",
+    badgeClass: "bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-950/60 dark:text-violet-300 dark:border-violet-800/70",
     label: "Image Tools",
   },
   "photo-printing": {
-    iconBg: "bg-amber-50",
-    iconColor: "text-amber-600",
-    hoverBorder: "hover:border-amber-300",
-    badgeClass: "bg-amber-50 text-amber-700 border-amber-200",
+    badgeClass: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/70",
     label: "Photo Printing",
   },
   utilities: {
-    iconBg: "bg-teal-50",
-    iconColor: "text-teal-600",
-    hoverBorder: "hover:border-teal-300",
-    badgeClass: "bg-teal-50 text-teal-700 border-teal-200",
+    badgeClass: "bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-800/70",
     label: "Utilities",
   },
   "design-studio": {
-    iconBg: "bg-rose-50",
-    iconColor: "text-rose-600",
-    hoverBorder: "hover:border-rose-300",
-    badgeClass: "bg-rose-50 text-rose-700 border-rose-200",
+    badgeClass: "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800/70",
     label: "Design Studio",
   },
   // Legacy aliases
   photo: {
-    iconBg: "bg-blue-50",
-    iconColor: "text-blue-600",
-    hoverBorder: "hover:border-blue-300",
-    badgeClass: "bg-blue-50 text-blue-700 border-blue-200",
+    badgeClass: "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800/70",
     label: "Photo Tools",
   },
   document: {
-    iconBg: "bg-teal-50",
-    iconColor: "text-teal-600",
-    hoverBorder: "hover:border-teal-300",
-    badgeClass: "bg-teal-50 text-teal-700 border-teal-200",
+    badgeClass: "bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-800/70",
     label: "Document Tools",
   },
   pdf: {
-    iconBg: "bg-violet-50",
-    iconColor: "text-violet-600",
-    hoverBorder: "hover:border-violet-300",
-    badgeClass: "bg-violet-50 text-violet-700 border-violet-200",
+    badgeClass: "bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-950/60 dark:text-violet-300 dark:border-violet-800/70",
     label: "PDF Tools",
   },
   resume: {
-    iconBg: "bg-indigo-50",
-    iconColor: "text-indigo-600",
-    hoverBorder: "hover:border-indigo-300",
-    badgeClass: "bg-indigo-50 text-indigo-700 border-indigo-200",
+    badgeClass: "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800/70",
     label: "Resume Tools",
   },
 };
@@ -124,14 +98,19 @@ export const ToolCard: React.FC<ToolCardProps> = ({
 }) => {
   const IconComponent = TOOL_ICON_MAP[tool.iconName] || FileText;
   const accent = CATEGORY_ACCENTS[tool.category] || CATEGORY_ACCENTS["photo-studio"];
+  const theme = getToolCardTheme(tool.id);
 
   return (
     <Link
       href={tool.route}
       onClick={() => recordToolUsage(tool.id)}
       className={cn(
-        "group relative flex flex-col justify-between bg-white rounded-2xl border border-surface-200/90 p-6 shadow-subtle hover:shadow-float hover:-translate-y-1 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-brand-500",
-        accent.hoverBorder,
+        "group relative flex flex-col justify-between rounded-2xl border p-6 shadow-subtle hover:shadow-float hover:-translate-y-1 transition-all duration-200 focus:outline-none focus:ring-2",
+        theme.cardBg,
+        theme.cardBorder,
+        theme.hoverBorder,
+        theme.hoverShadow,
+        theme.focusRing,
         className
       )}
     >
@@ -140,9 +119,9 @@ export const ToolCard: React.FC<ToolCardProps> = ({
         <div className="flex items-start justify-between gap-2 mb-4">
           <div
             className={cn(
-              "w-12 h-12 rounded-xl flex items-center justify-center transition-transform group-hover:scale-105 border border-surface-200/60 shrink-0",
-              accent.iconBg,
-              accent.iconColor
+              "w-12 h-12 rounded-xl flex items-center justify-center transition-transform group-hover:scale-105 border shrink-0",
+              theme.iconBg,
+              theme.iconColor
             )}
           >
             <IconComponent className="w-6 h-6" />
@@ -165,26 +144,26 @@ export const ToolCard: React.FC<ToolCardProps> = ({
               </Badge>
             )}
             <Badge variant="success" size="sm" className="hidden sm:inline-flex">
-              <ShieldCheck className="w-3 h-3 mr-0.5 text-emerald-600" />
+              <ShieldCheck className="w-3 h-3 mr-0.5 text-emerald-600 dark:text-emerald-400" />
               Local
             </Badge>
           </div>
         </div>
 
         {/* Title & Description */}
-        <h3 className="text-base font-bold text-surface-900 group-hover:text-brand-600 transition-colors">
+        <h3 className="text-base font-bold text-surface-900 dark:text-surface-100 transition-colors">
           {tool.name}
         </h3>
-        <p className="text-xs text-surface-600 mt-2 line-clamp-2 leading-relaxed">
+        <p className="text-xs text-surface-600 dark:text-surface-300 mt-2 line-clamp-2 leading-relaxed">
           {tool.shortDescription}
         </p>
 
         {/* Key Feature Chips */}
-        <div className="mt-4 pt-3 border-t border-surface-100 flex flex-wrap gap-1.5">
+        <div className="mt-4 pt-3 border-t border-surface-200/60 dark:border-surface-800/70 flex flex-wrap gap-1.5">
           {tool.features.slice(0, 2).map((feat, idx) => (
             <span
               key={idx}
-              className="text-[11px] text-surface-600 bg-surface-50 px-2 py-0.5 rounded-md border border-surface-200/60 truncate max-w-full"
+              className="text-[11px] text-surface-700 dark:text-surface-300 bg-white/75 dark:bg-surface-900/60 px-2 py-0.5 rounded-md border border-surface-200/70 dark:border-surface-700/60 truncate max-w-full"
             >
               • {feat}
             </span>
@@ -193,7 +172,12 @@ export const ToolCard: React.FC<ToolCardProps> = ({
       </div>
 
       {/* Card Action Link */}
-      <div className="mt-6 pt-2 flex items-center justify-between text-xs font-semibold text-brand-600 group-hover:text-brand-700">
+      <div
+        className={cn(
+          "mt-6 pt-2 flex items-center justify-between text-xs font-semibold transition-colors",
+          theme.actionText
+        )}
+      >
         <span>Open Tool</span>
         <ArrowRight className="w-4 h-4 transform group-hover:translate-x-1 transition-transform" />
       </div>
