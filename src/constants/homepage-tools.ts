@@ -64,5 +64,14 @@ export const HOMEPAGE_TOOLS: ToolMetadata[] = TOOLS.flatMap((tool) => {
   if (tool.id === "document-studio") {
     return [VOTER_ID_TOOL, CUSTOM_DOCUMENT_TOOL];
   }
+  if (tool.id === "image-resizer-compressor") {
+    return [
+      {
+        ...tool,
+        name: "Image Resizer & Compressor",
+        badge: "New",
+      },
+    ];
+  }
   return [tool];
 });

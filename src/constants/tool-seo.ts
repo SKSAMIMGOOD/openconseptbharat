@@ -1496,6 +1496,128 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
       },
     ],
   },
+  "image-resizer-compressor": {
+    toolId: "image-resizer-compressor",
+    canonicalPath: "/tools/image-resizer-compressor",
+    h1: "Free Image Resizer & Compressor",
+    seoTitle:
+      "Free Image Resizer & Compressor – Resize Image to Exact Size | Print Ready Designs",
+    metaDescription:
+      "Resize, crop and compress JPG, PNG and WebP images to exact pixels, cm, mm or KB size. Free browser-based image resizer with flexible crop and quality control.",
+    primaryKeyword: "free image resizer and compressor",
+    keywords: [
+      "image resizer",
+      "image compressor",
+      "resize image online",
+      "compress image to KB",
+      "resize image in pixels",
+      "resize image in cm",
+      "resize image in mm",
+      "signature resizer",
+      "photo resizer",
+      "compress JPG PNG WebP",
+    ],
+    intro:
+      "Crop, resize and compress images to exact dimensions and file-size requirements directly in your browser.",
+    howToUse: [
+      {
+        step: 1,
+        title: "Upload Your Image",
+        description:
+          "Select or drop a JPEG, PNG, or WebP image (up to 25 MB). Your original file stays untouched in browser memory.",
+      },
+      {
+        step: 2,
+        title: "Enable Flexible Crop (Optional)",
+        description:
+          "Turn on Crop to frame the exact area using 8 adjustable handles, free or locked aspect ratio, and zoom/pan controls.",
+      },
+      {
+        step: 3,
+        title: "Set Exact Resize Dimensions (Optional)",
+        description:
+          "Enter your required Width and Height in px, mm, cm, or inches with DPI selection, and lock or unlock aspect ratio.",
+      },
+      {
+        step: 4,
+        title: "Compress, Inspect & Download",
+        description:
+          "Choose JPEG, PNG, or WebP and an optional max KB or KB range, process from the original source, inspect the output, and download.",
+      },
+    ],
+    faqs: [
+      {
+        question: "What image formats are supported?",
+        answer:
+          "You can upload and export JPEG/JPG, PNG, and WebP images up to 25 MB.",
+      },
+      {
+        question: "Can I resize an image to an exact pixel size?",
+        answer:
+          "Yes. Enable Resize, select px as the unit, and enter your exact Width and Height. You can lock or unlock the aspect ratio depending on whether your form requires exact non-proportional dimensions.",
+      },
+      {
+        question: "Can I resize an image in cm, mm, or inches?",
+        answer:
+          "Yes. Choose cm, mm, or inch and select a DPI (such as 300 DPI). The tool converts your physical dimensions into exact integer pixels using the selected DPI.",
+      },
+      {
+        question: "Can I compress an image to 20 KB, 50 KB, or a specific KB range?",
+        answer:
+          "Yes. For JPEG and WebP, you can set a Maximum size (for example 50 KB) or a Size range (for example 20–50 KB). Smart mode searches for the highest practical quality that fits your target, and warns you if reaching a very small limit would require overly strong compression.",
+      },
+      {
+        question: "Why can't my PNG reach the target KB limit?",
+        answer:
+          "PNG uses lossless encoding, so it cannot reduce file size through JPEG-style quality sliders. If a PNG exceeds your target KB limit, switch the output format to JPEG or WebP, or reduce the output dimensions.",
+      },
+      {
+        question: "Does resizing reduce image quality?",
+        answer:
+          "Reducing pixel dimensions removes pixel data, and JPEG or WebP compression can be lossy depending on the quality level. The tool always renders from your original uploaded file in a single pass rather than repeatedly re-compressing previews.",
+      },
+      {
+        question: "Can I crop a signature before resizing it?",
+        answer:
+          "Yes. Enable Crop to trim tightly around your signature with the 8-handle cropper, then enable Resize to set the final required width, height, and file size independently.",
+      },
+      {
+        question: "Can I use this for online or government application forms, and are my images uploaded?",
+        answer:
+          "Yes—enter the exact dimensions and KB limit specified in your official form instructions. All cropping, resizing, and compression run locally in your browser memory; your images are never uploaded to a server.",
+      },
+    ],
+    relatedTools: [
+      {
+        toolId: "photo-studio",
+        title: "Free Passport Photo Studio",
+        href: "/tools/photo-studio",
+        description:
+          "Create printable 35×45 mm passport and visa photos with customizable backdrops.",
+      },
+      {
+        toolId: "multiple-photo-maker",
+        title: "Free Multiple Photo Maker",
+        href: "/tools/multiple-photo-maker",
+        description:
+          "Arrange multiple passport photos on A4, 4×6, or 5×7 sheets ready for printing.",
+      },
+      {
+        toolId: "raw-image-to-pdf",
+        title: "WhatsApp Image to Clean PDF",
+        href: "/tools/whatsapp-image-to-clean-pdf",
+        description:
+          "Straighten and convert mobile document photos into clean, print-ready PDFs.",
+      },
+      {
+        toolId: "document-straightener",
+        title: "Free Document Straightener",
+        href: "/tools/document-straightener",
+        description:
+          "Correct tilted or perspective-distorted document photos before saving.",
+      },
+    ],
+  },
 };
 
 /**

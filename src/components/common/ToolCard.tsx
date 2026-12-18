@@ -17,6 +17,7 @@ import {
   Sparkles,
   Award,
   Palette,
+  Maximize2,
 } from "lucide-react";
 import { ToolMetadata } from "@/types/tools";
 import { Badge } from "@/components/common/Badge";
@@ -37,6 +38,7 @@ const TOOL_ICON_MAP: Record<string, React.ElementType> = {
   Sparkles,
   Award,
   Palette,
+  Maximize2,
 };
 
 const CATEGORY_ACCENTS: Record<

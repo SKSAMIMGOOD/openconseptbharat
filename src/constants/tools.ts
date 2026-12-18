@@ -17,7 +17,7 @@ export const TOOL_CATEGORIES: CategoryMetadata[] = [
     description:
       "Remove image backgrounds with local neural networks, crop, rotate, adjust tone, and compress pictures in browser memory.",
     iconName: "Scissors",
-    toolCount: 2,
+    toolCount: 3,
   },
   {
     id: "photo-printing",
@@ -89,6 +89,28 @@ export const TOOLS: ToolMetadata[] = [
       "Clean edge detection around hair & clothing",
       "Replace with transparent, solid, or custom backdrop",
       "Zero API fees, zero upload latency",
+    ],
+    fileAccept: ["image/jpeg", "image/png", "image/webp"],
+    maxFileSizeMB: 25,
+  },
+  {
+    id: "image-resizer-compressor",
+    name: "Free Image Resizer & Compressor",
+    category: "image-tools",
+    categories: ["image-tools", "photo"],
+    shortDescription:
+      "Crop, resize and compress images to exact dimensions or KB size.",
+    description:
+      "Resize, crop and compress JPG, PNG and WebP images to exact dimensions (px, cm, mm, inch) and target KB file size directly in your browser.",
+    route: "/tools/image-resizer-compressor",
+    status: "ready",
+    badge: "Universal",
+    iconName: "Maximize2",
+    features: [
+      "Flexible 8-handle rectangular crop",
+      "Exact px, mm, cm & inch resize with DPI",
+      "Smart target-KB & range compression",
+      "100% browser-based with zero file uploads",
     ],
     fileAccept: ["image/jpeg", "image/png", "image/webp"],
     maxFileSizeMB: 25,

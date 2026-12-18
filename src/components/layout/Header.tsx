@@ -50,6 +50,7 @@ const FEATURED_DRAWER_TOOLS = [
   { name: "Free Document Studio", route: "/tools/document-studio", icon: FileCheck },
   { name: "Document Straightener", route: "/tools/document-straightener", icon: Maximize2 },
   { name: "Free Passport Photo Studio", route: "/tools/photo-studio", icon: Camera },
+  { name: "Image Resizer & Compressor", route: "/tools/image-resizer-compressor", icon: Maximize2 },
   { name: "Free Background Remover", route: "/tools/background-remover", icon: Scissors },
   { name: "Free Multiple Photo Maker", route: "/tools/multiple-photo-maker", icon: Printer },
   { name: "Free Advanced Photo Editor", route: "/tools/photo-editor", icon: SlidersHorizontal },
