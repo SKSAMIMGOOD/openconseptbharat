@@ -249,35 +249,35 @@ export const RATION_CARD_CAPTURE_SPEC = {
 } as const;
 
 /**
- * Exact Measured Coordinates for Voter ID Card (e-EPIC Vector PDF A4 ~595 x 842 pt)
- * Reference measurements:
- * - Top dashed line: Y ~ 70 pt
- * - Bottom dashed line: Y ~ 275 pt
- * - Vertical fold: X ~ 302 pt
- * - Front card: X 32.5–277.5 pt, Y 95–249 pt (245 x 154 pt, aspect ~1.591)
- * - Back card: X 327.03–572.03 pt, Y 95–249 pt (245 x 154 pt, aspect ~1.591)
- * Normalized coordinates:
- * - Front: X 0.0546–0.4664, Y 0.1128–0.2957
- * - Back: X 0.5496–0.9614, Y 0.1128–0.2957
- * Notice: Located at TOP of page!
+ * Exact Measured Coordinates for Voter ID Card (e-EPIC Reference 2313 x 3274 px, A4-relative)
+ * Reference measurements (outer black border boundaries):
+ * - Top dashed guide: Y ~ 273 px (rows 272-274, normalized ~0.0834)
+ * - Bottom dashed guide: Y ~ 1070 px (rows 1069-1071, normalized ~0.3268)
+ * - Vertical dashed divider: X ~ 1175.5 px (normalized ~0.5082)
+ * - Front outer box: X 124.5-1081.5 px, Y 367.5-970.5 px (957 x 603 px, aspect ~1.587)
+ * - Back outer box: X 1269.5-2226.5 px, Y 367.5-970.5 px (957 x 603 px, aspect ~1.587)
+ * Normalized outer box fractions:
+ * - Front: X 0.053827-0.467575, Y 0.112252-0.296427
+ * - Back: X 0.548854-0.962603, Y 0.112252-0.296427
+ * Notice: Located at TOP of page! Final capture applies 0.2 mm inward inset.
  */
 export const VOTER_ID_MEASUREMENTS: DocumentReferenceMeasurement = {
   front: {
-    xMin: 0.0546, // 32.5 / 595.28
-    xMax: 0.4664, // 277.5 / 595.28
-    yMin: 0.1128, // 95 / 841.89
-    yMax: 0.2957, // 249 / 841.89
+    xMin: 0.053827, // 124.5 / 2313
+    xMax: 0.467575, // 1081.5 / 2313
+    yMin: 0.112252, // 367.5 / 3274
+    yMax: 0.296427, // 970.5 / 3274
   },
   back: {
-    xMin: 0.5496, // 327.03 / 595.28
-    xMax: 0.9614, // 572.03 / 595.28
-    yMin: 0.1128, // 95 / 841.89
-    yMax: 0.2957, // 249 / 841.89
+    xMin: 0.548854, // 1269.5 / 2313
+    xMax: 0.962603, // 2226.5 / 2313
+    yMin: 0.112252, // 367.5 / 3274
+    yMax: 0.296427, // 970.5 / 3274
   },
-  approxWidthPx: 245,
-  approxHeightPx: 154,
-  aspectRatio: 1.591,
-  description: "Voter ID Card (e-EPIC) vector PDF top-aligned cards (X: 32.5-277.5 / 327.03-572.03, Y: 95-249 pt)",
+  approxWidthPx: 957,
+  approxHeightPx: 603,
+  aspectRatio: 957 / 603,
+  description: "Voter ID Card (e-EPIC) top-aligned outer boxes (norm X: 0.053827-0.467575 / 0.548854-0.962603, Y: 0.112252-0.296427)",
 };
 
 /**

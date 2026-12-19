@@ -916,6 +916,108 @@ describe("TEST 4: Voter ID Card Vector PDF & Top-Aligned Detection", () => {
     assert.ok(result.frontCrop.y / H < 0.35, "Voter ID must detect cards in top portion");
     assert.ok(result.backCrop.y / H < 0.35, "Voter ID back card must be in top portion");
   });
+
+  test("detects exact e-EPIC 2313x3274 outer borders with anti-aliasing and applies 0.2 mm inward inset", () => {
+    const W = 2313;
+    const H = 3274;
+    const buffer = createBuffer(W, H, [255, 255, 255]);
+
+    const drawAaBorderBox = (coreX0, coreY0, coreX1, coreY1) => {
+      // Fill card interior slightly off-white
+      fillRect(buffer, coreX0 + 2, coreY0 + 2, coreX1 - coreX0 - 3, coreY1 - coreY0 - 3, [245, 242, 232]);
+      const setPx = (x, y, v) => {
+        if (x < 0 || x >= W || y < 0 || y >= H) return;
+        const idx = (y * W + x) * 4;
+        buffer.data[idx] = v;
+        buffer.data[idx + 1] = v;
+        buffer.data[idx + 2] = v;
+      };
+      // Horizontal borders (core at coreY0 and coreY1, anti-aliased outer/inner at ±1)
+      for (let x = coreX0 - 1; x <= coreX1 + 1; x++) {
+        setPx(x, coreY0 - 1, 160);
+        setPx(x, coreY0, 10);
+        setPx(x, coreY0 + 1, 160);
+        setPx(x, coreY1 - 1, 160);
+        setPx(x, coreY1, 10);
+        setPx(x, coreY1 + 1, 160);
+      }
+      // Vertical borders (core at coreX0 and coreX1, anti-aliased outer/inner at ±1)
+      for (let y = coreY0 - 1; y <= coreY1 + 1; y++) {
+        setPx(coreX0 - 1, y, 160);
+        setPx(coreX0, y, 10);
+        setPx(coreX0 + 1, y, 160);
+        setPx(coreX1 - 1, y, 160);
+        setPx(coreX1, y, 10);
+        setPx(coreX1 + 1, y, 160);
+      }
+    };
+
+    // Reference Front: core X=125..1080, Y=368..969 -> outer 124.5..1081.5, 367.5..970.5
+    drawAaBorderBox(125, 368, 1080, 969);
+    // Reference Back: core X=1270..2225, Y=368..969 -> outer 1269.5..2226.5, 367.5..970.5
+    drawAaBorderBox(1270, 368, 2225, 969);
+
+    // Top dashed guide (Y ~ 273), Bottom dashed guide (Y ~ 1070), Vertical dashed divider (X ~ 1175)
+    for (let x = 80; x < 2260; x += 24) {
+      fillRect(buffer, x, 272, 10, 3, [40, 40, 40]);
+      fillRect(buffer, x, 1069, 10, 3, [40, 40, 40]);
+    }
+    for (let y = 218; y < 1138; y += 20) {
+      fillRect(buffer, 1175, y, 2, 10, [40, 40, 40]);
+    }
+
+    const result = detectVoterIdInPixelBuffer(buffer);
+    assert.equal(result.detected, true);
+    assert.equal(result.strategyUsed, "voter-id-border-detection-with-0.2mm-inset");
+
+    assert.deepEqual(result.frontCrop, { x: 127, y: 370, width: 952, height: 598 });
+    assert.deepEqual(result.backCrop, { x: 1272, y: 370, width: 952, height: 598 });
+    assert.equal(result.frontCrop.width, result.backCrop.width);
+    assert.equal(result.frontCrop.height, result.backCrop.height);
+  });
+
+  test("scales e-EPIC border detection and 0.2 mm inset proportionally at 2x resolution (4626x6548)", () => {
+    const W = 4626;
+    const H = 6548;
+    const buffer = createBuffer(W, H, [255, 255, 255]);
+
+    const drawScaledBox = (x0, y0, x1, y1) => {
+      fillRect(buffer, x0 + 4, y0 + 4, x1 - x0 - 8, y1 - y0 - 8, [245, 242, 232]);
+      fillRect(buffer, x0, y0, x1 - x0, 4, [10, 10, 10]);
+      fillRect(buffer, x0, y1 - 4, x1 - x0, 4, [10, 10, 10]);
+      fillRect(buffer, x0, y0, 4, y1 - y0, [10, 10, 10]);
+      fillRect(buffer, x1 - 4, y0, 4, y1 - y0, [10, 10, 10]);
+    };
+
+    // 2x outer boxes: Front 249..2163, 735..1941; Back 2539..4453, 735..1941
+    drawScaledBox(249, 735, 2163, 1941);
+    drawScaledBox(2539, 735, 4453, 1941);
+
+    const result = detectVoterIdInPixelBuffer(buffer);
+    assert.equal(result.detected, true);
+    assert.equal(result.strategyUsed, "voter-id-border-detection-with-0.2mm-inset");
+
+    // 0.2 mm at 4626 px width = 4.4057 px -> expected ~254, 740, 1904, 1196
+    assert.ok(Math.abs(result.frontCrop.x - 254) <= 2, `front.x=${result.frontCrop.x}`);
+    assert.ok(Math.abs(result.frontCrop.y - 740) <= 2, `front.y=${result.frontCrop.y}`);
+    assert.ok(Math.abs(result.frontCrop.width - 1904) <= 2, `front.w=${result.frontCrop.width}`);
+    assert.ok(Math.abs(result.frontCrop.height - 1196) <= 2, `front.h=${result.frontCrop.height}`);
+
+    assert.ok(Math.abs(result.backCrop.x - 2544) <= 2, `back.x=${result.backCrop.x}`);
+    assert.ok(Math.abs(result.backCrop.y - 740) <= 2, `back.y=${result.backCrop.y}`);
+    assert.ok(Math.abs(result.backCrop.width - 1904) <= 2, `back.w=${result.backCrop.width}`);
+    assert.ok(Math.abs(result.backCrop.height - 1196) <= 2, `back.h=${result.backCrop.height}`);
+  });
+
+  test("falls back to normalized e-EPIC fractions with 0.2 mm inset when borders are absent", () => {
+    const buffer = createBuffer(2313, 3274, [255, 255, 255]);
+    const result = detectVoterIdInPixelBuffer(buffer);
+
+    assert.equal(result.detected, true);
+    assert.equal(result.strategyUsed, "voter-id-normalized-fallback-with-0.2mm-inset");
+    assert.deepEqual(result.frontCrop, { x: 127, y: 370, width: 952, height: 598 });
+    assert.deepEqual(result.backCrop, { x: 1272, y: 370, width: 952, height: 598 });
+  });
 });
 
 describe("TEST 5: Manual Cropping Workflow & State Isolation", () => {

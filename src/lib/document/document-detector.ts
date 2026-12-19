@@ -2539,25 +2539,452 @@ export function detectRationCardInPixelBuffer(
 }
 
 /**
- * 4. VOTER ID CARD — VECTOR PDF & TOP-ALIGNED DETECTION
+ * 4. VOTER ID CARD (e-EPIC) — RECTANGULAR BORDER DETECTION & 0.2 mm INSET
  *
- * Page: A4 (approx 595 x 842 pt)
- * Reference measurements:
- * - Top dashed line: Y ~ 70 pt (normalized ~0.0831)
- * - Bottom dashed line: Y ~ 275 pt (normalized ~0.3266)
- * - Vertical fold: X ~ 302 pt (normalized ~0.5073)
- * - Front card: X 32.5–277.5, Y 95–249 pt (norm: X 0.0546–0.4664, Y 0.1128–0.2957)
- * - Back card: X 327.03–572.03, Y 95–249 pt (norm: X 0.5496–0.9614, Y 0.1128–0.2957)
- * - Cards are located near the TOP of the page (Y: 0.1128 to 0.2957).
- * - Bottom-left / bottom-right detection logic MUST NOT be applied.
+ * Reference source: 2313 x 3274 px (A4-relative: 210 mm width, ~279.6 DPI; ignore 72 PPI PDF metadata).
+ * Reference outer card boxes (including ~2 px anti-aliased black border):
+ * - Front: X0 = 124.5, Y0 = 367.5, X1 = 1081.5, Y1 = 970.5 (957 x 603 px)
+ * - Back:  X0 = 1269.5, Y0 = 367.5, X1 = 2226.5, Y1 = 970.5 (957 x 603 px)
+ * - Center dashed divider: X ~ 1175.5 px (gap = 188 px)
+ * - Top dashed guide: Y ~ 273 px; Bottom dashed guide: Y ~ 1070 px
+ *
+ * Final capture is inset by exactly 0.2 mm inside each detected outer border:
+ *   insetPx = 0.2 * (sourceWidthPx / 210)
+ * At 2313 px width: insetPx ≈ 2.20 px -> Front (127, 370, 952x598), Back (1272, 370, 952x598).
  */
+
+interface VoterOuterBox {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+/**
+ * Calculates the resolution-independent 0.2 mm inward inset in pixels using A4 width (210 mm).
+ */
+export function calculateVoterInsetPx(sourceWidthPx: number): number {
+  const pxPerMm = sourceWidthPx / 210;
+  return 0.2 * pxPerMm;
+}
+
+function getPixelLuminance(data: Uint8ClampedArray | Uint8Array, idx: number): number {
+  return 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+}
+
+function medianOfSorted(values: number[]): number {
+  if (values.length === 0) return 255;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 0
+    ? (sorted[mid - 1] + sorted[mid]) / 2
+    : sorted[mid];
+}
+
+/**
+ * Finds the strongest long dark vertical border column in [xMin, xMax] over [yMin, yMax].
+ */
+function findVoterVerticalBorderColumn(
+  buffer: PixelBuffer,
+  xMin: number,
+  xMax: number,
+  yMin: number,
+  yMax: number,
+  minRunPx: number,
+  maxGapPx: number
+): { coreX: number; runStartY: number; runEndY: number; score: number } | null {
+  const { data, width: W, height: H } = buffer;
+  const clampedXMin = Math.max(0, Math.floor(xMin));
+  const clampedXMax = Math.min(W - 1, Math.ceil(xMax));
+  const clampedYMin = Math.max(0, Math.floor(yMin));
+  const clampedYMax = Math.min(H - 1, Math.ceil(yMax));
+
+  let best: { coreX: number; runStartY: number; runEndY: number; score: number } | null = null;
+
+  for (let x = clampedXMin; x <= clampedXMax; x++) {
+    let curRunStart = -1;
+    let curGap = 0;
+    let curDarkCount = 0;
+    let curDarknessSum = 0;
+
+    let bestColRunLen = 0;
+    let bestColStart = -1;
+    let bestColEnd = -1;
+    let bestColScore = 0;
+
+    for (let y = clampedYMin; y <= clampedYMax; y++) {
+      const lum = getPixelLuminance(data, (y * W + x) * 4);
+      const isDark = lum < 155;
+
+      if (isDark) {
+        if (curRunStart === -1) {
+          curRunStart = y;
+          curDarkCount = 0;
+          curDarknessSum = 0;
+        }
+        curGap = 0;
+        curDarkCount++;
+        curDarknessSum += 255 - lum;
+
+        const span = y - curRunStart + 1;
+        if (span >= minRunPx && curDarkCount / span >= 0.85) {
+          const score = curDarknessSum;
+          if (score > bestColScore) {
+            bestColScore = score;
+            bestColRunLen = span;
+            bestColStart = curRunStart;
+            bestColEnd = y;
+          }
+        }
+      } else if (curRunStart !== -1) {
+        curGap++;
+        if (curGap > maxGapPx) {
+          curRunStart = -1;
+          curGap = 0;
+          curDarkCount = 0;
+          curDarknessSum = 0;
+        }
+      }
+    }
+
+    if (bestColRunLen >= minRunPx && (!best || bestColScore > best.score)) {
+      best = {
+        coreX: x,
+        runStartY: bestColStart,
+        runEndY: bestColEnd,
+        score: bestColScore,
+      };
+    }
+  }
+
+  return best;
+}
+
+/**
+ * Refines the outer X edge of a vertical border line around coreX using anti-aliased edge detection.
+ */
+function refineVoterVerticalOuterEdge(
+  buffer: PixelBuffer,
+  coreX: number,
+  runStartY: number,
+  runEndY: number,
+  side: "left" | "right",
+  fullWidth: number
+): number {
+  const { data, width: W } = buffer;
+  const scale = fullWidth / 2313;
+  const scanRadius = Math.max(4, Math.ceil(6 * scale));
+  const marginY = Math.max(4, Math.round((runEndY - runStartY) * 0.1));
+  const sampleY0 = runStartY + marginY;
+  const sampleY1 = Math.max(sampleY0 + 1, runEndY - marginY);
+  const sampleCount = 21;
+
+  const medianLumAt = (x: number): number => {
+    if (x < 0 || x >= W) return 255;
+    const lums: number[] = [];
+    for (let i = 0; i < sampleCount; i++) {
+      const y = Math.round(sampleY0 + ((sampleY1 - sampleY0) * i) / (sampleCount - 1));
+      lums.push(getPixelLuminance(data, (y * W + x) * 4));
+    }
+    return medianOfSorted(lums);
+  };
+
+  if (side === "left") {
+    let firstEdgeX = coreX;
+    for (let x = coreX - 1; x >= Math.max(0, coreX - scanRadius); x--) {
+      if (medianLumAt(x) < 230) {
+        firstEdgeX = x;
+      } else {
+        break;
+      }
+    }
+    const edgeLum = medianLumAt(firstEdgeX);
+    return edgeLum >= 120 ? firstEdgeX + 0.5 : firstEdgeX - 0.5 * Math.min(1, scale);
+  } else {
+    let lastEdgeX = coreX;
+    for (let x = coreX + 1; x <= Math.min(W - 1, coreX + scanRadius); x++) {
+      if (medianLumAt(x) < 230) {
+        lastEdgeX = x;
+      } else {
+        break;
+      }
+    }
+    const edgeLum = medianLumAt(lastEdgeX);
+    return edgeLum >= 120 ? lastEdgeX + 0.5 : lastEdgeX + 1.5 * Math.min(1, scale);
+  }
+}
+
+/**
+ * Finds the strongest solid horizontal border row in [yMin, yMax] across [xMin, xMax].
+ */
+function findVoterHorizontalBorderRow(
+  buffer: PixelBuffer,
+  xMin: number,
+  xMax: number,
+  yMin: number,
+  yMax: number
+): number | null {
+  const { data, width: W, height: H } = buffer;
+  const clampedXMin = Math.max(0, Math.round(xMin));
+  const clampedXMax = Math.min(W - 1, Math.round(xMax));
+  const clampedYMin = Math.max(0, Math.floor(yMin));
+  const clampedYMax = Math.min(H - 1, Math.ceil(yMax));
+  if (clampedXMax <= clampedXMin) return null;
+
+  const sampleCount = 41;
+  let bestY: number | null = null;
+  let bestScore = 0;
+
+  for (let y = clampedYMin; y <= clampedYMax; y++) {
+    let darkCount = 0;
+    let darknessSum = 0;
+    for (let i = 0; i < sampleCount; i++) {
+      const x = Math.round(clampedXMin + ((clampedXMax - clampedXMin) * i) / (sampleCount - 1));
+      const lum = getPixelLuminance(data, (y * W + x) * 4);
+      if (lum < 155) {
+        darkCount++;
+      }
+      darknessSum += Math.max(0, 255 - lum);
+    }
+    if (darkCount / sampleCount >= 0.85 && darknessSum > bestScore) {
+      bestScore = darknessSum;
+      bestY = y;
+    }
+  }
+
+  return bestY;
+}
+
+/**
+ * Refines the outer Y edge of a horizontal border line around coreY using anti-aliased edge detection.
+ */
+function refineVoterHorizontalOuterEdge(
+  buffer: PixelBuffer,
+  coreY: number,
+  xMin: number,
+  xMax: number,
+  side: "top" | "bottom",
+  fullWidth: number
+): number {
+  const { data, width: W, height: H } = buffer;
+  const scale = fullWidth / 2313;
+  const scanRadius = Math.max(4, Math.ceil(6 * scale));
+  const sampleCount = 25;
+
+  const medianLumAt = (y: number): number => {
+    if (y < 0 || y >= H) return 255;
+    const lums: number[] = [];
+    for (let i = 0; i < sampleCount; i++) {
+      const x = Math.round(xMin + ((xMax - xMin) * i) / (sampleCount - 1));
+      lums.push(getPixelLuminance(data, (y * W + x) * 4));
+    }
+    return medianOfSorted(lums);
+  };
+
+  if (side === "top") {
+    let firstEdgeY = coreY;
+    for (let y = coreY - 1; y >= Math.max(0, coreY - scanRadius); y--) {
+      if (medianLumAt(y) < 230) {
+        firstEdgeY = y;
+      } else {
+        break;
+      }
+    }
+    const edgeLum = medianLumAt(firstEdgeY);
+    return edgeLum >= 120 ? firstEdgeY + 0.5 : firstEdgeY - 0.5 * Math.min(1, scale);
+  } else {
+    let lastEdgeY = coreY;
+    for (let y = coreY + 1; y <= Math.min(H - 1, coreY + scanRadius); y++) {
+      if (medianLumAt(y) < 230) {
+        lastEdgeY = y;
+      } else {
+        break;
+      }
+    }
+    const edgeLum = medianLumAt(lastEdgeY);
+    return edgeLum >= 120 ? lastEdgeY + 0.5 : lastEdgeY + 1.5 * Math.min(1, scale);
+  }
+}
+
+/**
+ * Validates detected Front and Back outer card boxes against e-EPIC pair geometry.
+ */
+function isValidVoterOuterPair(
+  front: VoterOuterBox,
+  back: VoterOuterBox,
+  W: number,
+  H: number
+): boolean {
+  const fW = front.x1 - front.x0;
+  const fH = front.y1 - front.y0;
+  const bW = back.x1 - back.x0;
+  const bH = back.y1 - back.y0;
+
+  if (fW <= 0 || fH <= 0 || bW <= 0 || bH <= 0) return false;
+
+  // Horizontal ordering with significant central gap (reference gap = 188 / 2313 ≈ 0.0813 W)
+  if (!(front.x0 < front.x1 && front.x1 < back.x0 && back.x0 < back.x1)) {
+    return false;
+  }
+  const gap = back.x0 - front.x1;
+  if (gap < 0.04 * W) {
+    return false;
+  }
+
+  // Similar Y coordinates and dimensions
+  const yTol = Math.max(8, 0.01 * H);
+  if (Math.abs(front.y0 - back.y0) > yTol || Math.abs(front.y1 - back.y1) > yTol) {
+    return false;
+  }
+  if (Math.abs(fW - bW) / Math.max(fW, bW) > 0.05) return false;
+  if (Math.abs(fH - bH) / Math.max(fH, bH) > 0.05) return false;
+
+  // Dimension & aspect sanity (reference: 0.41375 W x 0.18418 H, aspect ~1.587)
+  if (fW < 0.32 * W || fW > 0.48 * W || bW < 0.32 * W || bW > 0.48 * W) return false;
+  if (fH < 0.13 * H || fH > 0.25 * H || bH < 0.13 * H || bH > 0.25 * H) return false;
+
+  const fAspect = fW / fH;
+  const bAspect = bW / bH;
+  if (fAspect < 1.40 || fAspect > 1.80 || bAspect < 1.40 || bAspect > 1.80) return false;
+
+  return true;
+}
+
+/**
+ * Core Voter ID (e-EPIC) detector operating on a full-page or top-band PixelBuffer
+ * at full native resolution.
+ */
+function detectVoterIdInStrip(
+  buffer: PixelBuffer,
+  fullWidth: number,
+  fullHeight: number,
+  stripOffsetY: number
+): DualDocumentDetectionResult {
+  const W = fullWidth;
+  const H = fullHeight;
+  const ref = VOTER_ID_MEASUREMENTS;
+  const insetPx = calculateVoterInsetPx(W);
+
+  const fallbackFrontOuter: VoterOuterBox = {
+    x0: ref.front.xMin * W,
+    y0: ref.front.yMin * H,
+    x1: ref.front.xMax * W,
+    y1: ref.front.yMax * H,
+  };
+  const fallbackBackOuter: VoterOuterBox = {
+    x0: ref.back.xMin * W,
+    y0: ref.back.yMin * H,
+    x1: ref.back.xMax * W,
+    y1: ref.back.yMax * H,
+  };
+
+  const toRasterCrop = (outer: VoterOuterBox): CropCoordinates => {
+    const x0 = Math.max(0, Math.round(outer.x0 + insetPx));
+    const y0 = Math.max(0, Math.round(outer.y0 + insetPx));
+    const x1 = Math.min(W, Math.round(outer.x1 - insetPx));
+    const y1 = Math.min(H, Math.round(outer.y1 - insetPx));
+    return {
+      x: x0,
+      y: y0,
+      width: Math.max(10, x1 - x0),
+      height: Math.max(10, y1 - y0),
+    };
+  };
+
+  if (W < 40 || H < 40) {
+    return {
+      detected: false,
+      confidence: 0,
+      frontCrop: toRasterCrop(fallbackFrontOuter),
+      backCrop: toRasterCrop(fallbackBackOuter),
+      layout: "voter-id",
+      message: "Image resolution is too small for Voter ID detection.",
+    };
+  }
+
+  // Stage A: Search band around Y = 0.09H -> 0.32H (excludes top/bottom dashed guides at 0.083H / 0.327H)
+  const localYMin = Math.max(0, Math.floor(0.09 * H) - stripOffsetY);
+  const localYMax = Math.min(buffer.height - 1, Math.ceil(0.32 * H) - stripOffsetY);
+  const minRunPx = Math.max(10, Math.round(0.13 * H));
+  const maxGapPx = Math.max(2, Math.round(0.002 * H));
+
+  // Stage B: Find the four long dark vertical border lines
+  const fLeft = findVoterVerticalBorderColumn(buffer, 0.02 * W, 0.15 * W, localYMin, localYMax, minRunPx, maxGapPx);
+  const fRight = findVoterVerticalBorderColumn(buffer, 0.38 * W, 0.495 * W, localYMin, localYMax, minRunPx, maxGapPx);
+  const bLeft = findVoterVerticalBorderColumn(buffer, 0.505 * W, 0.62 * W, localYMin, localYMax, minRunPx, maxGapPx);
+  const bRight = findVoterVerticalBorderColumn(buffer, 0.85 * W, 0.98 * W, localYMin, localYMax, minRunPx, maxGapPx);
+
+  let frontOuter: VoterOuterBox | null = null;
+  let backOuter: VoterOuterBox | null = null;
+  let fallbackUsed = true;
+
+  if (fLeft && fRight && bLeft && bRight) {
+    const fX0 = refineVoterVerticalOuterEdge(buffer, fLeft.coreX, fLeft.runStartY, fLeft.runEndY, "left", W);
+    const fX1 = refineVoterVerticalOuterEdge(buffer, fRight.coreX, fRight.runStartY, fRight.runEndY, "right", W);
+    const bX0 = refineVoterVerticalOuterEdge(buffer, bLeft.coreX, bLeft.runStartY, bLeft.runEndY, "left", W);
+    const bX1 = refineVoterVerticalOuterEdge(buffer, bRight.coreX, bRight.runStartY, bRight.runEndY, "right", W);
+
+    const xMargin = Math.max(6, Math.round(0.01 * W));
+    const topSearchYMin = Math.max(0, Math.floor(0.09 * H) - stripOffsetY);
+    const topSearchYMax = Math.min(buffer.height - 1, Math.ceil(0.16 * H) - stripOffsetY);
+    const botSearchYMin = Math.max(0, Math.floor(0.24 * H) - stripOffsetY);
+    const botSearchYMax = Math.min(buffer.height - 1, Math.ceil(0.32 * H) - stripOffsetY);
+
+    // Stage C: Find the horizontal top & bottom black borders for Front and Back
+    const fTopCore = findVoterHorizontalBorderRow(buffer, fX0 + xMargin, fX1 - xMargin, topSearchYMin, topSearchYMax);
+    const fBotCore = findVoterHorizontalBorderRow(buffer, fX0 + xMargin, fX1 - xMargin, botSearchYMin, botSearchYMax);
+    const bTopCore = findVoterHorizontalBorderRow(buffer, bX0 + xMargin, bX1 - xMargin, topSearchYMin, topSearchYMax);
+    const bBotCore = findVoterHorizontalBorderRow(buffer, bX0 + xMargin, bX1 - xMargin, botSearchYMin, botSearchYMax);
+
+    if (fTopCore !== null && fBotCore !== null && bTopCore !== null && bBotCore !== null) {
+      const fY0 = stripOffsetY + refineVoterHorizontalOuterEdge(buffer, fTopCore, fX0 + xMargin, fX1 - xMargin, "top", W);
+      const fY1 = stripOffsetY + refineVoterHorizontalOuterEdge(buffer, fBotCore, fX0 + xMargin, fX1 - xMargin, "bottom", W);
+      const bY0 = stripOffsetY + refineVoterHorizontalOuterEdge(buffer, bTopCore, bX0 + xMargin, bX1 - xMargin, "top", W);
+      const bY1 = stripOffsetY + refineVoterHorizontalOuterEdge(buffer, bBotCore, bX0 + xMargin, bX1 - xMargin, "bottom", W);
+
+      const candidateFront: VoterOuterBox = { x0: fX0, y0: fY0, x1: fX1, y1: fY1 };
+      const candidateBack: VoterOuterBox = { x0: bX0, y0: bY0, x1: bX1, y1: bY1 };
+
+      if (isValidVoterOuterPair(candidateFront, candidateBack, W, H)) {
+        frontOuter = candidateFront;
+        backOuter = candidateBack;
+        fallbackUsed = false;
+      }
+    }
+  }
+
+  const finalFrontOuter = frontOuter ?? fallbackFrontOuter;
+  const finalBackOuter = backOuter ?? fallbackBackOuter;
+  const frontCapture = toRasterCrop(finalFrontOuter);
+  const backCapture = toRasterCrop(finalBackOuter);
+  const dividerX = (finalFrontOuter.x1 + finalBackOuter.x0) / 2;
+
+  if (typeof console !== "undefined" && console.debug) {
+    console.debug(
+      `[Voter Detection]\nsource: ${W}x${H}\nfrontOuter: ${JSON.stringify(finalFrontOuter)}\nbackOuter: ${JSON.stringify(finalBackOuter)}\ndividerX: ${dividerX.toFixed(1)}\ninsetPx: ${insetPx.toFixed(2)}\nfrontCapture: ${JSON.stringify(frontCapture)}\nbackCapture: ${JSON.stringify(backCapture)}\nfallbackUsed: ${fallbackUsed}`
+    );
+  }
+
+  return {
+    detected: true,
+    confidence: fallbackUsed ? 0.90 : 0.99,
+    frontCrop: frontCapture,
+    backCrop: backCapture,
+    layout: "voter-id",
+    strategyUsed: fallbackUsed
+      ? "voter-id-normalized-fallback-with-0.2mm-inset"
+      : "voter-id-border-detection-with-0.2mm-inset",
+    message: fallbackUsed
+      ? "Voter ID (e-EPIC) normalized fallback applied with 0.2 mm inward inset."
+      : "Voter ID (e-EPIC) card borders detected and cropped 0.2 mm inside outer outline.",
+  };
+}
+
 export function detectVoterIdInPixelBuffer(
   buffer: PixelBuffer,
   options: DualDetectionOptions = {},
   vectorPlacements?: VectorPdfInspectionResult | null
 ): DualDocumentDetectionResult {
-  const { width: W, height: H } = buffer;
-
   // 1. If vector inspection already yielded embedded image placement boxes, use them!
   if (vectorPlacements && vectorPlacements.isVectorPdf) {
     return {
@@ -2571,126 +2998,8 @@ export function detectVoterIdInPixelBuffer(
     };
   }
 
-  // 2. Raster detection: Search the TOP portion of the page (Y from 0.05 * H to 0.40 * H)
-  const ref = VOTER_ID_MEASUREMENTS;
-  const defaultFrontCrop: CropCoordinates = {
-    x: Math.round(ref.front.xMin * W),
-    y: Math.round(ref.front.yMin * H),
-    width: Math.round((ref.front.xMax - ref.front.xMin) * W),
-    height: Math.round((ref.front.yMax - ref.front.yMin) * H),
-  };
-
-  const defaultBackCrop: CropCoordinates = {
-    x: Math.round(ref.back.xMin * W),
-    y: Math.round(ref.back.yMin * H),
-    width: Math.round((ref.back.xMax - ref.back.xMin) * W),
-    height: Math.round((ref.back.yMax - ref.back.yMin) * H),
-  };
-
-  if (W < 40 || H < 40) {
-    return {
-      detected: false,
-      confidence: 0,
-      frontCrop: defaultFrontCrop,
-      backCrop: defaultBackCrop,
-      layout: "voter-id",
-      message: "Image resolution is too small for Voter ID detection.",
-    };
-  }
-
-  // Detect top and bottom dashed lines in top 40%
-  const dashedRows = findDashedHorizontalRows(buffer, H * 0.05, H * 0.4, 8, 140);
-  const foldCol = findVerticalFoldColumn(buffer, W * 0.45, W * 0.55, H * 0.07, H * 0.35, 6, 140);
-  const foldX = foldCol ?? Math.round(0.5073 * W);
-
-  const topRegionLeft: CropCoordinates = {
-    x: Math.max(0, Math.round(0.04 * W)),
-    y: dashedRows.length > 0 ? dashedRows[0] : Math.round(0.0831 * H),
-    width: Math.max(10, foldX - Math.round(0.04 * W)),
-    height: Math.max(10, Math.round(0.25 * H)),
-  };
-
-  const topRegionRight: CropCoordinates = {
-    x: foldX,
-    y: dashedRows.length > 0 ? dashedRows[0] : Math.round(0.0831 * H),
-    width: Math.max(10, Math.round(0.96 * W) - foldX),
-    height: Math.max(10, Math.round(0.25 * H)),
-  };
-
-  const detectedLeft = findCardBoundsInRegion(buffer, topRegionLeft, 35);
-  const detectedRight = findCardBoundsInRegion(buffer, topRegionRight, 35);
-
-  let frontCandidate = defaultFrontCrop;
-  let backCandidate = defaultBackCrop;
-  let detectedCount = 0;
-
-  if (
-    detectedLeft &&
-    detectedLeft.width >= W * 0.25 &&
-    detectedLeft.width <= W * 0.48 &&
-    detectedLeft.height >= H * 0.12 &&
-    detectedLeft.height <= H * 0.26
-  ) {
-    frontCandidate = detectedLeft;
-    detectedCount++;
-  }
-
-  if (
-    detectedRight &&
-    detectedRight.width >= W * 0.25 &&
-    detectedRight.width <= W * 0.48 &&
-    detectedRight.height >= H * 0.12 &&
-    detectedRight.height <= H * 0.26
-  ) {
-    backCandidate = detectedRight;
-    detectedCount++;
-  }
-
-  // 3. Remove ~0.5 pt built-in black border
-  const inset = Math.max(1, Math.round(W * 0.001));
-  frontCandidate = {
-    x: frontCandidate.x + inset,
-    y: frontCandidate.y + inset,
-    width: Math.max(10, frontCandidate.width - inset * 2),
-    height: Math.max(10, frontCandidate.height - inset * 2),
-  };
-  backCandidate = {
-    x: backCandidate.x + inset,
-    y: backCandidate.y + inset,
-    width: Math.max(10, backCandidate.width - inset * 2),
-    height: Math.max(10, backCandidate.height - inset * 2),
-  };
-
-  // 4. Content classification
-  const leftSub = extractSubBuffer(buffer, frontCandidate);
-  const rightSub = extractSubBuffer(buffer, backCandidate);
-  const classification = classifyFrontBackCrops(leftSub, rightSub, "voter-id");
-
-  let finalFront = frontCandidate;
-  let finalBack = backCandidate;
-  let swapped = false;
-
-  if (classification.shouldSwap) {
-    finalFront = backCandidate;
-    finalBack = frontCandidate;
-    swapped = true;
-  }
-
-  return {
-    detected: true,
-    confidence: detectedCount === 2 ? 0.98 : 0.92,
-    frontCrop: finalFront,
-    backCrop: finalBack,
-    layout: "voter-id",
-    strategyUsed: "voter-id-top-aligned-reference-detection",
-    contentClassification: {
-      frontConfidence: classification.confidence,
-      backConfidence: classification.confidence,
-      swapped,
-      reason: classification.reason,
-    },
-    message: "Voter ID (e-EPIC) top-aligned cards detected. Bottom-corner rule avoided.",
-  };
+  void options;
+  return detectVoterIdInStrip(buffer, buffer.width, buffer.height, 0);
 }
 
 /**
@@ -3455,6 +3764,47 @@ export async function detectDualDocumentBoundaries(
 
   if (typeof document === "undefined" && typeof OffscreenCanvas === "undefined") {
     throw new Error("Canvas environment required for browser document detection.");
+  }
+
+  // Voter ID (e-EPIC): run border detection on full-resolution top band so 1-2 px black borders are never lost to 600px thumbnail downscaling
+  if (isVoter && !options.isSingleSide && useAutoLayout) {
+    const stripY0 = Math.max(0, Math.floor(0.08 * nativeHeight));
+    const stripY1 = Math.min(nativeHeight, Math.ceil(0.34 * nativeHeight));
+    const stripH = Math.max(1, stripY1 - stripY0);
+
+    const stripCanvas: HTMLCanvasElement | OffscreenCanvas =
+      typeof OffscreenCanvas !== "undefined"
+        ? new OffscreenCanvas(nativeWidth, stripH)
+        : Object.assign(document.createElement("canvas"), {
+            width: nativeWidth,
+            height: stripH,
+          });
+
+    const stripCtx = stripCanvas.getContext("2d", { willReadFrequently: true }) as
+      | CanvasRenderingContext2D
+      | OffscreenCanvasRenderingContext2D
+      | null;
+
+    if (stripCtx) {
+      stripCtx.drawImage(
+        sourceImage,
+        0,
+        stripY0,
+        nativeWidth,
+        stripH,
+        0,
+        0,
+        nativeWidth,
+        stripH
+      );
+      const stripData = stripCtx.getImageData(0, 0, nativeWidth, stripH);
+      return detectVoterIdInStrip(
+        { data: stripData.data, width: nativeWidth, height: stripH },
+        nativeWidth,
+        nativeHeight,
+        stripY0
+      );
+    }
   }
 
   const maxThumbDim = 600;

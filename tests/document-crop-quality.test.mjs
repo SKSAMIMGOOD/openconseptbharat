@@ -67,8 +67,8 @@ describe("PHASE QUALITY: 1. Crop Geometry & Coordinates Strict Preservation", ()
     assert.equal(PAN_CARD_MEASUREMENTS.front.xMax, 0.475);
     assert.equal(RATION_CARD_MEASUREMENTS.front.xMin, 0.1243);
     assert.equal(RATION_CARD_MEASUREMENTS.front.xMax, 0.4859);
-    assert.equal(VOTER_ID_MEASUREMENTS.front.xMin, 0.0546);
-    assert.equal(VOTER_ID_MEASUREMENTS.front.xMax, 0.4664);
+    assert.equal(VOTER_ID_MEASUREMENTS.front.xMin, 0.053827);
+    assert.equal(VOTER_ID_MEASUREMENTS.front.xMax, 0.467575);
   });
 });
 
