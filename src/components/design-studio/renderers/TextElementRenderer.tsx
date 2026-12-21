@@ -1,9 +1,13 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { Text } from "react-konva";
+import { Text, Shape as KonvaShape } from "react-konva";
 import type { TextDesignElement, ElementTransform } from "@/types/design-studio";
 import { toKonvaTextProps } from "@/lib/design-studio/konva-adapter";
+import {
+  drawStyledTextOnCanvas2D,
+  hasAdvancedTextStyling,
+} from "@/lib/design-studio/text-effects";
 
 export interface TextElementRendererProps {
   element: TextDesignElement;
@@ -57,6 +61,11 @@ export const TextElementRenderer: React.FC<TextElementRendererProps> = React.mem
       [element.text, element.textTransform]
     );
 
+    const isStyledOrCurved = useMemo(
+      () => hasAdvancedTextStyling(element),
+      [element]
+    );
+
     if (!element.visible) {
       return null;
     }
@@ -98,6 +107,7 @@ export const TextElementRenderer: React.FC<TextElementRendererProps> = React.mem
       area.style.resize = "none";
       area.style.lineHeight = `${textNode.lineHeight() || 1.3}`;
       area.style.fontFamily = textNode.fontFamily();
+      area.dir = element.direction || "auto";
       area.style.fontWeight = `${textNode.fontStyle()?.includes("bold") ? "bold" : "normal"}`;
       area.style.fontStyle = `${textNode.fontStyle()?.includes("italic") ? "italic" : "normal"}`;
       area.style.textAlign = textNode.align();
@@ -154,6 +164,78 @@ export const TextElementRenderer: React.FC<TextElementRendererProps> = React.mem
       });
     };
 
+    const commonEvents = {
+      draggable: !element.locked && isSelected,
+      listening: true,
+      onClick: handleClick,
+      onTap: handleClick,
+      onDblClick: handleDblClick,
+      onDblTap: handleDblClick,
+      onDragEnd: (e: any) => {
+        e.cancelBubble = true;
+        onDragEnd?.(element.id, Number(e.target.x().toFixed(2)), Number(e.target.y().toFixed(2)));
+      },
+      onTransformEnd: (e: any) => {
+        e.cancelBubble = true;
+        const node = e.target;
+        const sX = node.scaleX();
+        const sY = node.scaleY();
+
+        const newWidth = Math.max(20, Math.round(node.width() * sX * 100) / 100);
+        const newHeight = Math.max(10, Math.round(node.height() * sY * 100) / 100);
+        node.scaleX(1);
+        node.scaleY(1);
+        node.width(newWidth);
+        node.height(newHeight);
+
+        onTransformEnd?.(element.id, {
+          x: Number(node.x().toFixed(2)),
+          y: Number(node.y().toFixed(2)),
+          width: newWidth,
+          height: newHeight,
+          rotation: Math.round(((node.rotation() % 360) + 360) % 360),
+          scaleX: 1,
+          scaleY: 1,
+        });
+      },
+    };
+
+    if (isStyledOrCurved) {
+      return (
+        <KonvaShape
+          id={element.id}
+          name={element.name}
+          x={konvaProps.x}
+          y={konvaProps.y}
+          width={konvaProps.width}
+          height={konvaProps.height}
+          rotation={konvaProps.rotation}
+          scaleX={konvaProps.scaleX}
+          scaleY={konvaProps.scaleY}
+          opacity={konvaProps.opacity}
+          sceneFunc={(context) => {
+            const rawCtx = context._context as CanvasRenderingContext2D;
+            drawStyledTextOnCanvas2D(
+              rawCtx,
+              element,
+              0,
+              0,
+              konvaProps.width,
+              konvaProps.height,
+              scaleFactor
+            );
+          }}
+          hitFunc={(context, shape) => {
+            context.beginPath();
+            context.rect(0, 0, konvaProps.width, konvaProps.height);
+            context.closePath();
+            context.fillStrokeShape(shape);
+          }}
+          {...commonEvents}
+        />
+      );
+    }
+
     return (
       <Text
         id={element.id}
@@ -176,39 +258,7 @@ export const TextElementRenderer: React.FC<TextElementRendererProps> = React.mem
         lineHeight={konvaProps.lineHeight}
         letterSpacing={konvaProps.letterSpacing}
         textDecoration={element.textDecoration !== "none" ? element.textDecoration : undefined}
-        draggable={!element.locked && isSelected}
-        listening={true}
-        onClick={handleClick}
-        onTap={handleClick}
-        onDblClick={handleDblClick}
-        onDblTap={handleDblClick}
-        onDragEnd={(e) => {
-          e.cancelBubble = true;
-          onDragEnd?.(element.id, Number(e.target.x().toFixed(2)), Number(e.target.y().toFixed(2)));
-        }}
-        onTransformEnd={(e) => {
-          e.cancelBubble = true;
-          const node = e.target;
-          const sX = node.scaleX();
-          const sY = node.scaleY();
-
-          // Reset node scales to 1 and reflow text by width
-          const newWidth = Math.max(20, Math.round(node.width() * sX * 100) / 100);
-          const newHeight = Math.max(10, Math.round(node.height() * sY * 100) / 100);
-          node.scaleX(1);
-          node.scaleY(1);
-          node.width(newWidth);
-
-          onTransformEnd?.(element.id, {
-            x: Number(node.x().toFixed(2)),
-            y: Number(node.y().toFixed(2)),
-            width: newWidth,
-            height: newHeight,
-            rotation: Math.round(((node.rotation() % 360) + 360) % 360),
-            scaleX: 1,
-            scaleY: 1,
-          });
-        }}
+        {...commonEvents}
       />
     );
   }

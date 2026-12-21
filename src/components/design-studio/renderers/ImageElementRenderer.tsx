@@ -1,18 +1,25 @@
 "use client";
 
 import React, { useEffect, useState, useMemo } from "react";
-import { Image as KonvaImage, Rect, Text, Group } from "react-konva";
+import { Image as KonvaImage, Rect, Text, Group, Shape as KonvaShape } from "react-konva";
 import type { ImageDesignElement, DesignAsset, ElementTransform } from "@/types/design-studio";
-import { calculateImageFitDimensions } from "@/lib/design-studio/coordinate-converter";
+import {
+  buildImageMaskPath2D,
+  calculateMaskedImageDrawRect,
+  resolveClampedCornerRadius,
+  resolveEffectiveImageShape,
+} from "@/lib/design-studio/image-mask";
 
 export interface ImageElementRendererProps {
   element: ImageDesignElement;
   asset?: DesignAsset;
   scaleFactor?: number;
   isSelected?: boolean;
+  isCropEditing?: boolean;
   onSelect?: (id: string) => void;
   onDragEnd?: (id: string, x: number, y: number) => void;
   onTransformEnd?: (id: string, transform: ElementTransform) => void;
+  onUpdateCropOffset?: (id: string, offsetX: number, offsetY: number) => void;
 }
 
 // In-memory cache for decoded HTMLImageElement instances to avoid reloading across page toggles
@@ -100,10 +107,18 @@ export const ImageElementRenderer: React.FC<ImageElementRendererProps> = React.m
     asset,
     scaleFactor = 1.0,
     isSelected = false,
+    isCropEditing = false,
     onSelect,
     onDragEnd,
     onTransformEnd,
+    onUpdateCropOffset,
   }) => {
+    const cropDragStartRef = React.useRef<{
+      x: number;
+      y: number;
+      origOffsetX: number;
+      origOffsetY: number;
+    } | null>(null);
     const [imageObj, setImageObj] = useState<HTMLImageElement | null>(null);
     const [loadFailed, setLoadFailed] = useState<boolean>(false);
 
@@ -198,7 +213,7 @@ export const ImageElementRenderer: React.FC<ImageElementRendererProps> = React.m
       });
     };
 
-    const isDraggable = !element.locked && isSelected;
+    const isDraggable = !element.locked && isSelected && !isCropEditing;
 
     // If no asset is associated or loading failed
     if (!asset || loadFailed || !imageObj) {
@@ -236,11 +251,27 @@ export const ImageElementRenderer: React.FC<ImageElementRendererProps> = React.m
       );
     }
 
-    // Calculate aspect-ratio fitting ("contain", "cover", "fill")
+    // Calculate aspect-ratio fitting ("contain", "cover", "fill") + internal zoom & offset
     const fit = element.fit || "contain";
     const naturalW = imageObj.naturalWidth || width;
     const naturalH = imageObj.naturalHeight || height;
-    const fitted = calculateImageFitDimensions(width, height, naturalW, naturalH, fit);
+    const fitted = calculateMaskedImageDrawRect(
+      width,
+      height,
+      naturalW,
+      naturalH,
+      fit,
+      element.imageZoom,
+      element.imageOffsetX,
+      element.imageOffsetY
+    );
+
+    const effectiveShape = resolveEffectiveImageShape(element);
+    const clampedRadius = resolveClampedCornerRadius(width, height, borderRadius);
+    const borderWidthPx = Math.max(0, (element.borderWidth || 0) * scaleFactor);
+    const borderColor = element.borderColor || "#0f172a";
+    const borderOpacity = element.borderOpacity ?? 1;
+    const shadow = element.imageShadow?.enabled ? element.imageShadow : undefined;
 
     return (
       <Group
@@ -255,28 +286,104 @@ export const ImageElementRenderer: React.FC<ImageElementRendererProps> = React.m
         scaleY={scaleY}
         opacity={opacity}
         draggable={isDraggable}
-        clipFunc={
-          borderRadius > 0
-            ? (ctx) => {
-                ctx.beginPath();
-                ctx.roundRect(0, 0, width, height, borderRadius);
-                ctx.closePath();
-              }
-            : undefined
-        }
         onClick={handleClick}
         onTap={handleClick}
         onDragEnd={handleDragEnd}
         onTransformEnd={handleTransformEnd}
+        onMouseDown={(e) => {
+          if (!isCropEditing) return;
+          e.cancelBubble = true;
+          const pos = e.target.getStage()?.getPointerPosition();
+          if (pos) {
+            cropDragStartRef.current = {
+              x: pos.x,
+              y: pos.y,
+              origOffsetX: element.imageOffsetX ?? 0,
+              origOffsetY: element.imageOffsetY ?? 0,
+            };
+          }
+        }}
+        onMouseMove={(e) => {
+          if (!isCropEditing || !cropDragStartRef.current) return;
+          const pos = e.target.getStage()?.getPointerPosition();
+          if (!pos) return;
+          const dx = pos.x - cropDragStartRef.current.x;
+          const dy = pos.y - cropDragStartRef.current.y;
+          const nextX = Math.max(
+            -100,
+            Math.min(100, Math.round(cropDragStartRef.current.origOffsetX + (dx / Math.max(20, width)) * 150))
+          );
+          const nextY = Math.max(
+            -100,
+            Math.min(100, Math.round(cropDragStartRef.current.origOffsetY + (dy / Math.max(20, height)) * 150))
+          );
+          onUpdateCropOffset?.(element.id, nextX, nextY);
+        }}
+        onMouseUp={() => {
+          cropDragStartRef.current = null;
+        }}
+        onMouseLeave={() => {
+          cropDragStartRef.current = null;
+        }}
       >
-        <KonvaImage
-          image={imageObj}
-          x={fitted.x}
-          y={fitted.y}
-          width={fitted.width}
-          height={fitted.height}
-          crop={element.cropRect}
-        />
+        <Group
+          clipFunc={(ctx) => {
+            buildImageMaskPath2D(
+              ctx as unknown as CanvasRenderingContext2D,
+              width,
+              height,
+              effectiveShape,
+              clampedRadius
+            );
+          }}
+        >
+          <KonvaImage
+            image={imageObj}
+            x={element.flipX ? fitted.x + fitted.width : fitted.x}
+            y={element.flipY ? fitted.y + fitted.height : fitted.y}
+            width={fitted.width}
+            height={fitted.height}
+            scaleX={element.flipX ? -1 : 1}
+            scaleY={element.flipY ? -1 : 1}
+            crop={element.cropRect}
+            shadowEnabled={Boolean(shadow)}
+            shadowColor={shadow?.color}
+            shadowOpacity={shadow?.opacity ?? 0.35}
+            shadowBlur={(shadow?.blur ?? 4) * scaleFactor}
+            shadowOffsetX={(shadow?.offsetX ?? 2) * scaleFactor}
+            shadowOffsetY={(shadow?.offsetY ?? 2) * scaleFactor}
+          />
+        </Group>
+        {borderWidthPx > 0 && (
+          <KonvaShape
+            listening={false}
+            stroke={borderColor}
+            strokeWidth={borderWidthPx}
+            opacity={borderOpacity}
+            sceneFunc={(ctx, shape) => {
+              buildImageMaskPath2D(
+                ctx as unknown as CanvasRenderingContext2D,
+                width,
+                height,
+                effectiveShape,
+                clampedRadius
+              );
+              ctx.fillStrokeShape(shape);
+            }}
+          />
+        )}
+        {isCropEditing && (
+          <Rect
+            x={0}
+            y={0}
+            width={width}
+            height={height}
+            stroke="#06b6d4"
+            strokeWidth={2}
+            dash={[6, 4]}
+            listening={false}
+          />
+        )}
       </Group>
     );
   }

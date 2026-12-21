@@ -17,6 +17,8 @@ import type {
   DesignCategory,
   DesignPage,
 } from "../../types/design-studio.ts";
+import { EXTRA_ID_CARD_TEMPLATES } from "./id-card-templates-extra.ts";
+import { SCHOOL_PROJECT_COVER_TEMPLATES } from "./project-cover-templates.ts";
 import {
   getDefaultDimensionsForCategory,
 } from "../../constants/design-dimensions.ts";
@@ -1757,6 +1759,7 @@ export const PROJECT_COVER_TEMPLATES: DesignTemplateDefinition[] = [
       ],
     }),
   },
+  ...SCHOOL_PROJECT_COVER_TEMPLATES,
 ];
 
 // ============================================================================
@@ -2457,6 +2460,7 @@ export const ID_CARD_TEMPLATES: DesignTemplateDefinition[] = [
       ],
     }),
   },
+  ...EXTRA_ID_CARD_TEMPLATES,
 ];
 
 // ============================================================================

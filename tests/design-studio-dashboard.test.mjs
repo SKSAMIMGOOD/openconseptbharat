@@ -43,8 +43,9 @@ test("Design Studio — Central Registry & Dashboard Discoverability", async (t)
 
   await t.test("category filter retrieves Design Studio cleanly", () => {
     const designStudioTools = getToolsByCategory("design-studio");
-    assert.equal(designStudioTools.length, 1);
-    assert.equal(designStudioTools[0].id, "design-studio");
+    assert.ok(designStudioTools.length >= 2);
+    assert.ok(designStudioTools.some((t) => t.id === "design-studio"));
+    assert.ok(designStudioTools.some((t) => t.id === "project-cover-maker"));
   });
 
   await t.test("is discoverable via search engine", () => {

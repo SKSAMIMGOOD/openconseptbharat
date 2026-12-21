@@ -17,6 +17,19 @@ import type {
 import { mmToPixels, mmToPoints } from "../../../constants/design-dimensions.ts";
 import { parseColor } from "./color-utils.ts";
 import { releaseCanvasBuffer } from "../../utils/memory.ts";
+import {
+  buildImageMaskPath2D,
+  calculateMaskedImageDrawRect,
+  resolveClampedCornerRadius,
+  resolveEffectiveImageShape,
+} from "../image-mask.ts";
+import {
+  buildFontFallbackStack,
+  detectScriptsInText,
+  ensureDocumentFontsLoaded,
+  hasRtlScript,
+} from "../multilingual.ts";
+import { drawStyledTextOnCanvas2D } from "../text-effects.ts";
 
 /**
  * Loads an HTMLImageElement from a URL safely.
@@ -58,6 +71,8 @@ export async function renderPageToCanvas(
   // Physical pixel dimensions
   const pixelWidth = mmToPixels(physWidthMm, dpi);
   const pixelHeight = mmToPixels(physHeightMm, dpi);
+
+  await ensureDocumentFontsLoaded(document);
 
   const canvas = window.document.createElement("canvas");
   canvas.width = pixelWidth;
@@ -145,7 +160,7 @@ export async function renderPageToCanvas(
     } else if (el.type === "text") {
       renderText(ctx, el, elX, elY, elW, elH, scale);
     } else if (el.type === "image") {
-      await renderImage(ctx, el, document, elX, elY, elW, elH);
+      await renderImage(ctx, el, document, elX, elY, elW, elH, scale);
     }
 
     ctx.restore();
@@ -250,68 +265,7 @@ function renderText(
   h: number,
   scale: number
 ) {
-  ctx.save();
-
-  const fontSizePx = el.fontSize * scale;
-  const fontStyle = el.fontStyle === "italic" ? "italic" : "normal";
-  const fontWeight = el.fontWeight || "normal";
-  const fontFamily = el.fontFamily || "Inter, sans-serif";
-
-  ctx.font = `${fontStyle} ${fontWeight} ${fontSizePx}px ${fontFamily}`;
-  ctx.fillStyle = el.fill || "#0f172a";
-  ctx.textBaseline = "top";
-
-  // Calculate alignment
-  let textAlign: CanvasTextAlign = "left";
-  let offsetX = 0;
-  if (el.align === "center") {
-    textAlign = "center";
-    offsetX = w / 2;
-  } else if (el.align === "right") {
-    textAlign = "right";
-    offsetX = w;
-  }
-  ctx.textAlign = textAlign;
-
-  const rawLines = (el.text || "").split("\n");
-  const lineHeightPx = fontSizePx * (el.lineHeight || 1.25);
-
-  let startY = y;
-  const totalTextHeight = rawLines.length * lineHeightPx;
-  if (el.verticalAlign === "middle") {
-    startY = y + Math.max(0, (h - totalTextHeight) / 2);
-  } else if (el.verticalAlign === "bottom") {
-    startY = y + Math.max(0, h - totalTextHeight);
-  }
-
-  // Draw lines
-  rawLines.forEach((line, idx) => {
-    let lineToDraw = line;
-    if (el.textTransform === "uppercase") lineToDraw = line.toUpperCase();
-    else if (el.textTransform === "lowercase") lineToDraw = line.toLowerCase();
-
-    const lineY = startY + idx * lineHeightPx;
-    ctx.fillText(lineToDraw, x + offsetX, lineY);
-
-    // Optional underline decoration
-    if (el.textDecoration === "underline") {
-      const textMetrics = ctx.measureText(lineToDraw);
-      const textWidth = textMetrics.width;
-      let lineStartX = x + offsetX;
-      if (textAlign === "center") lineStartX -= textWidth / 2;
-      else if (textAlign === "right") lineStartX -= textWidth;
-
-      const underlineY = lineY + fontSizePx * 1.05;
-      ctx.lineWidth = Math.max(1, fontSizePx * 0.06);
-      ctx.strokeStyle = el.fill || "#0f172a";
-      ctx.beginPath();
-      ctx.moveTo(lineStartX, underlineY);
-      ctx.lineTo(lineStartX + textWidth, underlineY);
-      ctx.stroke();
-    }
-  });
-
-  ctx.restore();
+  drawStyledTextOnCanvas2D(ctx, el, x, y, w, h, scale);
 }
 
 /**
@@ -324,8 +278,13 @@ async function renderImage(
   x: number,
   y: number,
   w: number,
-  h: number
+  h: number,
+  scale: number = 1
 ) {
+  if (el.isPlaceholder && !el.keepBlankFrameInExport) {
+    return;
+  }
+
   const asset = doc.assets[el.assetId];
   if (!asset?.url) {
     // Render placeholder frame if missing
@@ -351,38 +310,176 @@ async function renderImage(
     return;
   }
 
-  ctx.save();
-  // Optional clipping for borderRadius
-  if (el.borderRadius && el.borderRadius > 0 && typeof ctx.roundRect === "function") {
-    ctx.beginPath();
-    ctx.roundRect(x, y, w, h, el.borderRadius);
-    ctx.clip();
+  const effectiveShape = resolveEffectiveImageShape(el);
+  const clampedRadius = resolveClampedCornerRadius(
+    w,
+    h,
+    (el.borderRadius || 0) * scale
+  );
+
+  // Optional drop shadow behind masked frame
+  if (el.imageShadow?.enabled) {
+    ctx.save();
+    ctx.shadowColor = el.imageShadow.color || "#0f172a";
+    ctx.shadowOffsetX = (el.imageShadow.offsetX ?? 2) * scale;
+    ctx.shadowOffsetY = (el.imageShadow.offsetY ?? 2) * scale;
+    ctx.shadowBlur = Math.max(0, (el.imageShadow.blur ?? 4) * scale);
+    ctx.globalAlpha = el.imageShadow.opacity ?? 0.35;
+    buildImageMaskPath2D(ctx, w, h, effectiveShape, clampedRadius, x, y);
+    ctx.fillStyle = "#000000";
+    ctx.fill();
+    ctx.restore();
   }
 
-  // Draw image with fit logic
+  ctx.save();
+  buildImageMaskPath2D(ctx, w, h, effectiveShape, clampedRadius, x, y);
+  ctx.clip();
+
+  // Draw image with fit, zoom & internal offset
   const imgW = img.naturalWidth || img.width;
   const imgH = img.naturalHeight || img.height;
-
-  if (el.fit === "cover") {
-    const scale = Math.max(w / imgW, h / imgH);
-    const renderW = imgW * scale;
-    const renderH = imgH * scale;
-    const ox = x + (w - renderW) / 2;
-    const oy = y + (h - renderH) / 2;
-    ctx.drawImage(img, ox, oy, renderW, renderH);
-  } else if (el.fit === "contain") {
-    const scale = Math.min(w / imgW, h / imgH);
-    const renderW = imgW * scale;
-    const renderH = imgH * scale;
-    const ox = x + (w - renderW) / 2;
-    const oy = y + (h - renderH) / 2;
-    ctx.drawImage(img, ox, oy, renderW, renderH);
+  const drawRect = calculateMaskedImageDrawRect(
+    w,
+    h,
+    imgW,
+    imgH,
+    el.fit || "contain",
+    el.imageZoom,
+    el.imageOffsetX,
+    el.imageOffsetY
+  );
+  if (el.flipX || el.flipY) {
+    const cx = x + drawRect.x + drawRect.width / 2;
+    const cy = y + drawRect.y + drawRect.height / 2;
+    ctx.translate(cx, cy);
+    ctx.scale(el.flipX ? -1 : 1, el.flipY ? -1 : 1);
+    ctx.drawImage(
+      img,
+      -drawRect.width / 2,
+      -drawRect.height / 2,
+      drawRect.width,
+      drawRect.height
+    );
   } else {
-    // Fill/stretch
-    ctx.drawImage(img, x, y, w, h);
+    ctx.drawImage(
+      img,
+      x + drawRect.x,
+      y + drawRect.y,
+      drawRect.width,
+      drawRect.height
+    );
   }
 
   ctx.restore();
+
+  // Optional shape-matching border
+  const borderW = Math.max(0, (el.borderWidth || 0) * scale);
+  if (borderW > 0) {
+    ctx.save();
+    ctx.globalAlpha = (el.opacity ?? 1) * (el.borderOpacity ?? 1);
+    buildImageMaskPath2D(ctx, w, h, effectiveShape, clampedRadius, x, y);
+    ctx.strokeStyle = el.borderColor || "#0f172a";
+    ctx.lineWidth = borderW;
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+/**
+ * Renders a single masked & bordered ImageDesignElement onto a transparent
+ * offscreen canvas at target DPI and returns PNG bytes (used by PDF export).
+ */
+export async function renderMaskedImageToTransparentPngBytes(
+  el: ImageDesignElement,
+  assetUrl: string,
+  widthPt: number,
+  heightPt: number,
+  dpi: number = 300
+): Promise<Uint8Array | null> {
+  if (typeof window === "undefined") return null;
+
+  const img = await loadImageElement(assetUrl);
+  if (!img) return null;
+
+  const scale = dpi / 72;
+  const padPx = Math.ceil(Math.max(0, (el.borderWidth || 0) * scale));
+  const wPx = Math.max(1, Math.round(widthPt * scale));
+  const hPx = Math.max(1, Math.round(heightPt * scale));
+
+  const canvas = window.document.createElement("canvas");
+  canvas.width = wPx + padPx * 2;
+  canvas.height = hPx + padPx * 2;
+
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    releaseCanvasBuffer(canvas);
+    return null;
+  }
+
+  try {
+    const effectiveShape = resolveEffectiveImageShape(el);
+    const clampedRadius = resolveClampedCornerRadius(
+      wPx,
+      hPx,
+      (el.borderRadius || 0) * scale
+    );
+
+    ctx.save();
+    buildImageMaskPath2D(ctx, wPx, hPx, effectiveShape, clampedRadius, padPx, padPx);
+    ctx.clip();
+
+    const imgW = img.naturalWidth || img.width;
+    const imgH = img.naturalHeight || img.height;
+    const drawRect = calculateMaskedImageDrawRect(
+      wPx,
+      hPx,
+      imgW,
+      imgH,
+      el.fit || "contain",
+      el.imageZoom,
+      el.imageOffsetX,
+      el.imageOffsetY
+    );
+    if (el.flipX || el.flipY) {
+      const cx = padPx + drawRect.x + drawRect.width / 2;
+      const cy = padPx + drawRect.y + drawRect.height / 2;
+      ctx.translate(cx, cy);
+      ctx.scale(el.flipX ? -1 : 1, el.flipY ? -1 : 1);
+      ctx.drawImage(
+        img,
+        -drawRect.width / 2,
+        -drawRect.height / 2,
+        drawRect.width,
+        drawRect.height
+      );
+    } else {
+      ctx.drawImage(
+        img,
+        padPx + drawRect.x,
+        padPx + drawRect.y,
+        drawRect.width,
+        drawRect.height
+      );
+    }
+    ctx.restore();
+
+    const borderW = Math.max(0, (el.borderWidth || 0) * scale);
+    if (borderW > 0) {
+      ctx.save();
+      ctx.globalAlpha = (el.opacity ?? 1) * (el.borderOpacity ?? 1);
+      buildImageMaskPath2D(ctx, wPx, hPx, effectiveShape, clampedRadius, padPx, padPx);
+      ctx.strokeStyle = el.borderColor || "#0f172a";
+      ctx.lineWidth = borderW;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    const blob = await canvasToBlobAsync(canvas, "image/png");
+    const buf = await blob.arrayBuffer();
+    return new Uint8Array(buf);
+  } finally {
+    releaseCanvasBuffer(canvas);
+  }
 }
 
 /**

@@ -10,6 +10,8 @@ export { SITE_URL };
 export const TOOL_BREADCRUMB_NAME_OVERRIDES: Record<string, string> = {
   "document-straightener": "Document Straightener",
   "raw-image-to-pdf": "WhatsApp Image to Clean PDF",
+  "bulk-id-card-maker": "Bulk ID Card Maker",
+  "project-cover-maker": "Project Cover Maker",
 };
 
 export interface ToolCategoryBreadcrumbInfo {

@@ -1314,6 +1314,111 @@ export const GUIDES: GuideItem[] = [
       "make-maths-question-paper-with-equations",
     ],
   },
+  {
+    slug: "create-bulk-id-cards-from-excel",
+    title: "How to Create Bulk ID Cards from Excel with Photos",
+    seoTitle: "How to Create Bulk ID Cards from Excel with Photos | Print Ready Designs",
+    metaDescription:
+      "Learn how to generate student, employee, and event ID cards in bulk from Excel or CSV spreadsheets with automatic photo matching and print-ready PDF/ZIP exports.",
+    primaryKeyword: "create bulk id cards from excel",
+    category: "ID Card Printing",
+    readTime: "6 min read",
+    publishedAt: "2026-12-20",
+    updatedAt: "2026-12-20",
+    author: "Print Ready Designs Editorial",
+    summary:
+      "Step-by-step guide to creating student, employee, and event ID cards in bulk from Excel or CSV spreadsheets with automatic photo matching and print-ready PDF/ZIP downloads.",
+    introduction:
+      "Designing ID cards individually for an entire school, college, company, or conference takes hours of repetitive work. With the Free Bulk ID Card Maker, you can customize one shared master ID card template, import your Excel or CSV roster, match a folder or ZIP of photographs automatically, review every card, and download print-ready A4/4×6 sheets or individual PNG/PDF ZIPs—100% locally in your browser.",
+    keySpecs: [
+      { label: "Standard Card Size", value: "ISO CR80 (85.6 × 53.98 mm) or Custom" },
+      { label: "Spreadsheets", value: ".xlsx, .xls, .csv (arbitrary columns)" },
+      { label: "Photo Uploads", value: "Folder, ZIP (STORE/DEFLATE), or Multi-Image" },
+      { label: "Output Modes", value: "Print-Ready PDF, PNG ZIP, PDF ZIP, Combined PDF" },
+    ],
+    steps: [
+      {
+        stepNumber: 1,
+        title: "Prepare Your Excel or CSV Spreadsheet",
+        description:
+          "Put one person's details per row using any column names you like (for example: Name, Roll No, Department, Blood Group). Format IDs with leading zeros as Text in Excel so values like 00241 are preserved.",
+        tip: "A photograph filename column is optional—you can also match photos by ID or person name.",
+      },
+      {
+        stepNumber: 2,
+        title: "Prepare Your Photograph Collection",
+        description:
+          "Keep all JPG, PNG, or WebP portraits in a single folder or ZIP archive. Name each photo using the person's unique ID (e.g. 00241.jpg), full name (e.g. Aarav_Sharma.png), or explicit filename listed in your sheet.",
+      },
+      {
+        stepNumber: 3,
+        title: "Customize the Shared Master ID Card Design",
+        description:
+          "Open the Free Bulk ID Card Maker, select a Corporate, Student, Event, or Healthcare CR80 template (or a custom blank canvas), and customize your organization's logo, colors, and front/back layout.",
+      },
+      {
+        stepNumber: 4,
+        title: "Import Spreadsheet & Map Dynamic Fields",
+        description:
+          "Upload your .xlsx, .xls, or .csv file, pick the data worksheet and header row, and map columns onto single-line or composite multi-line text elements. Mark your photo frame as a Photograph Target.",
+      },
+      {
+        stepNumber: 5,
+        title: "Upload & Match Photographs",
+        description:
+          "Select your photo folder, ZIP, or image files and run deterministic matching. Any missing or ambiguous matches are flagged clearly so you can assign them manually.",
+      },
+      {
+        stepNumber: 6,
+        title: "Review Individual Cards & Export",
+        description:
+          "Inspect personalized cards, fix typos or adjust photo zoom/pan per person, exclude unneeded rows, and download your Print-Ready A4/4×6 Duplex PDF or individual PNG/PDF ZIP archive.",
+      },
+    ],
+    commonMistakes: [
+      {
+        mistake: "Losing leading zeros in Excel Roll Numbers or Employee IDs",
+        fix: "Format ID columns as Text in Excel before typing leading-zero numbers, or use CSV.",
+      },
+      {
+        mistake: "Assuming a fixed spreadsheet template is required",
+        fix: "You can use any custom column headers and order—map them to your design in Step 3.",
+      },
+      {
+        mistake: "Printing duplex backs with the wrong flip edge",
+        fix: "Match the Flip Long Edge or Flip Short Edge setting in Step 6 to your printer's duplex binding setting.",
+      },
+    ],
+    faqs: [
+      {
+        question: "Do my Excel files or student photos get uploaded to a server?",
+        answer:
+          "No. All spreadsheet parsing, photo matching, card rendering, and PDF/ZIP generation run strictly inside your browser memory.",
+      },
+      {
+        question: "Can I download each person's ID card as a separate file?",
+        answer:
+          "Yes. Choose Individual PNG Cards (ZIP) or Individual PDF Cards (ZIP) with customizable filenames based on your spreadsheet columns.",
+      },
+      {
+        question: "Are Bengali and Hindi names supported?",
+        answer:
+          "Yes. Unicode text in Bengali, Hindi, and other scripts is preserved during import and rendered in high-resolution PNG and PDF exports.",
+      },
+    ],
+    relatedTool: {
+      id: "bulk-id-card-maker",
+      name: "Free Bulk ID Card Maker",
+      route: "/tools/bulk-id-card-maker",
+      description:
+        "Generate personalized ID cards in bulk from Excel or CSV with automatic photo matching.",
+      badge: "New",
+    },
+    relatedGuides: [
+      "crop-aadhaar-card-pvc-printing",
+      "indian-passport-size-photo-guide",
+    ],
+  },
 ];
 
 /**

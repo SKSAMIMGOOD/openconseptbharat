@@ -44,10 +44,14 @@ export interface CanvasStageProps {
   onSelectElement?: (elementId: string | null) => void;
   /** ID of the currently selected element */
   selectedElementId?: string | null;
+  /** ID of image element currently in Edit Crop mode */
+  cropEditingElementId?: string | null;
   /** Transform change callback (position, size, rotation) committed on interaction finish */
   onUpdateElementTransform?: (elementId: string, transform: Partial<ElementTransform>) => void;
   /** Text content change callback for inline editing */
   onUpdateElementText?: (elementId: string, newText: string) => void;
+  /** Internal image crop offset update callback during Edit Crop drag */
+  onUpdateImageCropOffset?: (elementId: string, offsetX: number, offsetY: number) => void;
   /** Optional wrapper class name */
   className?: string;
 }
@@ -70,8 +74,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   showBleedAndGuides = true,
   onSelectElement,
   selectedElementId,
+  cropEditingElementId,
   onUpdateElementTransform,
   onUpdateElementText,
+  onUpdateImageCropOffset,
   className,
 }) => {
   const stageRef = useRef<Konva.Stage>(null);
@@ -122,7 +128,13 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   useEffect(() => {
     if (!transformerRef.current || !stageRef.current) return;
 
-    if (!selectedElementId || !selectedElement || selectedElement.locked || !selectedElement.visible) {
+    if (
+      !selectedElementId ||
+      !selectedElement ||
+      selectedElement.locked ||
+      !selectedElement.visible ||
+      cropEditingElementId === selectedElementId
+    ) {
       transformerRef.current.nodes([]);
       transformerRef.current.getLayer()?.batchDraw();
       return;
@@ -136,7 +148,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       transformerRef.current.nodes([]);
       transformerRef.current.getLayer()?.batchDraw();
     }
-  }, [selectedElementId, selectedElement, page?.elements]);
+  }, [selectedElementId, selectedElement, page?.elements, cropEditingElementId]);
 
   // Handle drag reposition completion (emits updated x, y)
   const handleDragEnd = useCallback(
@@ -181,8 +193,9 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
 
   const keepRatio = useMemo(() => {
     if (!selectedElement) return false;
-    // Images and circular shapes maintain aspect ratio by default
-    if (selectedElement.type === "image") return true;
+    if (selectedElement.type === "image") {
+      return selectedElement.lockAspectRatio ?? true;
+    }
     if (selectedElement.type === "shape") {
       return (
         selectedElement.shapeType === "circle" ||
@@ -195,7 +208,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
 
   return (
     <div
-      className={`relative inline-block select-none shadow-2xl border border-surface-200 dark:border-surface-800 rounded-sm bg-white transition-all ${
+      className={`relative inline-block select-none shadow-2xl border border-surface-200 dark:border-surface-800 rounded-sm bg-white ${
         className || ""
       }`}
       style={{
@@ -276,9 +289,11 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                     asset={assets[(el as ImageDesignElement).assetId]}
                     scaleFactor={1.0}
                     isSelected={isSelected}
+                    isCropEditing={cropEditingElementId === el.id}
                     onSelect={onSelectElement}
                     onDragEnd={handleDragEnd}
                     onTransformEnd={handleTransformEnd}
+                    onUpdateCropOffset={onUpdateImageCropOffset}
                   />
                 );
 

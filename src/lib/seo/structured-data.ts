@@ -44,22 +44,27 @@ export function getWebsiteStructuredData(baseUrl = SITE_URL) {
 
 export function getToolSoftwareApplicationData(tool: ToolMetadata, baseUrl = SITE_URL) {
   const isQuestionPaperMaker = tool.id === "question-paper-maker";
+  const isProjectCoverMaker = tool.id === "project-cover-maker";
   return {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    ...(isQuestionPaperMaker ? { "@id": `${baseUrl}${tool.route}#software` } : {}),
+    ...(isQuestionPaperMaker || isProjectCoverMaker
+      ? { "@id": `${baseUrl}${tool.route}#software` }
+      : {}),
     "name": tool.name,
     "operatingSystem": "All modern web browsers (Chrome, Edge, Firefox, Safari)",
     "applicationCategory": isQuestionPaperMaker
       ? "EducationalApplication"
-      : tool.category === "utilities"
-        ? "BusinessApplication"
-        : "MultimediaApplication",
+      : isProjectCoverMaker
+        ? "DesignApplication"
+        : tool.category === "utilities"
+          ? "BusinessApplication"
+          : "MultimediaApplication",
     "isAccessibleForFree": true,
     "offers": {
       "@type": "Offer",
       "price": "0",
-      "priceCurrency": isQuestionPaperMaker ? "INR" : "USD",
+      "priceCurrency": isQuestionPaperMaker || isProjectCoverMaker ? "INR" : "USD",
     },
     "description": tool.description,
     "featureList": tool.features,
@@ -73,7 +78,38 @@ export function getToolSoftwareApplicationData(tool: ToolMetadata, baseUrl = SIT
       ? {
           "screenshot": `${baseUrl}/question-paper-maker/opengraph-image`,
         }
-      : {}),
+      : isProjectCoverMaker
+        ? {
+            "screenshot": `${baseUrl}/tools/project-cover-maker/opengraph-image`,
+          }
+        : {}),
+  };
+}
+
+export function getProjectCoverWebPageData(baseUrl = SITE_URL) {
+  const cleanBase = (baseUrl || SITE_URL).replace(/\/+$/, "");
+  const pageUrl = `${cleanBase}/tools/project-cover-maker`;
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "@id": `${pageUrl}#webpage`,
+    "url": pageUrl,
+    "name": "Free School & College Project Cover Maker Online",
+    "description":
+      "Create school and college project cover pages online for free. Customize templates, borders, photos and text in 15 languages. Download print-ready PDF or PNG.",
+    "inLanguage": "en-IN",
+    "isPartOf": {
+      "@id": `${cleanBase}/#website`,
+    },
+    "publisher": {
+      "@id": `${cleanBase}/#organization`,
+    },
+    "breadcrumb": {
+      "@id": `${pageUrl}#breadcrumb`,
+    },
+    "mainEntity": {
+      "@id": `${pageUrl}#software`,
+    },
   };
 }
 

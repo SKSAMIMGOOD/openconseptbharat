@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import {
   Search,
   Sparkles,
@@ -35,6 +35,14 @@ import { CanvasStage } from "./CanvasStage";
 export interface TemplateGalleryProps {
   /** Initial category filter (defaults to "visiting-card") */
   initialCategory?: DesignCategory;
+  /** Optional category allowlist (defaults to all Design Studio categories) */
+  allowedCategories?: DesignCategory[];
+  /** Optional header eyebrow override */
+  eyebrowText?: string;
+  /** Optional main heading override */
+  headingText?: string;
+  /** Optional subtitle override */
+  subtitleText?: string;
   /** Callback fired when user selects and opens a template or blank document */
   onOpenDocument: (doc: DesignDocument) => void;
   /** Optional container class name */
@@ -75,10 +83,32 @@ const CATEGORY_TABS: Array<{
 
 export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
   initialCategory = "visiting-card",
+  allowedCategories,
+  eyebrowText = "Design Studio Template Catalog",
+  headingText = "Choose a Template or Blank Canvas",
+  subtitleText = "Every template is 100% editable with vector shapes, live text reflow, and high-DPI print precision.",
   onOpenDocument,
   className = "",
 }) => {
-  const [activeCategory, setActiveCategory] = useState<DesignCategory>(initialCategory);
+  const visibleCategoryTabs = useMemo(() => {
+    if (!allowedCategories || allowedCategories.length === 0) {
+      return CATEGORY_TABS;
+    }
+    return CATEGORY_TABS.filter((tab) => allowedCategories.includes(tab.id));
+  }, [allowedCategories]);
+
+  const effectiveInitialCategory =
+    visibleCategoryTabs.some((t) => t.id === initialCategory)
+      ? initialCategory
+      : visibleCategoryTabs[0]?.id || initialCategory;
+
+  const [activeCategory, setActiveCategory] = useState<DesignCategory>(effectiveInitialCategory);
+
+  useEffect(() => {
+    if (visibleCategoryTabs.some((t) => t.id === initialCategory)) {
+      setActiveCategory(initialCategory);
+    }
+  }, [initialCategory, visibleCategoryTabs]);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [previewTemplate, setPreviewTemplate] = useState<DesignTemplateDefinition | null>(null);
 
@@ -101,6 +131,15 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
     }
     return list;
   }, [activeCategory, searchQuery]);
+
+  // Cache instantiated preview documents so search/modal state updates do not rebuild all templates
+  const templatePreviews = useMemo(() => {
+    const map = new Map<string, DesignDocument>();
+    for (const tpl of filteredTemplates) {
+      map.set(tpl.id, tpl.createDocument());
+    }
+    return map;
+  }, [filteredTemplates]);
 
   // Open Template Action
   const handleSelectTemplate = (template: DesignTemplateDefinition) => {
@@ -145,13 +184,13 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
           <div>
             <div className="flex items-center gap-2 text-brand-600 dark:text-brand-400 font-semibold text-xs tracking-wider uppercase mb-1">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Design Studio Template Catalog</span>
+              <span>{eyebrowText}</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-surface-900 dark:text-white">
-              Choose a Template or Blank Canvas
+              {headingText}
             </h2>
             <p className="text-xs sm:text-sm text-surface-500 dark:text-surface-400 mt-1">
-              Every template is 100% editable with vector shapes, live text reflow, and high-DPI print precision.
+              {subtitleText}
             </p>
           </div>
 
@@ -169,32 +208,34 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
           </div>
         </div>
 
-        {/* 2. Category Filter Tabs */}
-        <div className="flex items-center gap-2 overflow-x-auto py-4 scrollbar-none">
-          {CATEGORY_TABS.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeCategory === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => {
-                  setActiveCategory(tab.id);
-                  setSearchQuery("");
-                }}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all shadow-xs ${
-                  isActive
-                    ? "bg-brand-600 text-white shadow-brand-500/20"
-                    : "bg-white dark:bg-surface-900 text-surface-600 dark:text-surface-300 hover:bg-surface-100 dark:hover:bg-surface-800 border border-surface-200 dark:border-surface-800"
-                }`}
-                data-testid={`category-tab-${tab.id}`}
-              >
-                <Icon className={`w-4 h-4 ${isActive ? "text-white" : "text-brand-500"}`} />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        {/* 2. Category Filter Tabs (hidden when restricted to a single category) */}
+        {visibleCategoryTabs.length > 1 && (
+          <div className="flex items-center gap-2 overflow-x-auto py-4 scrollbar-none">
+            {visibleCategoryTabs.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeCategory === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveCategory(tab.id);
+                    setSearchQuery("");
+                  }}
+                  className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all shadow-xs ${
+                    isActive
+                      ? "bg-brand-600 text-white shadow-brand-500/20"
+                      : "bg-white dark:bg-surface-900 text-surface-600 dark:text-surface-300 hover:bg-surface-100 dark:hover:bg-surface-800 border border-surface-200 dark:border-surface-800"
+                  }`}
+                  data-testid={`category-tab-${tab.id}`}
+                >
+                  <Icon className={`w-4 h-4 ${isActive ? "text-white" : "text-brand-500"}`} />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* Category Description Banner */}
         {activeCategoryMeta && (
@@ -245,9 +286,10 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
 
         {/* Template Cards */}
         {filteredTemplates.map((template) => {
-          const docPreview = template.createDocument();
+          const docPreview = templatePreviews.get(template.id) || template.createDocument();
           const pageCount = docPreview.pages.length;
           const { widthMm, heightMm } = docPreview.dimensions;
+          const previewZoom = heightMm > 200 ? 0.22 : 0.45;
 
           return (
             <div
@@ -266,8 +308,9 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
                     page={docPreview.pages[0]}
                     dimensions={docPreview.dimensions}
                     orientation={docPreview.orientation}
+                    assets={docPreview.assets}
                     showBleedAndGuides={false}
-                    zoom={0.45}
+                    zoom={previewZoom}
                   />
                 </div>
 
@@ -381,14 +424,15 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
             {/* Modal Canvas Preview */}
             <div className="bg-surface-100 dark:bg-surface-950 p-6 rounded-xl flex items-center justify-center min-h-[300px] overflow-auto">
               {(() => {
-                const doc = previewTemplate.createDocument();
+                const doc = templatePreviews.get(previewTemplate.id) || previewTemplate.createDocument();
                 return (
                   <CanvasStage
                     page={doc.pages[0]}
                     dimensions={doc.dimensions}
                     orientation={doc.orientation}
+                    assets={doc.assets}
                     showBleedAndGuides={true}
-                    zoom={0.8}
+                    zoom={doc.dimensions.heightMm > 200 ? 0.45 : 0.8}
                   />
                 );
               })()}

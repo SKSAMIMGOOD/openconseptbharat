@@ -86,7 +86,8 @@ export default function HomePage() {
         const inFeatures = tool.features.some((f) => f.toLowerCase().includes(query));
         const inBadge = tool.badge?.toLowerCase().includes(query) || false;
         const inId = tool.id.toLowerCase().includes(query);
-        matchesSearch = inName || inShortDesc || inDesc || inFeatures || inBadge || inId;
+        const inAliases = tool.searchAliases?.some((a) => a.toLowerCase().includes(query)) || false;
+        matchesSearch = inName || inShortDesc || inDesc || inFeatures || inBadge || inId || inAliases;
       }
 
       return matchesCategory && matchesSearch;

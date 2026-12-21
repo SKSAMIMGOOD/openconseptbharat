@@ -18,6 +18,7 @@ import {
   Award,
   Palette,
   Maximize2,
+  BookOpen,
 } from "lucide-react";
 import { ToolMetadata } from "@/types/tools";
 import { Badge } from "@/components/common/Badge";
@@ -40,6 +41,7 @@ const TOOL_ICON_MAP: Record<string, React.ElementType> = {
   Award,
   Palette,
   Maximize2,
+  BookOpen,
 };
 
 const CATEGORY_ACCENTS: Record<

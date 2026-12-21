@@ -253,6 +253,8 @@ export const TOOL_ID_THEME_MAP: Record<string, ToolThemeColor> = {
   "document-straightener": "cyan",
   "raw-image-to-pdf": "green",
   "design-studio": "rose",
+  "project-cover-maker": "purple",
+  "bulk-id-card-maker": "indigo",
   "bulk-card-crop": "purple",
   "question-paper-maker": "yellow",
   "image-resizer-compressor": "sky",

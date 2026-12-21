@@ -24,6 +24,10 @@ import {
   Check,
 } from "lucide-react";
 import type { DesignElement, ShapeDesignElement } from "@/types/design-studio";
+import {
+  STUDIO_FOCUS_RING,
+  LAYER_ACTION_COLORS,
+} from "@/lib/design-studio/action-colors";
 
 export interface LayersPanelProps {
   /** All elements on the active page */
@@ -209,12 +213,12 @@ export const LayersPanel: React.FC<LayersPanelProps> = ({
                 </div>
 
                 {/* Right: Quick Actions (Visibility, Lock, Rename, Duplicate, Delete) */}
-                <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100 ml-2">
+                <div className="flex items-center gap-1 opacity-85 group-hover:opacity-100 ml-2">
                   {editingId !== el.id && (
                     <button
                       type="button"
                       onClick={(e) => startRename(el, e)}
-                      className="p-1 rounded text-surface-400 hover:text-surface-700 dark:hover:text-surface-200 transition-colors"
+                      className={`p-1 rounded transition-colors ${LAYER_ACTION_COLORS.edit} ${STUDIO_FOCUS_RING}`}
                       title="Rename Layer"
                       data-testid={`layer-rename-btn-${el.id}`}
                     >
@@ -229,10 +233,10 @@ export const LayersPanel: React.FC<LayersPanelProps> = ({
                       e.stopPropagation();
                       onToggleVisibility(el.id, !el.visible);
                     }}
-                    className={`p-1 rounded transition-colors ${
+                    className={`p-1 rounded transition-colors ${STUDIO_FOCUS_RING} ${
                       el.visible
-                        ? "text-surface-400 hover:text-surface-700 dark:hover:text-surface-200"
-                        : "text-amber-600 dark:text-amber-400"
+                        ? LAYER_ACTION_COLORS.visible
+                        : LAYER_ACTION_COLORS.hidden
                     }`}
                     title={el.visible ? "Hide layer" : "Show layer"}
                     data-testid={`layer-visibility-btn-${el.id}`}
@@ -247,10 +251,10 @@ export const LayersPanel: React.FC<LayersPanelProps> = ({
                       e.stopPropagation();
                       onToggleLock(el.id, !el.locked);
                     }}
-                    className={`p-1 rounded transition-colors ${
+                    className={`p-1 rounded transition-colors ${STUDIO_FOCUS_RING} ${
                       el.locked
-                        ? "text-amber-600 dark:text-amber-400"
-                        : "text-surface-400 hover:text-surface-700 dark:hover:text-surface-200"
+                        ? LAYER_ACTION_COLORS.locked
+                        : LAYER_ACTION_COLORS.unlocked
                     }`}
                     title={el.locked ? "Unlock layer" : "Lock layer"}
                     data-testid={`layer-lock-btn-${el.id}`}
@@ -265,7 +269,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = ({
                       e.stopPropagation();
                       onDuplicateElement(el.id);
                     }}
-                    className="p-1 rounded text-surface-400 hover:text-brand-600 transition-colors"
+                    className={`p-1 rounded transition-colors ${LAYER_ACTION_COLORS.duplicate} ${STUDIO_FOCUS_RING}`}
                     title="Duplicate layer"
                     data-testid={`layer-duplicate-btn-${el.id}`}
                   >
@@ -279,7 +283,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = ({
                       e.stopPropagation();
                       onDeleteElement(el.id);
                     }}
-                    className="p-1 rounded text-surface-400 hover:text-red-600 transition-colors"
+                    className={`p-1 rounded transition-colors ${LAYER_ACTION_COLORS.delete} ${STUDIO_FOCUS_RING}`}
                     title="Delete layer"
                     data-testid={`layer-delete-btn-${el.id}`}
                   >

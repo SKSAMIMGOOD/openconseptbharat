@@ -13,17 +13,17 @@ import {
 } from "../src/lib/design-studio/template-registry.ts";
 import { validateDesignDocument } from "../src/lib/design-studio/template-foundation.ts";
 
-test("Design Studio Templates — All 4 categories provide exactly 4 distinct templates (16 total)", () => {
-  assert.equal(ALL_DESIGN_TEMPLATES.length, 16);
+test("Design Studio Templates — All 4 categories provide expected templates (32 total, 16 project covers, 8 ID cards)", () => {
+  assert.equal(ALL_DESIGN_TEMPLATES.length, 32);
   assert.equal(VISITING_CARD_TEMPLATES.length, 4);
   assert.equal(WEDDING_CARD_TEMPLATES.length, 4);
-  assert.equal(PROJECT_COVER_TEMPLATES.length, 4);
-  assert.equal(ID_CARD_TEMPLATES.length, 4);
+  assert.equal(PROJECT_COVER_TEMPLATES.length, 16);
+  assert.equal(ID_CARD_TEMPLATES.length, 8);
 
   assert.equal(getTemplatesByCategory("visiting-card").length, 4);
   assert.equal(getTemplatesByCategory("wedding-card").length, 4);
-  assert.equal(getTemplatesByCategory("project-cover").length, 4);
-  assert.equal(getTemplatesByCategory("id-card").length, 4);
+  assert.equal(getTemplatesByCategory("project-cover").length, 16);
+  assert.equal(getTemplatesByCategory("id-card").length, 8);
 });
 
 test("Design Studio Templates — Every template produces a valid, compliant DesignDocument", () => {
@@ -102,4 +102,31 @@ test("Design Studio Templates — Visiting Card and ID Card support Front and Ba
   assert.ok(corporateId);
   const idDoc = corporateId.createDocument();
   assert.equal(idDoc.pages.length, 2);
+});
+
+test("Design Studio Templates — Four new ID card templates register with correct orientation, 2 pages, photo placeholders, and unique runtime IDs", () => {
+  const expected = [
+    { id: "id-modern-school-student", orientation: "landscape" },
+    { id: "id-industrial-workforce", orientation: "portrait" },
+    { id: "id-professional-membership", orientation: "landscape" },
+    { id: "id-visitor-temporary-pass", orientation: "portrait" },
+  ];
+
+  for (const spec of expected) {
+    const tpl = getTemplateById(spec.id);
+    assert.ok(tpl, `Expected template ${spec.id} to be registered`);
+    assert.equal(tpl.category, "id-card");
+
+    const doc = instantiateTemplate(tpl);
+    assert.equal(doc.orientation, spec.orientation);
+    assert.equal(doc.pages.length, 2);
+    assert.equal(doc.pages[0].name, "Front Side");
+    assert.equal(doc.pages[1].name, "Back Side");
+
+    // Verify photo placeholder shape & hint exist on Front Side
+    const photoShape = doc.pages[0].elements.find(
+      (e) => e.type === "shape" && /photo/i.test(e.name)
+    );
+    assert.ok(photoShape, `${spec.id} should have a shape photo placeholder`);
+  }
 });

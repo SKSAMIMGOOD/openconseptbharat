@@ -40,6 +40,10 @@ export const TOOL_TO_GUIDE_MAP: Record<string, { slug: string; title: string }> 
     slug: "crop-aadhaar-card-pvc-printing",
     title: "How to Design and Print Custom Cards on A4 Sheets",
   },
+  "bulk-id-card-maker": {
+    slug: "create-bulk-id-cards-from-excel",
+    title: "How to Create Bulk ID Cards from Excel with Photos",
+  },
   "question-paper-maker": {
     slug: "how-to-make-question-paper-online-free",
     title: "How to Make a Question Paper Online for Free",

@@ -24,6 +24,19 @@ import type {
 } from "../../../types/design-studio.ts";
 import { mmToPoints } from "../../../constants/design-dimensions.ts";
 import { hexToPdfRgb, parseColor } from "./color-utils.ts";
+import { hasCustomImageStyling } from "../image-mask.ts";
+import { renderMaskedImageToTransparentPngBytes } from "./raster-adapter.ts";
+import { releaseCanvasBuffer } from "../../utils/memory.ts";
+import {
+  buildFontFallbackStack,
+  detectScriptsInText,
+  ensureDocumentFontsLoaded,
+  hasRtlScript,
+} from "../multilingual.ts";
+import {
+  drawStyledTextOnCanvas2D,
+  hasAdvancedTextStyling,
+} from "../text-effects.ts";
 
 /**
  * Standard font map for pdf-lib built-in vector typography.
@@ -152,6 +165,9 @@ export async function renderDocumentToPdf(
     onProgress?: (current: number, total: number) => void;
   }
 ): Promise<Uint8Array> {
+  if (typeof window !== "undefined") {
+    await ensureDocumentFontsLoaded(doc);
+  }
   const pdfDoc = await PDFDocument.create();
   const fonts = await loadPdfFonts(pdfDoc);
 
@@ -224,7 +240,37 @@ export async function renderDocumentToPdf(
       if (el.type === "shape") {
         renderPdfShape(pdfPage, el, pdfX, pdfY, elWidth, elHeight, opacity);
       } else if (el.type === "text") {
-        renderPdfText(pdfPage, el, fonts, pdfX, pageHeightPt - t.y, elWidth, elHeight, opacity);
+        if (
+          (/[^\x00-\xFF]/.test(el.text || "") || hasAdvancedTextStyling(el)) &&
+          typeof window !== "undefined"
+        ) {
+          const padPt = el.textHighlight?.enabled
+            ? Math.max(0, el.textHighlight.padding ?? 6) + 4
+            : el.textShadow?.enabled
+            ? Math.max(8, (el.textShadow.blur ?? 4) + Math.abs(el.textShadow.offsetX ?? 2) + 4)
+            : 4;
+          const rendered = await renderUnicodeTextToTransparentPngBytes(
+            el,
+            elWidth,
+            elHeight,
+            300,
+            padPt
+          );
+          if (rendered) {
+            const embText = await pdfDoc.embedPng(rendered);
+            pdfPage.drawImage(embText, {
+              x: pdfX - padPt,
+              y: pdfY - padPt,
+              width: elWidth + padPt * 2,
+              height: elHeight + padPt * 2,
+              opacity,
+            });
+          } else {
+            renderPdfText(pdfPage, el, fonts, pdfX, pageHeightPt - t.y, elWidth, elHeight, opacity);
+          }
+        } else {
+          renderPdfText(pdfPage, el, fonts, pdfX, pageHeightPt - t.y, elWidth, elHeight, opacity);
+        }
       } else if (el.type === "image") {
         await renderPdfImage(pdfDoc, pdfPage, el, doc, pdfX, pdfY, elWidth, elHeight, opacity);
       }
@@ -391,6 +437,49 @@ function renderPdfText(
 }
 
 /**
+ * Renders Unicode/Indic/RTL text to a high-DPI transparent PNG using browser
+ * HarfBuzz/font shaping so non-WinAnsi scripts export accurately in PDFs.
+ */
+async function renderUnicodeTextToTransparentPngBytes(
+  el: TextDesignElement,
+  widthPt: number,
+  heightPt: number,
+  dpi: number = 300,
+  padPt: number = 4
+): Promise<Uint8Array | null> {
+  if (typeof window === "undefined" || widthPt <= 0 || heightPt <= 0) {
+    return null;
+  }
+
+  const scale = dpi / 72;
+  const padPx = Math.round(padPt * scale);
+  const wPx = Math.max(1, Math.ceil(widthPt * scale));
+  const hPx = Math.max(1, Math.ceil(heightPt * scale));
+
+  const canvas = window.document.createElement("canvas");
+  canvas.width = wPx + padPx * 2;
+  canvas.height = hPx + padPx * 2;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    releaseCanvasBuffer(canvas);
+    return null;
+  }
+
+  try {
+    drawStyledTextOnCanvas2D(ctx, el, padPx, padPx, wPx, hPx, scale);
+
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob((b) => resolve(b), "image/png")
+    );
+    if (!blob) return null;
+    const buffer = await blob.arrayBuffer();
+    return new Uint8Array(buffer);
+  } finally {
+    releaseCanvasBuffer(canvas);
+  }
+}
+
+/**
  * Draws raster image asset on PDF page.
  */
 async function renderPdfImage(
@@ -404,8 +493,43 @@ async function renderPdfImage(
   h: number,
   opacity: number
 ) {
+  if (el.isPlaceholder && !el.keepBlankFrameInExport) {
+    return;
+  }
+
   const asset = doc.assets[el.assetId];
   if (!asset?.url) return;
+
+  const isSvgOrFlipped =
+    asset.type === "svg" ||
+    asset.mimeType === "image/svg+xml" ||
+    asset.url.startsWith("data:image/svg+xml") ||
+    Boolean(el.flipX || el.flipY);
+
+  // For SVG vector elements, flipped ornaments, or masked/rounded/bordered/zoomed images,
+  // render this image element into a transparent 300 DPI PNG so the PDF preserves
+  // exact vector geometry, flipping, clipping, and border styling.
+  if ((isSvgOrFlipped || hasCustomImageStyling(el)) && typeof window !== "undefined") {
+    const maskedBytes = await renderMaskedImageToTransparentPngBytes(
+      el,
+      asset.url,
+      w,
+      h,
+      300
+    );
+    if (maskedBytes) {
+      const embMasked = await pdfDoc.embedPng(maskedBytes);
+      const padPt = Math.ceil(Math.max(0, ((el.borderWidth || 0) * 300) / 72)) * (72 / 300);
+      page.drawImage(embMasked, {
+        x: x - padPt,
+        y: y - padPt,
+        width: w + padPt * 2,
+        height: h + padPt * 2,
+        opacity,
+      });
+      return;
+    }
+  }
 
   const embeddedImg = await embedAssetImage(pdfDoc, asset.url);
   if (!embeddedImg) return;

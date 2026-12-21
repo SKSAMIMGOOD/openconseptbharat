@@ -7,6 +7,7 @@ import type {
   DesignElement,
   ElementTransform,
 } from "@/types/design-studio";
+import type { ManualPrintItem } from "@/types/design-print-sheet";
 import {
   updateElementInDocument,
   updateElementTransform,
@@ -14,11 +15,33 @@ import {
   duplicateElementInDocument,
   reorderElementLayer,
 } from "@/lib/design-studio/template-foundation";
+import {
+  getPageDimensionsPt,
+  calculateResponsiveFitScale,
+} from "@/lib/design-studio/coordinate-converter";
+import {
+  applyDesignLanguageToDocument,
+  ensureDocumentFontsLoaded,
+  getFontForLanguage,
+  requestFontFamily,
+  type LanguageId,
+} from "@/lib/design-studio/multilingual";
+import { TransliterationProvider } from "@/components/question-paper-maker/transliteration/TransliterationProvider";
+import { LanguageInputToolbar } from "@/components/question-paper-maker/transliteration/LanguageInputToolbar";
 import { HistoryManager } from "@/lib/design-studio/history-manager";
 import type { InMemoryAssetManager } from "@/lib/design-studio/asset-manager";
 import { CanvasViewport } from "./CanvasViewport";
 import { ObjectInsertionToolbar } from "./ObjectInsertionToolbar";
+import { BordersPanel } from "./BordersPanel";
+import { ElementsPanel } from "./ElementsPanel";
+import { QuickCustomizePanel } from "./QuickCustomizePanel";
 import { PropertiesPanel } from "./PropertiesPanel";
+import { extractSmartFields } from "@/lib/design-studio/smart-fields";
+import {
+  STUDIO_FOCUS_RING,
+  SIDEBAR_TAB_COLORS,
+  getPageTabColorClasses,
+} from "@/lib/design-studio/action-colors";
 import { LayersPanel } from "./LayersPanel";
 import { EditorNavigationToolbar } from "./EditorNavigationToolbar";
 import { ExportPreviewModal } from "./ExportPreviewModal";
@@ -35,6 +58,29 @@ export interface DesignEditorLayoutProps {
   maxHistoryLimit?: number;
   /** Optional callback to return to the template catalog */
   onBackToGallery?: () => void;
+  /** Optional label for the back-to-gallery button */
+  backToGalleryLabel?: string;
+  /** Hide default Export / Print Copies actions in toolbar */
+  hideExportActions?: boolean;
+  /** Optional primary action button label (e.g. "Confirm Master Design") */
+  primaryActionLabel?: string;
+  /** Optional primary action callback */
+  onPrimaryAction?: () => void;
+  /** Optional Manual Print Collection integration (ID cards) */
+  collectionItems?: ManualPrintItem[];
+  editingCollectionItemName?: string | null;
+  onAddToPrintCollection?: (doc: DesignDocument) => void;
+  onUpdateSavedCollectionItem?: (doc: DesignDocument) => void;
+  onAddAsNewCollectionItem?: (doc: DesignDocument) => void;
+  onCancelEditCollectionItem?: () => void;
+  onEditCollectionItem?: (itemId: string) => void;
+  onSetCollectionItemCopies?: (itemId: string, copies: number) => void;
+  onRenameCollectionItem?: (itemId: string, displayName: string) => void;
+  onRemoveCollectionItem?: (itemId: string) => void;
+  onReorderCollectionItem?: (itemId: string, direction: "up" | "down") => void;
+  onClearCollection?: () => void;
+  onChooseAnotherIdTemplate?: () => void;
+  openPrintSheetSignal?: number;
   /** Optional container class name */
   className?: string;
 }
@@ -53,6 +99,24 @@ export const DesignEditorLayout: React.FC<DesignEditorLayoutProps> = ({
   onDocumentChange,
   maxHistoryLimit = 50,
   onBackToGallery,
+  backToGalleryLabel,
+  hideExportActions = false,
+  primaryActionLabel,
+  onPrimaryAction,
+  collectionItems = [],
+  editingCollectionItemName = null,
+  onAddToPrintCollection,
+  onUpdateSavedCollectionItem,
+  onAddAsNewCollectionItem,
+  onCancelEditCollectionItem,
+  onEditCollectionItem,
+  onSetCollectionItemCopies,
+  onRenameCollectionItem,
+  onRemoveCollectionItem,
+  onReorderCollectionItem,
+  onClearCollection,
+  onChooseAnotherIdTemplate,
+  openPrintSheetSignal = 0,
   className = "",
 }) => {
   // 1. History Manager instance ref
@@ -69,8 +133,79 @@ export const DesignEditorLayout: React.FC<DesignEditorLayoutProps> = ({
   );
   const [selectedElementId, setSelectedElementId] = useState<string | null>(null);
   const [zoom, setZoom] = useState<number>(1.0);
+  const [viewportBounds, setViewportBounds] = useState<{ width: number; height: number }>({
+    width: 0,
+    height: 0,
+  });
+  const initializedFitKeyRef = useRef<string | null>(null);
   const [showExportModal, setShowExportModal] = useState<boolean>(false);
+  const [exportInitialFormat, setExportInitialFormat] = useState<"png" | "jpeg" | "pdf">("png");
   const [showPrintSheetModal, setShowPrintSheetModal] = useState<boolean>(false);
+  const [showTypingToolbar, setShowTypingToolbar] = useState<boolean>(false);
+  const [leftSidebarTab, setLeftSidebarTab] = useState<"objects" | "borders" | "elements">("objects");
+  const [editorMode, setEditorMode] = useState<"quick" | "advanced">(() =>
+    initialDocument.category === "project-cover" &&
+    extractSmartFields(initialDocument).length > 0
+      ? "quick"
+      : "advanced"
+  );
+  const [cropEditingState, setCropEditingState] = useState<{
+    elementId: string;
+    snapshot: DesignDocument;
+  } | null>(null);
+  const [pendingLanguageConfirm, setPendingLanguageConfirm] = useState<{
+    targetLang: LanguageId;
+    skippedCount: number;
+  } | null>(null);
+
+  const designLanguage: LanguageId = doc.metadata.designLanguage || "en";
+  const typingLanguage: LanguageId = doc.metadata.typingLanguage || "en";
+
+  useEffect(() => {
+    void ensureDocumentFontsLoaded(doc, designLanguage);
+  }, [doc, designLanguage]);
+
+  const isProjectCover = doc.category === "project-cover";
+
+  const computeFitZoom = useCallback(
+    (bounds: { width: number; height: number }) => {
+      if (bounds.width <= 0 || bounds.height <= 0) return 1.0;
+      const { widthPt, heightPt } = getPageDimensionsPt(doc.dimensions, doc.orientation);
+      const fitScale = calculateResponsiveFitScale(
+        widthPt,
+        heightPt,
+        bounds.width,
+        bounds.height,
+        28
+      );
+      const fitZoom = fitScale / (96 / 72);
+      return Math.max(0.2, Math.min(4.0, Number(fitZoom.toFixed(2))));
+    },
+    [doc.dimensions, doc.orientation]
+  );
+
+  const docFitKey = `${doc.id}:${doc.dimensions.widthMm}x${doc.dimensions.heightMm}:${doc.orientation}`;
+
+  useEffect(() => {
+    if (viewportBounds.width <= 0 || viewportBounds.height <= 0) return;
+    if (initializedFitKeyRef.current === docFitKey) return;
+    initializedFitKeyRef.current = docFitKey;
+    setZoom(computeFitZoom(viewportBounds));
+  }, [viewportBounds, docFitKey, computeFitZoom]);
+
+  const handleZoomFit = useCallback(() => {
+    if (viewportBounds.width > 0 && viewportBounds.height > 0) {
+      setZoom(computeFitZoom(viewportBounds));
+    } else {
+      setZoom(1.0);
+    }
+  }, [viewportBounds, computeFitZoom]);
+
+  useEffect(() => {
+    if (openPrintSheetSignal > 0 && !hideExportActions && !isProjectCover) {
+      setShowPrintSheetModal(true);
+    }
+  }, [openPrintSheetSignal, hideExportActions, isProjectCover]);
 
   // Sync undo/redo availability state
   const syncHistoryState = useCallback(() => {
@@ -175,7 +310,13 @@ export const DesignEditorLayout: React.FC<DesignEditorLayoutProps> = ({
   // 4. Generic Element Property Updates
   const handleUpdateElement = useCallback(
     (elementId: string, updates: Partial<DesignElement>) => {
-      const updated = updateElementInDocument(doc, activePage.id, elementId, updates);
+      const colorChanged =
+        "fill" in updates || "stroke" in updates || "borderColor" in updates;
+      const finalUpdates =
+        colorChanged && !("themeLocked" in updates)
+          ? { ...updates, themeLocked: true }
+          : updates;
+      const updated = updateElementInDocument(doc, activePage.id, elementId, finalUpdates);
       commitDocChange(updated);
     },
     [doc, activePage?.id, commitDocChange]
@@ -253,9 +394,147 @@ export const DesignEditorLayout: React.FC<DesignEditorLayoutProps> = ({
     }
   }, []);
 
+  // 12. Independent Design Language & Typing Language Handlers
+  const handleChangeDesignLanguage = useCallback(
+    (nextLang: LanguageId) => {
+      void requestFontFamily(getFontForLanguage(nextLang));
+      const { document: nextDoc, skippedCustomCount } = applyDesignLanguageToDocument(
+        doc,
+        nextLang,
+        "untouched-only"
+      );
+      commitDocChange(nextDoc);
+      if (skippedCustomCount > 0) {
+        setPendingLanguageConfirm({ targetLang: nextLang, skippedCount: skippedCustomCount });
+      } else {
+        setPendingLanguageConfirm(null);
+      }
+    },
+    [doc, commitDocChange]
+  );
+
+  const handleConfirmReplaceCustomLabels = useCallback(() => {
+    if (!pendingLanguageConfirm) return;
+    const { document: nextDoc } = applyDesignLanguageToDocument(
+      doc,
+      pendingLanguageConfirm.targetLang,
+      "replace-all"
+    );
+    commitDocChange(nextDoc);
+    setPendingLanguageConfirm(null);
+  }, [doc, pendingLanguageConfirm, commitDocChange]);
+
+  // 13. Edit Crop & Replace Image Handlers
+  const handleEnterCropMode = useCallback(
+    (elementId: string) => {
+      setCropEditingState({ elementId, snapshot: doc });
+    },
+    [doc]
+  );
+
+  const handleUpdateImageCropOffset = useCallback(
+    (elementId: string, offsetX: number, offsetY: number) => {
+      setDoc((prev) =>
+        updateElementInDocument(prev, activePage.id, elementId, {
+          imageOffsetX: offsetX,
+          imageOffsetY: offsetY,
+        })
+      );
+    },
+    [activePage?.id]
+  );
+
+  const handleApplyCrop = useCallback(() => {
+    if (!cropEditingState) return;
+    commitDocChange(doc);
+    setCropEditingState(null);
+  }, [cropEditingState, doc, commitDocChange]);
+
+  const handleCancelCrop = useCallback(() => {
+    if (!cropEditingState) return;
+    setDoc(cropEditingState.snapshot);
+    onDocumentChange?.(cropEditingState.snapshot);
+    setCropEditingState(null);
+  }, [cropEditingState, onDocumentChange]);
+
+  const handleResetCrop = useCallback(
+    (elementId: string) => {
+      const updated = updateElementInDocument(doc, activePage.id, elementId, {
+        imageZoom: 100,
+        imageOffsetX: 0,
+        imageOffsetY: 0,
+      });
+      if (cropEditingState?.elementId === elementId) {
+        setDoc(updated);
+      } else {
+        commitDocChange(updated);
+      }
+    },
+    [doc, activePage?.id, cropEditingState, commitDocChange]
+  );
+
+  const handleReplaceImage = useCallback(
+    async (elementId: string, file: File) => {
+      if (!activePage) return;
+      let newAsset;
+      if (assetManager) {
+        newAsset = await assetManager.ingestImageFile(file);
+      } else {
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ""));
+          reader.onerror = () => reject(new Error("Failed to read file"));
+          reader.readAsDataURL(file);
+        });
+        newAsset = {
+          id: `asset-${Date.now().toString(36)}`,
+          name: file.name,
+          type: "image" as const,
+          mimeType: file.type || "image/png",
+          url: dataUrl,
+          width: 400,
+          height: 400,
+        };
+      }
+      const docWithAsset: DesignDocument = {
+        ...doc,
+        assets: { ...doc.assets, [newAsset.id]: newAsset },
+      };
+      const updated = updateElementInDocument(docWithAsset, activePage.id, elementId, {
+        assetId: newAsset.id,
+        isPlaceholder: false,
+        imageZoom: 100,
+        imageOffsetX: 0,
+        imageOffsetY: 0,
+      });
+      commitDocChange(updated);
+    },
+    [doc, activePage, assetManager, commitDocChange]
+  );
+
+  const handleChangeTypingLanguage = useCallback(
+    (nextLang: LanguageId) => {
+      void requestFontFamily(getFontForLanguage(nextLang));
+      const updatedDoc: DesignDocument = {
+        ...doc,
+        metadata: {
+          ...doc.metadata,
+          typingLanguage: nextLang,
+          updatedAt: new Date().toISOString(),
+        },
+      };
+      commitDocChange(updatedDoc);
+    },
+    [doc, commitDocChange]
+  );
+
   return (
+    <TransliterationProvider
+      typingLanguage={typingLanguage}
+      onChangeTypingLanguage={handleChangeTypingLanguage}
+    >
     <div
-      className={`flex flex-col h-full min-h-[650px] w-full bg-surface-100 dark:bg-surface-950 text-surface-900 dark:text-surface-100 select-none overflow-hidden ${className}`}
+      className={`flex flex-col h-full min-h-[540px] lg:min-h-0 w-full bg-surface-100 dark:bg-surface-950 text-surface-900 dark:text-surface-100 select-none overflow-hidden ${className}`}
       data-testid="design-editor-layout"
     >
       {/* 1. TOP NAVIGATION TOOLBAR: Undo, Redo, Zoom Controls */}
@@ -268,106 +547,260 @@ export const DesignEditorLayout: React.FC<DesignEditorLayoutProps> = ({
         onZoomIn={() => setZoom((z) => Math.min(4.0, Number((z + 0.15).toFixed(2))))}
         onZoomOut={() => setZoom((z) => Math.max(0.2, Number((z - 0.15).toFixed(2))))}
         onZoomReset={() => setZoom(1.0)}
-        onZoomFit={() => setZoom(1.0)} // 1.0 utilizes responsive auto-fit container bounds
+        onZoomFit={handleZoomFit}
         onBackToGallery={onBackToGallery}
-        onExport={() => setShowExportModal(true)}
-        onPrintMultiple={() => setShowPrintSheetModal(true)}
+        backToGalleryLabel={backToGalleryLabel}
+        hideExportActions={hideExportActions}
+        primaryActionLabel={primaryActionLabel}
+        onPrimaryAction={onPrimaryAction}
+        onAddToPrintCollection={
+          doc.category === "id-card" && onAddToPrintCollection
+            ? () => onAddToPrintCollection(doc)
+            : undefined
+        }
+        printCollectionCount={collectionItems.length}
+        editingCollectionItemName={editingCollectionItemName}
+        onUpdateSavedCollectionItem={
+          onUpdateSavedCollectionItem ? () => onUpdateSavedCollectionItem(doc) : undefined
+        }
+        onAddAsNewCollectionItem={
+          onAddAsNewCollectionItem ? () => onAddAsNewCollectionItem(doc) : undefined
+        }
+        onCancelEditCollectionItem={onCancelEditCollectionItem}
+        onExport={
+          hideExportActions
+            ? undefined
+            : () => {
+                setExportInitialFormat("png");
+                setShowExportModal(true);
+              }
+        }
+        onPrintMultiple={
+          hideExportActions || isProjectCover ? undefined : () => setShowPrintSheetModal(true)
+        }
+        onDownloadPdf={
+          hideExportActions || !isProjectCover
+            ? undefined
+            : () => {
+                setExportInitialFormat("pdf");
+                setShowExportModal(true);
+              }
+        }
         documentTitle={doc.metadata.title}
+        designLanguage={designLanguage}
+        onChangeDesignLanguage={handleChangeDesignLanguage}
+        showTypingToolbar={showTypingToolbar}
+        onToggleTypingToolbar={() => setShowTypingToolbar((v) => !v)}
+        activeLeftTab={leftSidebarTab}
+        onSelectLeftTab={(tab) => {
+          setEditorMode("advanced");
+          setLeftSidebarTab(tab);
+        }}
+        editorMode={editorMode}
+        onChangeEditorMode={setEditorMode}
       />
+
+      {/* Optional Typing Language & Phonetic Input Bar */}
+      {showTypingToolbar && (
+        <div className="px-3 py-1.5 bg-surface-50 dark:bg-surface-900/90 border-b border-surface-200 dark:border-surface-800">
+          <LanguageInputToolbar />
+        </div>
+      )}
+
+      {/* Safe Language Switching Confirmation Banner */}
+      {pendingLanguageConfirm && (
+        <div className="px-3 py-2 bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-800 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900 dark:text-amber-200">
+          <span>
+            Updated untouched template labels. {pendingLanguageConfirm.skippedCount} customized text field(s) were preserved.
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleConfirmReplaceCustomLabels}
+              className="px-2.5 py-1 rounded bg-amber-600 hover:bg-amber-700 text-white font-semibold"
+            >
+              Replace Customized Labels Too
+            </button>
+            <button
+              type="button"
+              onClick={() => setPendingLanguageConfirm(null)}
+              className="px-2.5 py-1 rounded border border-amber-300 dark:border-amber-700 hover:bg-amber-100 dark:hover:bg-amber-900/40 font-medium"
+            >
+              Keep My Text
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* 2. MAIN WORKSPACE AREA: Sidebars + Center Canvas */}
       <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
-        {/* LEFT SIDEBAR: Tools & Layers Management */}
-        <aside className="w-full lg:w-72 flex-shrink-0 flex flex-col gap-3 p-3 bg-white dark:bg-surface-900 border-b lg:border-b-0 lg:border-r border-surface-200 dark:border-surface-800 overflow-y-auto max-h-[400px] lg:max-h-full">
-          {/* Object Insertion Toolbar */}
-          <div className="flex flex-col gap-1.5">
-            <span className="text-[11px] font-semibold text-surface-400 uppercase tracking-wider px-1">
-              Insert Objects
-            </span>
-            <ObjectInsertionToolbar
+        {/* LEFT SIDEBAR: Quick Edit OR Advanced Tools, Borders, Elements & Layers */}
+        <aside className="w-full lg:w-80 flex-shrink-0 flex flex-col gap-3 p-3 bg-white dark:bg-surface-900 border-b lg:border-b-0 lg:border-r border-surface-200 dark:border-surface-800 overflow-y-auto max-h-[420px] lg:max-h-full">
+          {editorMode === "quick" ? (
+            <QuickCustomizePanel
               document={doc}
-              activePageId={activePage.id}
-              assetManager={assetManager}
+              onLiveDocumentChange={(nextDoc) => {
+                setDoc(nextDoc);
+                onDocumentChange?.(nextDoc);
+              }}
+              onCommitDocumentChange={commitDocChange}
+              onReplaceImageElement={handleReplaceImage}
+              onSwitchToAdvanced={() => setEditorMode("advanced")}
+            />
+          ) : (
+            <>
+              {/* Sidebar Mode Tabs */}
+          <div className="grid grid-cols-3 gap-1 bg-surface-100 dark:bg-surface-800 p-1 rounded-lg">
+            {(
+              [
+                ["objects", "Objects"],
+                ["borders", "Borders"],
+                ["elements", "Elements"],
+              ] as const
+            ).map(([tabId, label]) => (
+              <button
+                key={tabId}
+                type="button"
+                aria-pressed={leftSidebarTab === tabId}
+                onClick={() => setLeftSidebarTab(tabId)}
+                className={`py-1 px-2 rounded-md text-[11px] font-semibold transition-colors ${STUDIO_FOCUS_RING} ${
+                  leftSidebarTab === tabId
+                    ? SIDEBAR_TAB_COLORS[tabId].active
+                    : SIDEBAR_TAB_COLORS[tabId].inactive
+                }`}
+                data-testid={`left-tab-${tabId}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {leftSidebarTab === "borders" && (
+            <BordersPanel
+              document={doc}
+              activePage={activePage}
+              onDocumentChange={commitDocChange}
+            />
+          )}
+
+          {leftSidebarTab === "elements" && (
+            <ElementsPanel
+              document={doc}
+              activePage={activePage}
               onDocumentChange={commitDocChange}
               onSelectElement={(id) => setSelectedElementId(id)}
             />
-          </div>
-
-          {/* Page Switcher (if multi-page) */}
-          {doc.pages.length > 1 && (
-            <div className="flex flex-col gap-1.5 border-t border-surface-100 dark:border-surface-800 pt-2.5">
-              <span className="text-[11px] font-semibold text-surface-400 uppercase tracking-wider px-1">
-                Pages
-              </span>
-              <div className="flex items-center gap-1.5">
-                {doc.pages.map((p, idx) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => {
-                      setActivePageId(p.id);
-                      setSelectedElementId(null);
-                    }}
-                    className={`flex-1 py-1.5 px-2 text-xs font-medium rounded border transition-colors ${
-                      p.id === activePage.id
-                        ? "bg-brand-50 border-brand-500 text-brand-700 dark:bg-brand-950/40 dark:text-brand-300"
-                        : "border-surface-200 dark:border-surface-700 hover:bg-surface-50 dark:hover:bg-surface-800"
-                    }`}
-                  >
-                    {p.name || `Page ${idx + 1}`}
-                  </button>
-                ))}
-              </div>
-            </div>
           )}
 
-          {/* Layers Management Panel */}
-          <div className="flex flex-col gap-1.5 border-t border-surface-100 dark:border-surface-800 pt-2.5 flex-1">
-            <LayersPanel
-              elements={activePage.elements}
-              selectedElementId={selectedElementId}
-              onSelectElement={(id) => setSelectedElementId(id)}
-              onRenameElement={handleRenameElement}
-              onToggleVisibility={handleToggleVisibility}
-              onToggleLock={handleToggleLock}
-              onReorderLayer={handleReorderLayer}
-              onDeleteElement={handleDeleteElement}
-              onDuplicateElement={handleDuplicateElement}
-            />
-          </div>
+          {leftSidebarTab === "objects" && (
+            <>
+              {/* Object Insertion Toolbar */}
+              <div className="flex flex-col gap-1.5">
+                <span className="text-[11px] font-semibold text-surface-400 uppercase tracking-wider px-1">
+                  Insert Objects
+                </span>
+                <ObjectInsertionToolbar
+                  document={doc}
+                  activePageId={activePage.id}
+                  assetManager={assetManager}
+                  onDocumentChange={commitDocChange}
+                  onSelectElement={(id) => setSelectedElementId(id)}
+                />
+              </div>
+
+              {/* Page Switcher (if multi-page) */}
+              {doc.pages.length > 1 && (
+                <div className="flex flex-col gap-1.5 border-t border-surface-100 dark:border-surface-800 pt-2.5">
+                  <span className="text-[11px] font-semibold text-surface-400 uppercase tracking-wider px-1">
+                    Pages
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {doc.pages.map((p, idx) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        aria-pressed={p.id === activePage.id}
+                        onClick={() => {
+                          setActivePageId(p.id);
+                          setSelectedElementId(null);
+                        }}
+                        className={`flex-1 py-1.5 px-2 text-xs font-medium rounded border transition-colors ${STUDIO_FOCUS_RING} ${getPageTabColorClasses(
+                          idx,
+                          p.id === activePage.id
+                        )}`}
+                      >
+                        {p.name || `Page ${idx + 1}`}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Layers Management Panel */}
+              <div className="flex flex-col gap-1.5 border-t border-surface-100 dark:border-surface-800 pt-2.5 flex-1">
+                <LayersPanel
+                  elements={activePage.elements}
+                  selectedElementId={selectedElementId}
+                  onSelectElement={(id) => setSelectedElementId(id)}
+                  onRenameElement={handleRenameElement}
+                  onToggleVisibility={handleToggleVisibility}
+                  onToggleLock={handleToggleLock}
+                  onReorderLayer={handleReorderLayer}
+                  onDeleteElement={handleDeleteElement}
+                  onDuplicateElement={handleDuplicateElement}
+                />
+              </div>
+            </>
+          )}
+            </>
+          )}
         </aside>
 
         {/* CENTER WORKSPACE: Interactive Konva Canvas Viewport */}
         <main
-          className="flex-1 flex flex-col relative min-w-0 bg-surface-100/80 dark:bg-surface-950 overflow-hidden"
+          className="flex-1 flex flex-col relative min-w-0 min-h-0 bg-surface-100/80 dark:bg-surface-950 overflow-hidden"
           onWheel={handleWorkspaceWheel}
         >
-          {/* Canvas Viewport */}
-          <div className="flex-1 w-full h-full p-4 overflow-auto flex items-center justify-center">
-            <CanvasViewport
-              page={activePage}
-              dimensions={doc.dimensions}
-              orientation={doc.orientation}
-              assets={doc.assets}
-              zoom={zoom}
-              selectedElementId={selectedElementId}
-              onSelectElement={(id) => setSelectedElementId(id)}
-              onUpdateElementTransform={handleUpdateTransform}
-              onUpdateElementText={(id, newText) => handleUpdateElement(id, { text: newText })}
-            />
-          </div>
+          <CanvasViewport
+            page={activePage}
+            dimensions={doc.dimensions}
+            orientation={doc.orientation}
+            assets={doc.assets}
+            zoom={zoom}
+            fitToContainer={false}
+            onViewportResize={setViewportBounds}
+            selectedElementId={selectedElementId}
+            cropEditingElementId={cropEditingState?.elementId || null}
+            onSelectElement={(id) => {
+              if (cropEditingState && id !== cropEditingState.elementId) {
+                setCropEditingState(null);
+              }
+              setSelectedElementId(id);
+            }}
+            onUpdateElementTransform={handleUpdateTransform}
+            onUpdateElementText={(id, newText) => handleUpdateElement(id, { text: newText })}
+            onUpdateImageCropOffset={handleUpdateImageCropOffset}
+          />
         </main>
 
-        {/* RIGHT SIDEBAR: Contextual Properties Panel */}
-        <aside className="w-full lg:w-72 flex-shrink-0 p-3 bg-white dark:bg-surface-900 border-t lg:border-t-0 lg:border-l border-surface-200 dark:border-surface-800 overflow-y-auto max-h-[350px] lg:max-h-full">
-          <PropertiesPanel
-            element={selectedElement}
-            onUpdateElement={handleUpdateElement}
-            onUpdateTransform={handleUpdateTransform}
-            onDuplicateElement={handleDuplicateElement}
-            onDeleteElement={handleDeleteElement}
-          />
-        </aside>
+        {/* RIGHT SIDEBAR: Contextual Properties Panel (in Advanced Design mode) */}
+        {editorMode === "advanced" && (
+          <aside className="w-full lg:w-72 flex-shrink-0 p-3 bg-white dark:bg-surface-900 border-t lg:border-t-0 lg:border-l border-surface-200 dark:border-surface-800 overflow-y-auto max-h-[350px] lg:max-h-full">
+            <PropertiesPanel
+              element={selectedElement}
+              onUpdateElement={handleUpdateElement}
+              onUpdateTransform={handleUpdateTransform}
+              onDuplicateElement={handleDuplicateElement}
+              onDeleteElement={handleDeleteElement}
+              onReplaceImage={handleReplaceImage}
+              isCropEditing={Boolean(selectedElement && cropEditingState?.elementId === selectedElement.id)}
+              onEnterCropMode={handleEnterCropMode}
+              onApplyCrop={handleApplyCrop}
+              onCancelCrop={handleCancelCrop}
+              onResetCrop={handleResetCrop}
+            />
+          </aside>
+        )}
       </div>
 
       {/* 3. EXPORT PREVIEW MODAL */}
@@ -375,6 +808,7 @@ export const DesignEditorLayout: React.FC<DesignEditorLayoutProps> = ({
         isOpen={showExportModal}
         onClose={() => setShowExportModal(false)}
         document={doc}
+        initialFormat={exportInitialFormat}
       />
 
       {/* 4. MULTI-COPY PRINT SHEET MODAL */}
@@ -382,8 +816,31 @@ export const DesignEditorLayout: React.FC<DesignEditorLayoutProps> = ({
         isOpen={showPrintSheetModal}
         onClose={() => setShowPrintSheetModal(false)}
         document={doc}
+        collectionItems={collectionItems}
+        onAddCurrentCard={
+          onAddToPrintCollection ? () => onAddToPrintCollection(doc) : undefined
+        }
+        onEditCollectionItem={(itemId) => {
+          setShowPrintSheetModal(false);
+          onEditCollectionItem?.(itemId);
+        }}
+        onSetCollectionItemCopies={onSetCollectionItemCopies}
+        onRenameCollectionItem={onRenameCollectionItem}
+        onRemoveCollectionItem={onRemoveCollectionItem}
+        onReorderCollectionItem={onReorderCollectionItem}
+        onClearCollection={onClearCollection}
+        onReuseCurrentDesign={() => setShowPrintSheetModal(false)}
+        onChooseAnotherTemplate={
+          onChooseAnotherIdTemplate
+            ? () => {
+                setShowPrintSheetModal(false);
+                onChooseAnotherIdTemplate();
+              }
+            : undefined
+        }
       />
     </div>
+    </TransliterationProvider>
   );
 };
 

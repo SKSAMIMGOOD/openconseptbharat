@@ -1192,6 +1192,20 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
     ],
     relatedTools: [
       {
+        toolId: "project-cover-maker",
+        title: "Free School/College Project Cover Maker",
+        href: "/tools/project-cover-maker",
+        description:
+          "Dedicated A4 school and college project cover maker with 16 templates, 15 languages, and Quick Edit.",
+      },
+      {
+        toolId: "bulk-id-card-maker",
+        title: "Free Bulk ID Card Maker",
+        href: "/tools/bulk-id-card-maker",
+        description:
+          "Generate personalized student, employee, and event ID cards in bulk from Excel or CSV with photo matching.",
+      },
+      {
         toolId: "document-studio",
         title: "Free Document Studio",
         href: "/tools/document-studio",
@@ -1316,6 +1330,20 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
       },
     ],
     relatedTools: [
+      {
+        toolId: "project-cover-maker",
+        title: "Free School/College Project Cover Maker",
+        href: "/tools/project-cover-maker",
+        description:
+          "Dedicated A4 school and college project cover maker with 16 templates, 15 languages, and Quick Edit.",
+      },
+      {
+        toolId: "bulk-id-card-maker",
+        title: "Free Bulk ID Card Maker",
+        href: "/tools/bulk-id-card-maker",
+        description:
+          "Generate personalized student, employee, and event ID cards in bulk from Excel or CSV with photo matching.",
+      },
       {
         toolId: "document-studio",
         title: "Free Document Studio",
@@ -1617,6 +1645,373 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
           "Correct tilted or perspective-distorted document photos before saving.",
       },
     ],
+  },
+  "bulk-id-card-maker": {
+    toolId: "bulk-id-card-maker",
+    h1: "Free Bulk ID Card Maker",
+    seoTitle: "Free Bulk ID Card Maker from Excel & CSV | PrintReadyDesigns",
+    metaDescription:
+      "Create bulk ID cards from Excel or CSV with automatic photo matching. Download individual PNG/PDF ZIP files or print-ready A4 and 4 × 6 PDFs for free.",
+    primaryKeyword: "bulk id card maker",
+    canonicalPath: "/tools/bulk-id-card-maker",
+    keywords: [
+      "bulk id card maker",
+      "excel to id card",
+      "csv to id card",
+      "student id card maker",
+      "school id card generator",
+      "employee id card maker",
+      "staff id card generator",
+      "event id card pass",
+      "bulk photo id card",
+      "id card printing a4",
+      "bulk id card pdf",
+      "id card zip download",
+    ],
+    intro:
+      "Create personalized ID cards in bulk using Excel or CSV data, custom templates and automatic photograph matching. Review individual cards and download high-resolution PNG images, individual PDF files or print-ready sheets.",
+    howToUse: [
+      {
+        step: 1,
+        title: "Select an ID Card Template or Custom Size",
+        description:
+          "Choose from Corporate Employee, Student Campus, Event Pass, or Healthcare Staff CR80 templates, or start with a standard/custom blank canvas.",
+      },
+      {
+        step: 2,
+        title: "Customize the Shared Master Design",
+        description:
+          "Edit colors, logos, fonts, shapes, and front/back layouts in the browser-based Design Studio editor.",
+      },
+      {
+        step: 3,
+        title: "Upload Excel or CSV Records",
+        description:
+          "Import .xlsx, .xls, or .csv files with any custom column names, select the right worksheet and header row, and preview records locally.",
+      },
+      {
+        step: 4,
+        title: "Map Spreadsheet Columns to Design Fields",
+        description:
+          "Bind single columns or combine multiple columns into composite text blocks, and mark image or rectangular shape frames as photograph targets.",
+      },
+      {
+        step: 5,
+        title: "Upload & Match Photographs",
+        description:
+          "Import a photo folder, ZIP archive, or multiple images and match them deterministically by filename, unique ID, or person name.",
+      },
+      {
+        step: 6,
+        title: "Review, Correct & Validate Individual Cards",
+        description:
+          "Inspect each personalized card, fix typos or photo framing, exclude unwanted rows, and resolve any missing/ambiguous items.",
+      },
+      {
+        step: 7,
+        title: "Configure Print Layout or Individual Exports",
+        description:
+          "Arrange unique cards on A4 or 4 × 6 sheets with Optimize Fill, cut marks, and duplex alignment, or choose individual PNG/PDF ZIP exports.",
+      },
+      {
+        step: 8,
+        title: "Download Print-Ready PDFs or ZIP Archives",
+        description:
+          "Generate and download your print-ready multi-card PDF, individual PNG ZIP, individual PDF ZIP, or combined cards PDF directly in your browser.",
+      },
+    ],
+    categoryHighlights: [
+      {
+        title: "What is a Bulk ID Card Maker?",
+        subtitle: "Shared Master + Spreadsheet Records",
+        dimensions: "CR80 / Custom",
+        description:
+          "Instead of designing cards one by one, a Bulk ID Card Maker combines one shared master design with your Excel or CSV roster and photograph collection to generate hundreds of personalized ID cards automatically.",
+      },
+      {
+        title: "Supported Organizational ID Card Types",
+        subtitle: "Schools, Staff, Events & Healthcare",
+        dimensions: "85.6 × 53.98 mm",
+        description:
+          "Built for school student IDs, college and university campus cards, corporate employee badges, event and conference passes, healthcare staff IDs, membership cards, and custom organizational badges (not for government-issued IDs).",
+      },
+      {
+        title: "Flexible Excel & CSV Import",
+        subtitle: "Arbitrary Columns & Unicode",
+        dimensions: ".xlsx / .xls / .csv",
+        description:
+          "Supports .xlsx, .xls, and .csv with arbitrary column names and order, leading-zero preservation, Unicode (English, Hindi, Bengali) text, worksheet selection, and per-record corrections.",
+      },
+      {
+        title: "Automatic Photograph Matching",
+        subtitle: "Folder, ZIP & Multi-Image",
+        dimensions: "JPG / PNG / WebP",
+        description:
+          "Upload a folder, ZIP archive, or multiple images and match by explicit filename, unique ID (preserving leading zeros), or person name—with strict ambiguity checks and manual assignment.",
+      },
+      {
+        title: "Professional A4 & 4×6 Duplex Printing",
+        subtitle: "Optimize Fill & Cut Marks",
+        dimensions: "A4 / 4×6 in",
+        description:
+          "Tiles unique personalized cards on A4 (210 × 297 mm) or 4 × 6 in (101.6 × 152.4 mm) sheets with adjustable margins, spacing, Optimize Fill rotation, cutting guides, and long/short-edge duplex alignment.",
+      },
+      {
+        title: "Four Bulk Download Modes",
+        subtitle: "Client-Side PDF & ZIP",
+        dimensions: "150 / 300 / 600 DPI",
+        description:
+          "Export a Print-Ready Multi-Card PDF, Individual High-Res PNGs in ZIP, Individual PDFs in ZIP, or a Combined Individual Cards PDF—all processed locally in browser memory with zero file uploads.",
+      },
+    ],
+    faqs: [
+      {
+        question: "Is the Bulk ID Card Maker free?",
+        answer:
+          "Yes. The Free Bulk ID Card Maker is completely free to use in your browser with no watermarks, sign-ups, or per-card fees.",
+      },
+      {
+        question: "Can I create ID cards directly from Excel?",
+        answer:
+          "Yes. You can upload .xlsx, .xls, or .csv spreadsheets directly, pick the worksheet and header row, and map your columns onto any text element on the card.",
+      },
+      {
+        question: "Do I need a specific Excel format?",
+        answer:
+          "No. You can use any custom column names, column order, or number of fields. You map your own columns to your master design in Step 3.",
+      },
+      {
+        question: "Can I upload hundreds of photographs together?",
+        answer:
+          "Yes. You can select an entire folder, upload a .zip archive, or drag and drop multiple JPG, PNG, or WebP images at once, subject to browser memory limits (up to 5,000 photos per collection).",
+      },
+      {
+        question: "How are photographs matched automatically?",
+        answer:
+          "You can match photographs deterministically by explicit filename column, unique ID (such as Roll Number or Employee ID with leading zeros preserved), or person name, and manually resolve any missing or ambiguous matches.",
+      },
+      {
+        question: "Can I correct individual ID cards before downloading?",
+        answer:
+          "Yes. In Step 5, you can edit individual spreadsheet values, override composite card text, swap photographs, adjust zoom/pan framing, or exclude specific records without altering your original file.",
+      },
+      {
+        question: "Can I download all ID cards in one ZIP file?",
+        answer:
+          "Yes. Choose Individual PNG Cards (ZIP) or Individual PDF Cards (ZIP) with customizable filenames and flat or per-person folder organization.",
+      },
+      {
+        question: "Can I print multiple different ID cards on one A4 sheet?",
+        answer:
+          "Yes. By default, the print layout places 1 copy per eligible person consecutively across A4 or 4 × 6 sheets and automatically paginates remaining records.",
+      },
+      {
+        question: "Does the tool support double-sided ID cards?",
+        answer:
+          "Yes. Templates with Front and Back pages support Front Only, Back Only, and Duplex printing with automatic long-edge and short-edge flip alignment.",
+      },
+      {
+        question: "Can I create ID cards in Bengali or Hindi?",
+        answer:
+          "Yes. Both the spreadsheet importer and the high-resolution card/PDF exporter support Unicode scripts including Bengali and Hindi using your browser's available fonts.",
+      },
+      {
+        question: "Are my photographs and Excel files uploaded to a server?",
+        answer:
+          "No. Spreadsheet parsing, photograph matching, card rendering, and PDF/ZIP generation run locally in your browser memory. Note that standard site-level analytics or advertising scripts on public pages operate separately from your local files and never receive spreadsheet or photo data.",
+      },
+      {
+        question: "Is there a limit to the number of ID cards?",
+        answer:
+          "Because all rendering runs inside your browser's memory, spreadsheet import supports up to 5,000 records per batch and single export runs are bounded to 1,000 records (or 2,000 rendered pages) with batch-range selection for larger rosters.",
+      },
+    ],
+    relatedTools: [
+      {
+        toolId: "design-studio",
+        title: "Free Design Studio",
+        href: "/tools/design-studio",
+        description:
+          "Design single visiting cards, wedding invitations, project covers, and ID badges.",
+      },
+      {
+        toolId: "bulk-card-crop",
+        title: "Free Bulk Card Crop",
+        href: "/tools/bulk-card-crop",
+        description:
+          "Crop multiple scanned Aadhaar, PAN, Voter, or Ration cards into PVC print sheets.",
+      },
+      {
+        toolId: "photo-studio",
+        title: "Free Passport Photo Studio",
+        href: "/tools/photo-studio",
+        description:
+          "Prepare uniform portrait headshots with standard dimensions before bulk matching.",
+      },
+      {
+        toolId: "image-resizer-compressor",
+        title: "Free Image Resizer & Compressor",
+        href: "/tools/image-resizer-compressor",
+        description:
+          "Resize or optimize large portrait photos in-browser before importing.",
+      },
+    ],
+  },
+  "project-cover-maker": {
+    toolId: "project-cover-maker",
+    canonicalPath: "/tools/project-cover-maker",
+    h1: "Free School & College Project Cover Maker",
+    seoTitle: "Free School & College Project Cover Maker Online",
+    metaDescription:
+      "Create school and college project cover pages online for free. Customize templates, borders, photos and text in 15 languages. Download print-ready PDF or PNG.",
+    primaryKeyword: "Free Project Cover Maker",
+    keywords: [
+      "Free Project Cover Maker",
+      "School Project Cover Maker",
+      "College Project Cover Maker",
+      "Project Front Page Maker",
+      "Assignment Cover Page Maker",
+      "A4 Project Cover Page Design",
+    ],
+    intro:
+      "Design professional school, college, and university project front pages, assignment covers, and practical file title sheets in standard A4 (210 × 297 mm) format — 100% free and locally in your browser.",
+    howToUse: [
+      {
+        step: 1,
+        title: "Select a Project Cover Template",
+        description:
+          "Choose from 16 A4 project cover templates including Classic School, Pencil Art, Floral Elegance, Eco Green, Science, Mathematics, Geography, Computer Science, Indian Traditional, and Minimal Practical.",
+      },
+      {
+        step: 2,
+        title: "Enter School or College Information",
+        description:
+          "Use Quick Edit mode to enter your institution name, academic session, and upload your school or college logo into the logo placeholder.",
+      },
+      {
+        step: 3,
+        title: "Add Student Details & Project Topic",
+        description:
+          "Fill in your project heading, subject, topic, student name, class, section, roll number, registration number, and teacher submission details in any of 15 supported languages.",
+      },
+      {
+        step: 4,
+        title: "Customize Text, Borders, Photos & Colors",
+        description:
+          "Switch to Advanced Design anytime to apply curved headings, smart page borders, 95+ vector elements, masked student photo shapes, global color themes, or Ink Saver Mode.",
+      },
+      {
+        step: 5,
+        title: "Download PDF or PNG & Print",
+        description:
+          "Download an exact 210 × 297 mm A4 full-page PDF (0 mm added margins, 1:1 scale) or high-resolution PNG/JPEG, or print directly from your browser.",
+      },
+    ],
+    faqs: [
+      {
+        question: "What is a project cover page maker?",
+        answer:
+          "A project cover page maker is an online design tool that helps school and college students create formatted title pages for projects, assignments, and practical files without manually building layouts from scratch.",
+      },
+      {
+        question: "How can I create a school project front page online?",
+        answer:
+          "Click Start Designing, choose a template under Project Covers, enter your school name, subject, topic, and student details in Quick Edit, and download your ready-to-print A4 PDF or PNG.",
+      },
+      {
+        question: "Is the Project Cover Maker free?",
+        answer:
+          "Yes. All 16 project cover templates, Quick Edit, Advanced Design, 15-language typing, borders, vector icons, and PDF/PNG exports are 100% free with no watermarks or sign-up required.",
+      },
+      {
+        question: "Can I create a college assignment cover page?",
+        answer:
+          "Yes. Templates like Academic Formal A4, Tech & Engineering, Minimalist Thesis, Royal Academic, and Computer Science are designed for college assignments, lab reports, and university submissions.",
+      },
+      {
+        question: "Can I create an A4 project cover page?",
+        answer:
+          "Yes. Every project cover template is calibrated to standard ISO A4 portrait dimensions (210 × 297 mm) with safe binding margins, and exports as an exact 210 × 297 mm PDF.",
+      },
+      {
+        question: "Can I add my school logo and student photograph?",
+        answer:
+          "Yes. Templates include dedicated photo and logo placeholders. You can upload PNG, JPG, WebP, or SVG files, choose from 13 non-destructive image mask shapes, and adjust crop zoom and position.",
+      },
+      {
+        question: "Can I create project covers in Bengali, Hindi or other languages?",
+        answer:
+          "Yes. Both Design Language and Typing Language support 15 languages (English, Bengali, Hindi, Assamese, Odia, Urdu, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Sanskrit, and Nepali) with offline phonetic typing.",
+      },
+      {
+        question: "Can I customize borders and text styles?",
+        answer:
+          "Yes. Advanced Design includes 12 smart page border presets with millimeter controls, 95+ vector elements and dividers, curved text effects, text outlines, shadows, highlights, gradients, and 9 global color themes.",
+      },
+      {
+        question: "Can I download my project cover as a PDF or PNG?",
+        answer:
+          "Yes. You can download a full-page vector/high-DPI PDF at exact A4 dimensions or export PNG and JPEG images at 150, 300, or 600 DPI.",
+      },
+      {
+        question: "Can I print my project cover directly?",
+        answer:
+          "Yes. Download the full-page A4 PDF and print it at 100% Actual Size from your browser or system PDF viewer. You can also enable Ink Saver Mode before downloading to reduce heavy color fills for black-and-white printing.",
+      },
+      {
+        question: "Can I change templates without entering my details again?",
+        answer:
+          "Yes. In Quick Edit mode, switching templates automatically preserves your institution name, subject, project topic, student details, and uploaded photos/logos while applying the new template's layout.",
+      },
+      {
+        question: "Are my uploaded photos processed locally?",
+        answer:
+          "Yes. All image uploads, text rendering, and PDF/PNG generation happen 100% inside your browser memory. Nothing is uploaded to external servers.",
+      },
+    ],
+    relatedTools: [
+      {
+        toolId: "design-studio",
+        title: "Free Design Studio",
+        href: "/tools/design-studio",
+        description:
+          "Full multi-category studio for visiting cards, wedding cards, ID cards, and project covers.",
+      },
+      {
+        toolId: "question-paper-maker",
+        title: "Question Paper Maker",
+        href: "/question-paper-maker",
+        description:
+          "Create school and college exam papers in 15 languages with automatic marks and PDF export.",
+      },
+      {
+        toolId: "resume-maker",
+        title: "Free Resume / CV Maker",
+        href: "/tools/resume-maker",
+        description:
+          "Build clean, ATS-friendly student and graduate resumes with instant vector PDF export.",
+      },
+      {
+        toolId: "image-resizer-compressor",
+        title: "Free Image Resizer & Compressor",
+        href: "/tools/image-resizer-compressor",
+        description:
+          "Resize or compress student photos and school logos before placing them on your cover.",
+      },
+      {
+        toolId: "raw-image-to-pdf",
+        title: "WhatsApp Image to Clean PDF",
+        href: "/tools/whatsapp-image-to-pdf",
+        description:
+          "Convert handwritten project pages or assignment photos into clean printable PDFs.",
+      },
+    ],
+    ogImage: {
+      url: "/tools/project-cover-maker/opengraph-image",
+      width: 1200,
+      height: 630,
+      alt: "Free School & College Project Cover Maker Online | Print Ready Designs",
+    },
   },
 };
 

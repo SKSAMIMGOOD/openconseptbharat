@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState, useEffect } from "react";
+import React, { useRef, useState, useEffect, useCallback } from "react";
 import dynamic from "next/dynamic";
 import type { CanvasStageProps } from "./CanvasStage";
 import type { ElementTransform } from "@/types/design-studio";
@@ -47,6 +47,10 @@ export interface CanvasViewportProps extends Omit<CanvasStageProps, "containerWi
   containerWidth?: number;
   /** Explicit container height override in CSS pixels */
   containerHeight?: number;
+  /** Whether CanvasStage should auto-fit to container bounds (default true; false when parent manages zoom) */
+  fitToContainer?: boolean;
+  /** Callback fired when measured viewport dimensions change */
+  onViewportResize?: (bounds: { width: number; height: number }) => void;
   /** Selection callback pass-through */
   onSelectElement?: (elementId: string | null) => void;
   /** Selected element ID pass-through */
@@ -65,6 +69,8 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
   containerClassName,
   containerWidth: explicitWidth,
   containerHeight: explicitHeight,
+  fitToContainer = true,
+  onViewportResize,
   ...stageProps
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -72,18 +78,30 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
     width: 0,
     height: 0,
   });
+  const onViewportResizeRef = useRef(onViewportResize);
+  onViewportResizeRef.current = onViewportResize;
+
+  const updateDimensions = useCallback(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const nextWidth = el.clientWidth;
+    const nextHeight = el.clientHeight;
+    setMeasuredBounds((prev) => {
+      if (Math.abs(prev.width - nextWidth) <= 1 && Math.abs(prev.height - nextHeight) <= 1) {
+        return prev;
+      }
+      return { width: nextWidth, height: nextHeight };
+    });
+  }, []);
+
+  useEffect(() => {
+    if (measuredBounds.width > 0 && measuredBounds.height > 0) {
+      onViewportResizeRef.current?.(measuredBounds);
+    }
+  }, [measuredBounds]);
 
   useEffect(() => {
     if (!containerRef.current) return;
-
-    const updateDimensions = () => {
-      if (containerRef.current) {
-        setMeasuredBounds({
-          width: containerRef.current.clientWidth,
-          height: containerRef.current.clientHeight,
-        });
-      }
-    };
 
     updateDimensions();
 
@@ -104,23 +122,30 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
         window.removeEventListener("resize", updateDimensions);
       }
     };
-  }, []);
+  }, [updateDimensions]);
 
   const activeWidth = explicitWidth || measuredBounds.width;
   const activeHeight = explicitHeight || measuredBounds.height;
+  const isMeasured = activeWidth > 0 && activeHeight > 0;
 
   return (
     <div
       ref={containerRef}
-      className={`w-full h-full min-h-[300px] flex items-center justify-center p-4 overflow-auto ${
+      className={`w-full h-full min-h-[300px] flex p-4 sm:p-6 overflow-auto ${
         containerClassName || ""
       }`}
     >
-      <DynamicCanvasStage
-        {...stageProps}
-        containerWidth={activeWidth > 0 ? activeWidth : undefined}
-        containerHeight={activeHeight > 0 ? activeHeight : undefined}
-      />
+      <div className="m-auto flex-shrink-0">
+        {isMeasured ? (
+          <DynamicCanvasStage
+            {...stageProps}
+            containerWidth={fitToContainer ? activeWidth : undefined}
+            containerHeight={fitToContainer ? activeHeight : undefined}
+          />
+        ) : (
+          <CanvasStageSkeleton />
+        )}
+      </div>
     </div>
   );
 };

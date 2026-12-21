@@ -23,6 +23,7 @@ export interface ToolMetadata {
   badge?: string;
   iconName: string;
   features: string[];
+  searchAliases?: string[];
   fileAccept: string[];
   maxFileSizeMB: number;
 }

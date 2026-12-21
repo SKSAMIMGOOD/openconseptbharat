@@ -16,6 +16,11 @@ import type {
   ElementTransform,
   DesignElement,
 } from "../../types/design-studio.ts";
+import {
+  buildFontFallbackStack,
+  detectScriptsInText,
+} from "./multilingual.ts";
+import { hasComplexShapingScript } from "./text-effects.ts";
 
 export interface KonvaCommonProps {
   id: string;
@@ -87,14 +92,23 @@ export function toKonvaTextProps(
     draggable: isInteractive && !element.locked,
     listening: isInteractive && element.visible,
     text: element.text,
-    fontFamily: element.fontFamily,
+    fontFamily: (() => {
+      const scripts = detectScriptsInText(element.text);
+      return scripts.size > 1 || hasComplexShapingScript(element.text)
+        ? buildFontFallbackStack(element.fontFamily || "Inter", scripts)
+        : element.fontFamily;
+    })(),
     fontSize: element.fontSize * scale,
     fontStyle,
     fill: element.fill,
     align: element.align,
     verticalAlign: element.verticalAlign,
     lineHeight: element.lineHeight,
-    letterSpacing: element.letterSpacing * scale,
+    // Konva <Text> splits lines character-by-character when letterSpacing !== 0,
+    // which breaks Indic/RTL complex-script shaping (conjuncts, matras, ligatures).
+    letterSpacing: hasComplexShapingScript(element.text)
+      ? 0
+      : element.letterSpacing * scale,
   };
 }
 
