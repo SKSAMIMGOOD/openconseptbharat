@@ -13,6 +13,8 @@ import type {
   ImageDesignElement,
 } from "../../types/design-studio.ts";
 import { getPageDimensionsPt } from "./coordinate-converter.ts";
+import { CUSTOM_WEDDING_VECTORS } from "./decorative-assets/legacy-wedding-vectors.ts";
+import { NEW_WEDDING_DECORATIVE_ENTRIES } from "./decorative-assets/new-catalog.ts";
 
 export type VectorCategoryId =
   | "education"
@@ -325,6 +327,8 @@ export const VECTOR_ELEMENTS_LIBRARY: readonly VectorElementDefinition[] = [
     `<line x1="8" y1="16" x2="132" y2="16" stroke="{{primary}}" stroke-width="2.5"/><polygon points="148,8 156,24 140,24" fill="{{secondary}}"/><polygon points="172,24 180,8 164,8" fill="{{primary}}"/><line x1="188" y1="16" x2="312" y2="16" stroke="{{primary}}" stroke-width="2.5"/>`),
   divItem("div-signature", "Signature Line", ["divider", "signature", "teacher"], "#1e293b", "#64748b",
     `<line x1="8" y1="22" x2="312" y2="22" stroke="{{primary}}" stroke-width="2"/><line x1="8" y1="26" x2="312" y2="26" stroke="{{secondary}}" stroke-width="0.75"/>`),
+  ...Object.values(CUSTOM_WEDDING_VECTORS),
+  ...NEW_WEDDING_DECORATIVE_ENTRIES.map((entry) => entry.definition),
 ];
 
 export interface CornerDecorationOptions {
@@ -359,12 +363,36 @@ export function insertVectorElementToDocument(
     height: item.height,
   };
 
+  const isFrame = item.id.startsWith("dec-frame-");
   const isDivider = item.category === "dividers";
-  const targetW = isDivider ? Math.min(280, Math.round(widthPt * 0.65)) : Math.min(90, Math.round(widthPt * 0.22));
-  const targetH = isDivider ? Math.round((targetW / item.width) * item.height) : Math.round((targetW / item.width) * item.height);
+  const isWideOrnament = !isFrame && !isDivider && item.width / Math.max(1, item.height) >= 2.2;
+  const isTallOrnament = !isFrame && !isDivider && item.height / Math.max(1, item.width) >= 2.0;
+
+  let targetW: number;
+  let targetH: number;
+
+  if (isFrame) {
+    const fitScale = Math.min((widthPt * 0.94) / item.width, (heightPt * 0.94) / item.height);
+    targetW = Math.max(40, Math.round(item.width * fitScale));
+    targetH = Math.max(40, Math.round(item.height * fitScale));
+  } else if (isDivider || isWideOrnament) {
+    targetW = Math.min(280, Math.round(widthPt * 0.65));
+    targetH = Math.max(12, Math.round((targetW / item.width) * item.height));
+  } else if (isTallOrnament) {
+    targetH = Math.min(180, Math.round(heightPt * 0.36));
+    targetW = Math.max(20, Math.round((targetH / item.height) * item.width));
+  } else {
+    targetW = Math.min(90, Math.round(widthPt * 0.22));
+    targetH = Math.max(16, Math.round((targetW / item.width) * item.height));
+  }
 
   const page = doc.pages.find((p) => p.id === pageId) || doc.pages[0];
   const maxZ = page ? page.elements.reduce((m, e) => Math.max(m, e.zIndex || 0), 0) : 0;
+  const minTextZ = page
+    ? page.elements
+        .filter((e) => e.type === "text")
+        .reduce((m, e) => Math.min(m, e.zIndex ?? 1), Infinity)
+    : Infinity;
 
   const element: ImageDesignElement = {
     id: `el-vec-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
@@ -372,11 +400,13 @@ export function insertVectorElementToDocument(
     type: "image",
     assetId,
     fit: "contain",
-    decorationRole: isDivider ? "divider" : "vector-element",
+    decorationRole: isFrame ? "page-border" : isDivider ? "divider" : "vector-element",
+    elementSource: "user",
+    decorationZone: isFrame ? "border" : isDivider ? "divider" : undefined,
     opacity: 1,
     locked: false,
     visible: true,
-    zIndex: maxZ + 1,
+    zIndex: isFrame && Number.isFinite(minTextZ) ? Math.max(0, minTextZ - 1) : maxZ + 1,
     transform: {
       x: Math.round((widthPt - targetW) / 2),
       y: Math.round((heightPt - targetH) / 2),
@@ -464,6 +494,8 @@ export function applyCornerDecorationsToDocument(
     flipY: c.flipY,
     groupId,
     decorationRole: "corner-ornament",
+    elementSource: "user",
+    decorationZone: "corner",
     opacity: 1,
     locked: false,
     visible: true,

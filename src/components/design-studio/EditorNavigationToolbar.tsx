@@ -18,6 +18,7 @@ import {
   Keyboard,
   Frame,
   Shapes,
+  Sparkles,
 } from "lucide-react";
 import {
   LANGUAGE_REGISTRY,
@@ -51,10 +52,18 @@ export interface EditorNavigationToolbarProps {
   onBackToGallery?: () => void;
   /** Optional label for the back-to-gallery button */
   backToGalleryLabel?: string;
+  /** Optional wedding-specific Resize Design callback */
+  onResizeDesign?: () => void;
+  /** Optional wedding-specific Apply Decorative Theme callback */
+  onApplyDecorativeTheme?: () => void;
   /** Optional trigger export callback */
   onExport?: () => void;
   /** Optional trigger multi-copy print sheet callback */
   onPrintMultiple?: () => void;
+  /** Optional override label for print sheet button (e.g. "Print Setup" for Wedding Cards) */
+  printButtonLabel?: string;
+  /** Optional override tooltip for print sheet button */
+  printButtonTitle?: string;
   /** Optional trigger direct full-page PDF download modal (e.g. Project Covers) */
   onDownloadPdf?: () => void;
   /** Hide default Export / Print Copies buttons (e.g. in bulk master-design mode) */
@@ -108,8 +117,12 @@ export const EditorNavigationToolbar: React.FC<EditorNavigationToolbarProps> = (
   onZoomFit,
   onBackToGallery,
   backToGalleryLabel = "← Templates",
+  onResizeDesign,
+  onApplyDecorativeTheme,
   onExport,
   onPrintMultiple,
+  printButtonLabel = "Print Sheet",
+  printButtonTitle = "Print Sheet on A4 or 4x6 Paper",
   onDownloadPdf,
   hideExportActions = false,
   primaryActionLabel,
@@ -267,6 +280,30 @@ export const EditorNavigationToolbar: React.FC<EditorNavigationToolbarProps> = (
         {/* Quick Borders & Elements Panel Switchers */}
         {onSelectLeftTab && (
           <div className="flex items-center gap-1 bg-surface-50 dark:bg-surface-800 border border-surface-200 dark:border-surface-700 rounded-lg p-0.5 shadow-xs">
+            {onResizeDesign && (
+              <button
+                type="button"
+                onClick={onResizeDesign}
+                className={`flex items-center gap-1 px-2 py-1 text-xs font-medium rounded transition-colors ${STUDIO_FOCUS_RING} ${TOOLBAR_ACTION_COLORS.bordersInactive}`}
+                title="Resize Wedding Card Page & Orientation"
+                data-testid="nav-resize-design-btn"
+              >
+                <Maximize2 className="w-3.5 h-3.5" />
+                <span className="hidden md:inline">Resize Design</span>
+              </button>
+            )}
+            {onApplyDecorativeTheme && (
+              <button
+                type="button"
+                onClick={onApplyDecorativeTheme}
+                className={`flex items-center gap-1 px-2 py-1 text-xs font-medium rounded transition-colors ${STUDIO_FOCUS_RING} ${TOOLBAR_ACTION_COLORS.elementsInactive}`}
+                title="Apply Decorative Theme (Non-Destructive)"
+                data-testid="nav-apply-decorative-theme-btn"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span className="hidden md:inline">Apply Decorative Theme</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => onSelectLeftTab(activeLeftTab === "borders" ? "objects" : "borders")}
@@ -431,13 +468,13 @@ export const EditorNavigationToolbar: React.FC<EditorNavigationToolbarProps> = (
                   type="button"
                   onClick={onPrintMultiple}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm transition-all ${TOOLBAR_ACTION_COLORS.printSheet} ${STUDIO_FOCUS_RING}`}
-                  title="Print Sheet on A4 or 4x6 Paper"
-                  aria-label="Print sheet"
+                  title={printButtonTitle}
+                  aria-label={printButtonLabel}
                   data-testid="nav-print-multiple-btn"
                 >
                   <Printer className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">
-                    Print Sheet{printCollectionCount > 0 ? ` (${printCollectionCount})` : ""}
+                    {printButtonLabel}{printCollectionCount > 0 ? ` (${printCollectionCount})` : ""}
                   </span>
                 </button>
               )}

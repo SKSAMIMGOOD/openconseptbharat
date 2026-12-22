@@ -50,7 +50,8 @@ export function createEmptyDesignDocument(
   category: DesignCategory,
   customTitle?: string,
   customOrientation?: DesignOrientation,
-  customDimensions?: PhysicalDimensions
+  customDimensions?: PhysicalDimensions,
+  customPageCount?: number
 ): DesignDocument {
   const config = getDesignCategoryConfig(category);
   const dimensions = customDimensions || getDefaultDimensionsForCategory(category);
@@ -61,13 +62,20 @@ export function createEmptyDesignDocument(
   const title = customTitle || `${config?.name || "New Design"} ${new Date().toLocaleDateString()}`;
 
   const pages: DesignPage[] = [];
-  const pageNames = config?.defaultPageNames || ["Page 1"];
+  const defaultPageNames = config?.defaultPageNames || ["Page 1"];
+  const targetPageCount = Math.max(
+    1,
+    Math.min(
+      defaultPageNames.length,
+      customPageCount ?? config?.defaultPageCount ?? defaultPageNames.length
+    )
+  );
 
-  for (let i = 0; i < pageNames.length; i++) {
+  for (let i = 0; i < targetPageCount; i++) {
     pages.push(
       createDefaultPage(
         `page-${i + 1}-${Math.random().toString(36).substring(2, 7)}`,
-        pageNames[i],
+        defaultPageNames[i] || `Page ${i + 1}`,
         "#ffffff"
       )
     );

@@ -46,6 +46,16 @@ import { LayersPanel } from "./LayersPanel";
 import { EditorNavigationToolbar } from "./EditorNavigationToolbar";
 import { ExportPreviewModal } from "./ExportPreviewModal";
 import { MultiCopyPrintSheetModal } from "./MultiCopyPrintSheetModal";
+import { WeddingPageSetupControls } from "./WeddingPageSetupControls";
+import { WeddingThemeModal } from "./WeddingThemeModal";
+import {
+  formatMmDisplay,
+  matchWeddingPresetId,
+  mmToInchesDisplay,
+  resolveOrientedDimensionsMm,
+  type WeddingPageSetupState,
+} from "@/lib/design-studio/wedding-sizing";
+import { resizeWeddingDocument } from "@/lib/design-studio/wedding-layout-adapter";
 
 export interface DesignEditorLayoutProps {
   /** The design document state */
@@ -141,6 +151,16 @@ export const DesignEditorLayout: React.FC<DesignEditorLayoutProps> = ({
   const [showExportModal, setShowExportModal] = useState<boolean>(false);
   const [exportInitialFormat, setExportInitialFormat] = useState<"png" | "jpeg" | "pdf">("png");
   const [showPrintSheetModal, setShowPrintSheetModal] = useState<boolean>(false);
+  const [showWeddingThemeModal, setShowWeddingThemeModal] = useState<boolean>(false);
+  const [showResizeModal, setShowResizeModal] = useState<boolean>(false);
+  const [resizeDraft, setResizeDraft] = useState<WeddingPageSetupState>(() => ({
+    presetId: matchWeddingPresetId(initialDocument.dimensions),
+    dimensions: { ...initialDocument.dimensions },
+    orientation: initialDocument.orientation,
+    pageCount: initialDocument.pages.length > 1 ? 2 : 1,
+    displayUnit: "in",
+  }));
+  const [isResizeValid, setIsResizeValid] = useState<boolean>(true);
   const [showTypingToolbar, setShowTypingToolbar] = useState<boolean>(false);
   const [leftSidebarTab, setLeftSidebarTab] = useState<"objects" | "borders" | "elements">("objects");
   const [editorMode, setEditorMode] = useState<"quick" | "advanced">(() =>
@@ -301,10 +321,16 @@ export const DesignEditorLayout: React.FC<DesignEditorLayoutProps> = ({
   // 3. Transform Updates from Canvas Stage (Committed on DragEnd / TransformEnd)
   const handleUpdateTransform = useCallback(
     (elementId: string, transform: Partial<ElementTransform>) => {
-      const updated = updateElementTransform(doc, activePage.id, elementId, transform);
+      let updated = updateElementTransform(doc, activePage.id, elementId, transform);
+      const targetEl = activePage?.elements.find((el) => el.id === elementId);
+      if (targetEl?.elementSource === "template" && !targetEl.userModified) {
+        updated = updateElementInDocument(updated, activePage.id, elementId, {
+          userModified: true,
+        });
+      }
       commitDocChange(updated);
     },
-    [doc, activePage?.id, commitDocChange]
+    [doc, activePage?.id, activePage?.elements, commitDocChange]
   );
 
   // 4. Generic Element Property Updates
@@ -312,14 +338,26 @@ export const DesignEditorLayout: React.FC<DesignEditorLayoutProps> = ({
     (elementId: string, updates: Partial<DesignElement>) => {
       const colorChanged =
         "fill" in updates || "stroke" in updates || "borderColor" in updates;
-      const finalUpdates =
-        colorChanged && !("themeLocked" in updates)
-          ? { ...updates, themeLocked: true }
-          : updates;
+      const targetEl = activePage?.elements.find((el) => el.id === elementId);
+      const shouldMarkModified =
+        targetEl?.elementSource === "template" &&
+        !targetEl.userModified &&
+        ("fill" in updates ||
+          "stroke" in updates ||
+          "borderColor" in updates ||
+          "opacity" in updates ||
+          "visible" in updates ||
+          "locked" in updates);
+
+      const finalUpdates: Partial<DesignElement> = {
+        ...updates,
+        ...(colorChanged && !("themeLocked" in updates) ? { themeLocked: true } : {}),
+        ...(shouldMarkModified ? { userModified: true } : {}),
+      };
       const updated = updateElementInDocument(doc, activePage.id, elementId, finalUpdates);
       commitDocChange(updated);
     },
-    [doc, activePage?.id, commitDocChange]
+    [doc, activePage?.id, activePage?.elements, commitDocChange]
   );
 
   // 5. Delete Element
@@ -550,6 +588,26 @@ export const DesignEditorLayout: React.FC<DesignEditorLayoutProps> = ({
         onZoomFit={handleZoomFit}
         onBackToGallery={onBackToGallery}
         backToGalleryLabel={backToGalleryLabel}
+        onResizeDesign={
+          doc.category === "wedding-card"
+            ? () => {
+                setResizeDraft({
+                  presetId: matchWeddingPresetId(doc.dimensions),
+                  dimensions: { ...doc.dimensions },
+                  orientation: doc.orientation,
+                  pageCount: doc.pages.length > 1 ? 2 : 1,
+                  displayUnit: "in",
+                });
+                setIsResizeValid(true);
+                setShowResizeModal(true);
+              }
+            : undefined
+        }
+        onApplyDecorativeTheme={
+          doc.category === "wedding-card"
+            ? () => setShowWeddingThemeModal(true)
+            : undefined
+        }
         hideExportActions={hideExportActions}
         primaryActionLabel={primaryActionLabel}
         onPrimaryAction={onPrimaryAction}
@@ -577,6 +635,12 @@ export const DesignEditorLayout: React.FC<DesignEditorLayoutProps> = ({
         }
         onPrintMultiple={
           hideExportActions || isProjectCover ? undefined : () => setShowPrintSheetModal(true)
+        }
+        printButtonLabel={doc.category === "wedding-card" ? "Print Setup" : undefined}
+        printButtonTitle={
+          doc.category === "wedding-card"
+            ? "Wedding Card Print Setup (Original Size, Fit to Paper, Multi-Copy)"
+            : undefined
         }
         onDownloadPdf={
           hideExportActions || !isProjectCover
@@ -839,6 +903,143 @@ export const DesignEditorLayout: React.FC<DesignEditorLayoutProps> = ({
             : undefined
         }
       />
+      {/* 5. WEDDING CARD APPLY DECORATIVE THEME MODAL */}
+      {showWeddingThemeModal && doc.category === "wedding-card" && activePage && (
+        <WeddingThemeModal
+          isOpen={showWeddingThemeModal}
+          onClose={() => setShowWeddingThemeModal(false)}
+          document={doc}
+          activePageId={activePage.id}
+          onApplyTheme={commitDocChange}
+        />
+      )}
+
+      {/* 6. WEDDING CARD RESIZE DESIGN MODAL */}
+      {showResizeModal && doc.category === "wedding-card" && (() => {
+        const currentOriented = resolveOrientedDimensionsMm(doc.dimensions, doc.orientation);
+        const proposedOriented = resolveOrientedDimensionsMm(
+          resizeDraft.dimensions,
+          resizeDraft.orientation
+        );
+        const proposedAspect =
+          proposedOriented.widthMm / Math.max(1, proposedOriented.heightMm);
+        const isExtremeAspect = proposedAspect < 0.4 || proposedAspect > 2.5;
+
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="wedding-resize-modal-title"
+            data-testid="wedding-resize-modal"
+            onClick={() => setShowResizeModal(false)}
+          >
+            <div
+              className="bg-white dark:bg-surface-900 border border-surface-200 dark:border-surface-800 rounded-2xl shadow-2xl w-full max-w-2xl p-5 space-y-4"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between border-b border-surface-200 dark:border-surface-800 pb-3">
+                <div>
+                  <h2
+                    id="wedding-resize-modal-title"
+                    className="text-base font-bold text-surface-900 dark:text-white"
+                  >
+                    Resize Wedding Card Design
+                  </h2>
+                  <p className="text-xs text-surface-500 dark:text-surface-400">
+                    Choose a standard or custom page size and orientation. All your text, images, and layers are preserved.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowResizeModal(false)}
+                  className="px-2.5 py-1 text-xs font-medium rounded-lg text-surface-500 hover:bg-surface-100 dark:hover:bg-surface-800"
+                >
+                  Close
+                </button>
+              </div>
+
+              <WeddingPageSetupControls
+                value={resizeDraft}
+                onChange={setResizeDraft}
+                showPageCount={false}
+                heading="Proposed Page Size & Orientation"
+                onValidityChange={setIsResizeValid}
+              />
+
+              {/* Current vs Proposed Dimension Comparison */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div className="p-3 rounded-xl bg-surface-50 dark:bg-surface-950 border border-surface-200 dark:border-surface-800">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-surface-400">
+                    Current Size
+                  </div>
+                  <div className="font-bold text-surface-900 dark:text-white mt-0.5">
+                    {formatMmDisplay(currentOriented.widthMm)} × {formatMmDisplay(currentOriented.heightMm)} mm
+                  </div>
+                  <div className="text-surface-500 dark:text-surface-400">
+                    {mmToInchesDisplay(currentOriented.widthMm)} × {mmToInchesDisplay(currentOriented.heightMm)} in •{" "}
+                    <span className="capitalize">{doc.orientation}</span>
+                  </div>
+                </div>
+                <div className="p-3 rounded-xl bg-brand-50/50 dark:bg-brand-950/30 border border-brand-200 dark:border-brand-800">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-brand-600 dark:text-brand-400">
+                    Proposed Size
+                  </div>
+                  <div className="font-bold text-surface-900 dark:text-white mt-0.5">
+                    {formatMmDisplay(proposedOriented.widthMm)} × {formatMmDisplay(proposedOriented.heightMm)} mm
+                  </div>
+                  <div className="text-surface-600 dark:text-surface-300">
+                    {mmToInchesDisplay(proposedOriented.widthMm)} × {mmToInchesDisplay(proposedOriented.heightMm)} in •{" "}
+                    <span className="capitalize">{resizeDraft.orientation}</span>
+                  </div>
+                </div>
+              </div>
+
+              {isExtremeAspect && (
+                <div
+                  className="p-3 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/60 text-amber-900 dark:text-amber-100 text-xs"
+                  role="alert"
+                  data-testid="wedding-resize-extreme-aspect-notice"
+                >
+                  Extreme aspect ratio detected. A safe proportional fallback will be applied; please review text spacing after resizing.
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-surface-200 dark:border-surface-800">
+                <button
+                  type="button"
+                  onClick={() => setShowResizeModal(false)}
+                  className="px-4 py-2 text-xs font-semibold rounded-lg text-surface-600 dark:text-surface-300 hover:bg-surface-100 dark:hover:bg-surface-800"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={!isResizeValid}
+                  onClick={() => {
+                    if (!isResizeValid) return;
+                    const { document: resizedDoc } = resizeWeddingDocument(
+                      doc,
+                      resizeDraft.dimensions,
+                      resizeDraft.orientation
+                    );
+                    commitDocChange(resizedDoc);
+                    setShowResizeModal(false);
+                  }}
+                  data-testid="wedding-resize-apply-btn"
+                  className={`px-4 py-2 text-xs font-semibold rounded-lg text-white transition-colors ${
+                    !isResizeValid
+                      ? "bg-surface-300 dark:bg-surface-700 cursor-not-allowed text-surface-500 dark:text-surface-400"
+                      : "bg-brand-600 hover:bg-brand-700 shadow-xs"
+                  }`}
+                >
+                  Apply Resize
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
     </TransliterationProvider>
   );

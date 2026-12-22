@@ -211,14 +211,25 @@ export async function compilePrintSheetPdf(
       const pdfY = layout.paperHeightPt - card.yPt - card.heightPt;
 
       if (card.isRotated) {
-        // Rotated 90 degrees clockwise
-        pdfPage.drawImage(embImg, {
-          x: pdfX + card.widthPt,
-          y: pdfY,
-          width: card.heightPt,
-          height: card.widthPt,
-          rotate: degrees(90),
-        });
+        if (document.category === "wedding-card") {
+          // Match Canvas2D 90° clockwise rotation in pdf-lib (Y points up, so CW is -90°)
+          pdfPage.drawImage(embImg, {
+            x: pdfX,
+            y: pdfY + card.heightPt,
+            width: card.heightPt,
+            height: card.widthPt,
+            rotate: degrees(-90),
+          });
+        } else {
+          // Preserve existing behavior for non-wedding categories
+          pdfPage.drawImage(embImg, {
+            x: pdfX + card.widthPt,
+            y: pdfY,
+            width: card.heightPt,
+            height: card.widthPt,
+            rotate: degrees(90),
+          });
+        }
       } else {
         pdfPage.drawImage(embImg, {
           x: pdfX,

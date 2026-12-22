@@ -54,7 +54,7 @@ export const DESIGN_CATEGORIES: readonly DesignCategoryConfig[] = [
     shortName: "Wedding Cards",
     tagline: "Traditional & modern invitation cards",
     description:
-      "Craft elegant Indian wedding invitation cards, save-the-date cards, and ceremonial announcements with ornate typography and standard 5×7 inch dimensions.",
+      "Craft elegant Indian wedding invitation cards, save-the-date cards, and ceremonial announcements with adaptive page sizes, regional fonts, and 30+ templates.",
     iconName: "Heart",
     defaultPageCount: 1,
     supportsDualSide: true,
@@ -62,10 +62,10 @@ export const DESIGN_CATEGORIES: readonly DesignCategoryConfig[] = [
     defaultPageNames: ["Main Invitation", "Ceremony Details"],
     route: "/tools/design-studio?category=wedding-card",
     features: [
-      "Standard 5 × 7 inch (127 × 177.8 mm) royal portrait format",
-      "Luxury typography presets (Playfair, Cinzel, Poppins)",
-      "Bespoke floral & tricolor motif framing",
-      "Multi-side ceremony schedule support",
+      "Standard 5×7, A4, A5, 4×6, 6×8, 8×10, Square 6×6 & Custom sizes",
+      "30 traditional & modern Indian wedding templates across 6 categories",
+      "15-language regional typography & sanitized SVG motifs",
+      "Original-size, Fit-to-Paper & Multi-Copy print modes",
     ],
   },
   {

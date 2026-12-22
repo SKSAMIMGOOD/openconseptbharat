@@ -22,6 +22,15 @@ export type DesignCategory =
   | "project-cover"
   | "id-card";
 
+/** Wedding template subcategory identifiers */
+export type WeddingSubCategory =
+  | "hindu-traditional"
+  | "muslim-nikah"
+  | "bengali-traditional"
+  | "floral-botanical"
+  | "royal-luxury"
+  | "modern-minimalist";
+
 /** Supported element types on the design canvas */
 export type DesignElementType = "text" | "image" | "shape";
 
@@ -143,6 +152,19 @@ export interface BaseDesignElement {
   themeStrokeRole?: ThemeRole;
   /** If true, user manually customized color and decoupled from theme updates */
   themeLocked?: boolean;
+  /** Optional ownership source to distinguish template-placed vs user-added elements */
+  elementSource?: "template" | "user";
+  /** Optional modification flag when a user edits a template-placed element */
+  userModified?: boolean;
+  /** Optional decorative placement zone for safe theme switching */
+  decorationZone?:
+    | "border"
+    | "corner"
+    | "header-motif"
+    | "header"
+    | "footer-motif"
+    | "footer"
+    | "divider";
 }
 
 /** Semantic role for template text fields to enable safe Design Language switching */
@@ -435,6 +457,10 @@ export interface DesignPage {
   elements: DesignElement[];
   /** Optional smart page border configuration */
   borderConfig?: PageBorderConfig;
+  /** True when user manually customized the page background */
+  backgroundCustomized?: boolean;
+  /** True when user manually customized the page border */
+  borderCustomized?: boolean;
 }
 
 /** Physical print and paper dimensions */
@@ -489,6 +515,8 @@ export interface DesignMetadata {
   typingLanguage?: LanguageId;
   /** Active Global Theme ID */
   themeId?: string;
+  /** Active Wedding Decorative Theme ID */
+  weddingThemeId?: string;
   /** Custom theme color overrides per role */
   customThemeColors?: Partial<DesignThemeColors>;
   /** Reversible Ink Saver Mode flag */
@@ -538,12 +566,21 @@ export interface DesignDocument {
   assets: Record<string, DesignAsset>;
 }
 
+/** Options passed when instantiating a template with custom page setup */
+export interface TemplateInstantiationOptions {
+  dimensions?: PhysicalDimensions;
+  orientation?: DesignOrientation;
+  pageCount?: 1 | 2;
+}
+
 /** Template definition structure used by template galleries */
 export interface DesignTemplateDefinition {
   /** Unique template identifier */
   id: string;
   /** Category */
   category: DesignCategory;
+  /** Optional subcategory identifier (used for wedding template filtering) */
+  subCategory?: WeddingSubCategory;
   /** Display title */
   title: string;
   /** Short summary */
@@ -554,4 +591,6 @@ export interface DesignTemplateDefinition {
   tags: string[];
   /** Factory function or static document model for instantiation */
   createDocument: () => DesignDocument;
+  /** Optional adaptive factory for templates that support arbitrary page sizes/orientations */
+  createAdaptiveDocument?: (options: TemplateInstantiationOptions) => DesignDocument;
 }

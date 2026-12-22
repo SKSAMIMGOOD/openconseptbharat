@@ -16,19 +16,47 @@ import type {
   DesignTemplateDefinition,
   DesignCategory,
   DesignPage,
+  TemplateInstantiationOptions,
 } from "../../types/design-studio.ts";
 import { EXTRA_ID_CARD_TEMPLATES } from "./id-card-templates-extra.ts";
 import { SCHOOL_PROJECT_COVER_TEMPLATES } from "./project-cover-templates.ts";
+import { NEW_WEDDING_CARD_TEMPLATES } from "./wedding-templates/index.ts";
 import {
   getDefaultDimensionsForCategory,
 } from "../../constants/design-dimensions.ts";
+import { isNativeWeddingTemplateSetup } from "./wedding-sizing.ts";
+import { adaptWeddingTemplateDocument } from "./wedding-layout-adapter.ts";
 
 /**
  * Generates an immutable, freshly instantiated DesignDocument from a template model
  * with newly minted unique IDs for document, pages, and objects.
  */
-export function instantiateTemplate(template: DesignTemplateDefinition): DesignDocument {
-  const baseDoc = template.createDocument();
+export function instantiateTemplate(
+  template: DesignTemplateDefinition,
+  options?: TemplateInstantiationOptions
+): DesignDocument {
+  let baseDoc: DesignDocument;
+
+  if (options && template.createAdaptiveDocument) {
+    baseDoc = template.createAdaptiveDocument(options);
+  } else {
+    if (
+      options &&
+      template.category === "wedding-card" &&
+      options.dimensions &&
+      !isNativeWeddingTemplateSetup({
+        dimensions: options.dimensions,
+        orientation: options.orientation || "portrait",
+        pageCount: options.pageCount,
+      })
+    ) {
+      throw new Error(
+        `Template "${template.title}" requires the Phase 3 adaptive layout engine for non-5×7 portrait or multi-page configurations.`
+      );
+    }
+    baseDoc = template.createDocument();
+  }
+
   const now = new Date().toISOString();
   const newDocId = `doc-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
 
@@ -752,10 +780,11 @@ export const VISITING_CARD_TEMPLATES: DesignTemplateDefinition[] = [
 // 2. WEDDING CARD TEMPLATES (4 Distinct Styles)
 // ============================================================================
 
-export const WEDDING_CARD_TEMPLATES: DesignTemplateDefinition[] = [
+const BASE_WEDDING_CARD_TEMPLATES: DesignTemplateDefinition[] = [
   {
     id: "wed-royal-gold",
     category: "wedding-card",
+    subCategory: "royal-luxury",
     title: "Royal Gold Invitation",
     description: "Classic 5×7 luxury invitation with ornate border motifs and golden typography.",
     thumbnailUrl: "/thumbnails/wed-royal.png",
@@ -925,6 +954,7 @@ export const WEDDING_CARD_TEMPLATES: DesignTemplateDefinition[] = [
   {
     id: "wed-floral-pastel",
     category: "wedding-card",
+    subCategory: "floral-botanical",
     title: "Floral Rose Garden",
     description: "Soft rose and blush watercolor background with serif typography and graceful layout.",
     thumbnailUrl: "/thumbnails/wed-floral.png",
@@ -1037,6 +1067,7 @@ export const WEDDING_CARD_TEMPLATES: DesignTemplateDefinition[] = [
   {
     id: "wed-traditional-red",
     category: "wedding-card",
+    subCategory: "hindu-traditional",
     title: "Vedic Crimson",
     description: "Deep red and auspicious turmeric gold accents crafted for Indian celebrations.",
     thumbnailUrl: "/thumbnails/wed-red.png",
@@ -1156,6 +1187,7 @@ export const WEDDING_CARD_TEMPLATES: DesignTemplateDefinition[] = [
   {
     id: "wed-modern-chic",
     category: "wedding-card",
+    subCategory: "modern-minimalist",
     title: "Modern Botanical",
     description: "Contemporary sage green and off-white invitation with botanical typography.",
     thumbnailUrl: "/thumbnails/wed-botanical.png",
@@ -1242,6 +1274,15 @@ export const WEDDING_CARD_TEMPLATES: DesignTemplateDefinition[] = [
       ],
     }),
   },
+];
+
+export const WEDDING_CARD_TEMPLATES: DesignTemplateDefinition[] = [
+  ...BASE_WEDDING_CARD_TEMPLATES.map((tpl) => ({
+    ...tpl,
+    createAdaptiveDocument: (options: TemplateInstantiationOptions) =>
+      adaptWeddingTemplateDocument(tpl.createDocument(), options),
+  })),
+  ...NEW_WEDDING_CARD_TEMPLATES,
 ];
 
 // ============================================================================

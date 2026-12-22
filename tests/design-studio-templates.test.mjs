@@ -13,15 +13,15 @@ import {
 } from "../src/lib/design-studio/template-registry.ts";
 import { validateDesignDocument } from "../src/lib/design-studio/template-foundation.ts";
 
-test("Design Studio Templates — All 4 categories provide expected templates (32 total, 16 project covers, 8 ID cards)", () => {
-  assert.equal(ALL_DESIGN_TEMPLATES.length, 32);
+test("Design Studio Templates — All 4 categories provide expected templates (58 total, 30 wedding cards, 16 project covers, 8 ID cards)", () => {
+  assert.equal(ALL_DESIGN_TEMPLATES.length, 58);
   assert.equal(VISITING_CARD_TEMPLATES.length, 4);
-  assert.equal(WEDDING_CARD_TEMPLATES.length, 4);
+  assert.equal(WEDDING_CARD_TEMPLATES.length, 30);
   assert.equal(PROJECT_COVER_TEMPLATES.length, 16);
   assert.equal(ID_CARD_TEMPLATES.length, 8);
 
   assert.equal(getTemplatesByCategory("visiting-card").length, 4);
-  assert.equal(getTemplatesByCategory("wedding-card").length, 4);
+  assert.equal(getTemplatesByCategory("wedding-card").length, 30);
   assert.equal(getTemplatesByCategory("project-cover").length, 16);
   assert.equal(getTemplatesByCategory("id-card").length, 8);
 });

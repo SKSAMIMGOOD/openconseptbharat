@@ -123,7 +123,13 @@ export const BordersPanel: React.FC<BordersPanelProps> = ({
   const hasBorder = Boolean(activePage.borderConfig) || activePage.elements.some((e) => e.decorationRole === "page-border");
 
   const applyConfig = (next: PageBorderConfig) => {
-    onDocumentChange(applyPageBorderToDocument(doc, activePage.id, next));
+    const updated = applyPageBorderToDocument(doc, activePage.id, next);
+    onDocumentChange({
+      ...updated,
+      pages: updated.pages.map((p) =>
+        p.id === activePage.id ? { ...p, borderCustomized: true } : p
+      ),
+    });
   };
 
   const handleSelectPreset = (presetId: PageBorderPresetId) => {

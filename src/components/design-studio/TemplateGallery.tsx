@@ -30,7 +30,30 @@ import {
   getDefaultDimensionsForCategory,
   getDimensionPresetsByCategory,
 } from "@/constants/design-dimensions";
+import {
+  calculateResponsiveFitScale,
+  getPageDimensionsPt,
+} from "@/lib/design-studio/coordinate-converter";
+import {
+  createCustomWeddingPhysicalDimensions,
+  createDefaultWeddingPageSetup,
+  formatMmDisplay,
+  isNativeWeddingTemplateSetup,
+  mmToInchesDisplay,
+  resolveOrientedDimensionsMm,
+  type WeddingPageSetupState,
+} from "@/lib/design-studio/wedding-sizing";
+import {
+  WEDDING_GALLERY_FILTERS,
+  computeWeddingCategoryCounts,
+  getWeddingSubCategoryLabel,
+  matchesWeddingTemplateSearch,
+  type WeddingFilterId,
+} from "@/lib/design-studio/wedding-gallery-helpers";
+import { STUDIO_FOCUS_RING } from "@/lib/design-studio/action-colors";
 import { CanvasStage } from "./CanvasStage";
+import { WeddingPageSetupControls } from "./WeddingPageSetupControls";
+import { WeddingTemplateThumbnail } from "./WeddingTemplateThumbnail";
 
 export interface TemplateGalleryProps {
   /** Initial category filter (defaults to "visiting-card") */
@@ -117,9 +140,33 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
   const [customWidthMm, setCustomWidthMm] = useState<number>(88.9);
   const [customHeightMm, setCustomHeightMm] = useState<number>(50.8);
 
-  // Filter templates by category and search
+  // Wedding card pre-design page setup state (persists across browsing/searching)
+  const [weddingSetup, setWeddingSetup] = useState<WeddingPageSetupState>(() =>
+    createDefaultWeddingPageSetup()
+  );
+  const [weddingSubFilter, setWeddingSubFilter] = useState<WeddingFilterId>("all");
+  const [previewPageIndex, setPreviewPageIndex] = useState<number>(0);
+  const [isWeddingSetupValid, setIsWeddingSetupValid] = useState<boolean>(true);
+  const [weddingTemplateWarning, setWeddingTemplateWarning] = useState<string | null>(null);
+
+  const weddingCategoryCounts = useMemo(
+    () => computeWeddingCategoryCounts(getTemplatesByCategory("wedding-card")),
+    []
+  );
+
+  // Filter templates by category, wedding subcategory, and search
   const filteredTemplates = useMemo(() => {
     let list = getTemplatesByCategory(activeCategory);
+    if (activeCategory === "wedding-card") {
+      if (weddingSubFilter !== "all") {
+        list = list.filter((t) => t.subCategory === weddingSubFilter);
+      }
+      if (searchQuery.trim()) {
+        list = list.filter((t) => matchesWeddingTemplateSearch(t, searchQuery));
+      }
+      return list;
+    }
+
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
       list = list.filter(
@@ -130,33 +177,120 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
       );
     }
     return list;
-  }, [activeCategory, searchQuery]);
+  }, [activeCategory, weddingSubFilter, searchQuery]);
 
-  // Cache instantiated preview documents so search/modal state updates do not rebuild all templates
+  // Cache instantiated CanvasStage preview documents only for non-wedding categories
+  // (Wedding cards use lazy low-res cached raster thumbnails via WeddingTemplateThumbnail)
   const templatePreviews = useMemo(() => {
     const map = new Map<string, DesignDocument>();
+    if (activeCategory === "wedding-card") {
+      return map;
+    }
     for (const tpl of filteredTemplates) {
       map.set(tpl.id, tpl.createDocument());
     }
     return map;
-  }, [filteredTemplates]);
+  }, [activeCategory, filteredTemplates]);
+
+  // On-demand adaptive preview document for the expanded Preview Modal
+  const expandedPreviewDoc = useMemo(() => {
+    if (!previewTemplate) return null;
+    if (previewTemplate.category === "wedding-card" && previewTemplate.createAdaptiveDocument) {
+      return previewTemplate.createAdaptiveDocument({
+        dimensions: weddingSetup.dimensions,
+        orientation: weddingSetup.orientation,
+        pageCount: weddingSetup.pageCount,
+      });
+    }
+    return templatePreviews.get(previewTemplate.id) || previewTemplate.createDocument();
+  }, [previewTemplate, templatePreviews, weddingSetup.dimensions, weddingSetup.orientation, weddingSetup.pageCount]);
+
+  useEffect(() => {
+    setPreviewPageIndex(0);
+  }, [previewTemplate]);
 
   // Open Template Action
   const handleSelectTemplate = (template: DesignTemplateDefinition) => {
+    if (template.category === "wedding-card") {
+      if (!isWeddingSetupValid) {
+        setWeddingTemplateWarning("Please fix invalid custom dimensions before opening a design.");
+        return;
+      }
+      const isNative = isNativeWeddingTemplateSetup(weddingSetup);
+      if (!isNative && !template.createAdaptiveDocument) {
+        const oriented = resolveOrientedDimensionsMm(
+          weddingSetup.dimensions,
+          weddingSetup.orientation
+        );
+        setWeddingTemplateWarning(
+          `"${template.title}" is calibrated for 5 × 7 in Portrait (1 page). Adaptive template layouts for ${formatMmDisplay(oriented.widthMm)} × ${formatMmDisplay(oriented.heightMm)} mm (${weddingSetup.orientation}, ${weddingSetup.pageCount} page${weddingSetup.pageCount > 1 ? "s" : ""}) will be enabled in Phase 3. You can start a Blank Canvas at your selected size or switch to 5 × 7 in Portrait.`
+        );
+        return;
+      }
+      setWeddingTemplateWarning(null);
+      const instantiated = instantiateTemplate(template, {
+        dimensions: weddingSetup.dimensions,
+        orientation: weddingSetup.orientation,
+        pageCount: weddingSetup.pageCount,
+      });
+      onOpenDocument(instantiated);
+      return;
+    }
+
     const instantiated = instantiateTemplate(template);
     onOpenDocument(instantiated);
   };
 
   // Open Blank Canvas Action
   const handleOpenBlankDefault = () => {
+    if (activeCategory === "wedding-card") {
+      if (!isWeddingSetupValid) {
+        setWeddingTemplateWarning("Please enter valid dimensions (20–1000 mm) before creating a blank canvas.");
+        return;
+      }
+      setWeddingTemplateWarning(null);
+      const emptyDoc = createEmptyDesignDocument(
+        "wedding-card",
+        undefined,
+        weddingSetup.orientation,
+        weddingSetup.dimensions,
+        weddingSetup.pageCount
+      );
+      onOpenDocument(emptyDoc);
+      return;
+    }
     const emptyDoc = createEmptyDesignDocument(activeCategory);
     onOpenDocument(emptyDoc);
   };
 
   const handleOpenBlankCustom = () => {
+    const validW = Math.min(1000, Math.max(20, customWidthMm));
+    const validH = Math.min(1000, Math.max(20, customHeightMm));
+
+    if (activeCategory === "wedding-card") {
+      const dimensions = createCustomWeddingPhysicalDimensions(validW, validH);
+      const orientation = validW > validH ? "landscape" : "portrait";
+      const emptyDoc = createEmptyDesignDocument(
+        "wedding-card",
+        "Custom Wedding Card",
+        orientation,
+        dimensions,
+        weddingSetup.pageCount
+      );
+      setWeddingSetup((prev) => ({
+        ...prev,
+        presetId: "custom",
+        dimensions,
+        orientation,
+      }));
+      onOpenDocument(emptyDoc);
+      setShowBlankCustomModal(false);
+      return;
+    }
+
     const dimensions: PhysicalDimensions = {
-      widthMm: Math.max(20, customWidthMm),
-      heightMm: Math.max(20, customHeightMm),
+      widthMm: validW,
+      heightMm: validH,
       bleedMm: 2.0,
       safeMarginMm: 3.0,
       targetDpi: 300,
@@ -164,7 +298,7 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
     const emptyDoc = createEmptyDesignDocument(
       activeCategory,
       `Custom ${activeCategory} Design`,
-      customWidthMm >= customHeightMm ? "landscape" : "portrait",
+      validW >= validH ? "landscape" : "portrait",
       dimensions
     );
     onOpenDocument(emptyDoc);
@@ -243,10 +377,96 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
             {activeCategoryMeta.tagline}
           </div>
         )}
+
+        {/* Wedding Card Pre-Design Page Size & Orientation Setup + Subcategory Filters */}
+        {activeCategory === "wedding-card" && (
+          <div className="mt-3 space-y-3">
+            <WeddingPageSetupControls
+              value={weddingSetup}
+              onChange={(next) => {
+                setWeddingSetup(next);
+                setWeddingTemplateWarning(null);
+              }}
+              onValidityChange={setIsWeddingSetupValid}
+            />
+
+            {/* Wedding Subcategory Filter Pills */}
+            <div
+              className="flex flex-wrap items-center gap-1.5"
+              role="group"
+              aria-label="Wedding template categories"
+              data-testid="wedding-subcategory-filters"
+            >
+              {WEDDING_GALLERY_FILTERS.map((filter) => {
+                const isActive = weddingSubFilter === filter.id;
+                const count = weddingCategoryCounts[filter.id] ?? 0;
+                return (
+                  <button
+                    key={filter.id}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => setWeddingSubFilter(filter.id)}
+                    data-testid={`wedding-filter-${filter.id}`}
+                    className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all border ${STUDIO_FOCUS_RING} ${
+                      isActive
+                        ? "bg-brand-600 text-white border-brand-600 shadow-xs"
+                        : "bg-white dark:bg-surface-900 text-surface-600 dark:text-surface-300 border-surface-200 dark:border-surface-800 hover:border-brand-400 dark:hover:border-brand-500"
+                    }`}
+                  >
+                    <span>{filter.label}</span>
+                    <span
+                      className={`ml-1.5 text-[10px] px-1.5 py-0.2 rounded-full ${
+                        isActive
+                          ? "bg-white/20 text-white"
+                          : "bg-surface-100 dark:bg-surface-800 text-surface-500 dark:text-surface-400"
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {weddingTemplateWarning && (
+              <div
+                className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/60 text-amber-900 dark:text-amber-100 text-xs"
+                role="alert"
+                data-testid="wedding-template-phase-notice"
+              >
+                <span className="flex-1 min-w-[220px]">{weddingTemplateWarning}</span>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setWeddingSetup(createDefaultWeddingPageSetup());
+                      setWeddingTemplateWarning(null);
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-surface-900 border border-amber-300 dark:border-amber-700 font-semibold hover:bg-amber-100 dark:hover:bg-amber-900/40"
+                  >
+                    Reset to 5 × 7 Portrait
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleOpenBlankDefault}
+                    className="px-2.5 py-1 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-semibold"
+                  >
+                    Open Blank Canvas
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* 3. Templates Grid */}
-      <div className="max-w-7xl mx-auto w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+      <div
+        className={
+          activeCategory === "wedding-card"
+            ? "max-w-[1600px] mx-auto w-full grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 sm:gap-5"
+            : "max-w-7xl mx-auto w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
+        }
+      >
         {/* Card 1: Start From Blank Canvas */}
         <div className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-surface-300 dark:border-surface-700 rounded-xl bg-white/50 dark:bg-surface-900/40 hover:border-brand-500 dark:hover:border-brand-500 hover:bg-brand-50/20 transition-all text-center min-h-[300px] group shadow-xs">
           <div className="w-12 h-12 rounded-full bg-surface-100 dark:bg-surface-800 group-hover:bg-brand-100 dark:group-hover:bg-brand-900/50 flex items-center justify-center text-surface-500 dark:text-surface-400 group-hover:text-brand-600 transition-colors mb-4">
@@ -256,7 +476,9 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
             Start Blank Canvas
           </h2>
           <p className="text-xs text-surface-500 dark:text-surface-400 max-w-[200px] mb-6">
-            Create a custom layout using standard category dimensions.
+            {activeCategory === "wedding-card"
+              ? `Create a blank ${formatMmDisplay(resolveOrientedDimensionsMm(weddingSetup.dimensions, weddingSetup.orientation).widthMm)} × ${formatMmDisplay(resolveOrientedDimensionsMm(weddingSetup.dimensions, weddingSetup.orientation).heightMm)} mm (${weddingSetup.pageCount} page${weddingSetup.pageCount > 1 ? "s" : ""}) canvas.`
+              : "Create a custom layout using standard category dimensions."}
           </p>
 
           <div className="flex flex-col gap-2 w-full max-w-[200px]">
@@ -266,14 +488,23 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
               className="w-full py-2 px-3 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-xs font-semibold transition-colors shadow-xs"
               data-testid="blank-default-btn"
             >
-              Standard Size
+              {activeCategory === "wedding-card" ? "Create Blank Canvas" : "Standard Size"}
             </button>
             <button
               type="button"
               onClick={() => {
-                const def = getDefaultDimensionsForCategory(activeCategory);
-                setCustomWidthMm(def.widthMm);
-                setCustomHeightMm(def.heightMm);
+                if (activeCategory === "wedding-card") {
+                  const oriented = resolveOrientedDimensionsMm(
+                    weddingSetup.dimensions,
+                    weddingSetup.orientation
+                  );
+                  setCustomWidthMm(oriented.widthMm);
+                  setCustomHeightMm(oriented.heightMm);
+                } else {
+                  const def = getDefaultDimensionsForCategory(activeCategory);
+                  setCustomWidthMm(def.widthMm);
+                  setCustomHeightMm(def.heightMm);
+                }
                 setShowBlankCustomModal(true);
               }}
               className="w-full py-1.5 px-3 bg-surface-100 dark:bg-surface-800 hover:bg-surface-200 dark:hover:bg-surface-700 text-surface-700 dark:text-surface-200 rounded-lg text-xs font-medium transition-colors"
@@ -284,12 +515,63 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
           </div>
         </div>
 
+        {/* Empty Search / Filter State (Wedding Cards) */}
+        {activeCategory === "wedding-card" && filteredTemplates.length === 0 && (
+          <div
+            className="col-span-full flex flex-col items-center justify-center p-10 rounded-xl border border-surface-200 dark:border-surface-800 bg-white dark:bg-surface-900 text-center space-y-3"
+            data-testid="wedding-empty-search-state"
+          >
+            <p className="text-sm font-bold text-surface-900 dark:text-white">
+              No wedding templates match your search or category filter.
+            </p>
+            <p className="text-xs text-surface-500 dark:text-surface-400 max-w-md">
+              Try searching for keywords like Hindu, Nikah, Bengali, Floral, Royal, Marigold, Ganesha, Peacock, or শুভ বিবাহ. Your selected page size and orientation will be preserved.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+              {searchQuery.trim() && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  data-testid="wedding-clear-search-btn"
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-surface-100 dark:bg-surface-800 text-surface-700 dark:text-surface-200 hover:bg-surface-200 dark:hover:bg-surface-700 ${STUDIO_FOCUS_RING}`}
+                >
+                  Clear Search
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery("");
+                  setWeddingSubFilter("all");
+                }}
+                data-testid="wedding-reset-filters-btn"
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white ${STUDIO_FOCUS_RING}`}
+              >
+                Reset Filters
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Template Cards */}
         {filteredTemplates.map((template) => {
-          const docPreview = templatePreviews.get(template.id) || template.createDocument();
-          const pageCount = docPreview.pages.length;
-          const { widthMm, heightMm } = docPreview.dimensions;
-          const previewZoom = heightMm > 200 ? 0.22 : 0.45;
+          const isWeddingCard = template.category === "wedding-card";
+          const docPreview = isWeddingCard
+            ? null
+            : templatePreviews.get(template.id) || template.createDocument();
+          const cardDimensions = isWeddingCard
+            ? weddingSetup.dimensions
+            : docPreview!.dimensions;
+          const cardOrientation = isWeddingCard
+            ? weddingSetup.orientation
+            : docPreview!.orientation;
+          const pageCount = isWeddingCard
+            ? weddingSetup.pageCount
+            : docPreview!.pages.length;
+          const oriented = resolveOrientedDimensionsMm(cardDimensions, cardOrientation);
+          const { widthPt, heightPt } = getPageDimensionsPt(cardDimensions, cardOrientation);
+          const fitScale = calculateResponsiveFitScale(widthPt, heightPt, 230, 165, 8);
+          const previewZoom = Math.max(0.1, Math.min(2.0, fitScale / (96 / 72)));
 
           return (
             <div
@@ -299,20 +581,33 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
             >
               {/* Card Preview Container */}
               <div
-                className="relative bg-surface-100 dark:bg-surface-950 p-4 flex items-center justify-center min-h-[190px] cursor-pointer overflow-hidden"
+                className={`relative bg-surface-100 dark:bg-surface-950 flex items-center justify-center cursor-pointer overflow-hidden ${
+                  isWeddingCard ? "p-2" : "p-4 min-h-[190px]"
+                }`}
                 onClick={() => setPreviewTemplate(template)}
               >
-                {/* Live Mini Preview Render */}
-                <div className="pointer-events-none transform scale-90 transition-transform group-hover:scale-95 duration-200">
-                  <CanvasStage
-                    page={docPreview.pages[0]}
-                    dimensions={docPreview.dimensions}
-                    orientation={docPreview.orientation}
-                    assets={docPreview.assets}
-                    showBleedAndGuides={false}
-                    zoom={previewZoom}
-                  />
-                </div>
+                {/* Live Mini Preview Render (Lazy Raster for Wedding, CanvasStage for others) */}
+                {isWeddingCard ? (
+                  <div className="pointer-events-none w-full transition-transform duration-200 group-hover:scale-[1.015]">
+                    <WeddingTemplateThumbnail
+                      template={template}
+                      dimensions={weddingSetup.dimensions}
+                      orientation={weddingSetup.orientation}
+                      pageCount={weddingSetup.pageCount}
+                    />
+                  </div>
+                ) : (
+                  <div className="pointer-events-none transform scale-90 transition-transform group-hover:scale-95 duration-200">
+                    <CanvasStage
+                      page={docPreview!.pages[0]}
+                      dimensions={docPreview!.dimensions}
+                      orientation={docPreview!.orientation}
+                      assets={docPreview!.assets}
+                      showBleedAndGuides={false}
+                      zoom={previewZoom}
+                    />
+                  </div>
+                )}
 
                 {/* Hover Action Overlay */}
                 <div className="absolute inset-0 bg-surface-950/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
@@ -349,43 +644,79 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
               </div>
 
               {/* Card Body */}
-              <div className="p-4 flex flex-col flex-1">
-                <div className="flex items-center justify-between text-[11px] text-surface-400 mb-1">
-                  <span className="font-medium">
-                    {widthMm} × {heightMm} mm
-                  </span>
-                  <span className="capitalize">{docPreview.orientation}</span>
-                </div>
-                <h2 className="text-sm font-bold text-surface-900 dark:text-white truncate">
-                  {template.title}
-                </h2>
-                <p className="text-xs text-surface-500 dark:text-surface-400 mt-1 line-clamp-2 flex-1">
-                  {template.description}
-                </p>
-
-                {/* Tags */}
-                <div className="flex flex-wrap gap-1 mt-3">
-                  {template.tags.slice(0, 3).map((tag) => (
-                    <span
-                      key={tag}
-                      className="text-[10px] px-1.5 py-0.5 rounded bg-surface-100 dark:bg-surface-800 text-surface-600 dark:text-surface-400 font-medium"
-                    >
-                      #{tag}
+              {isWeddingCard ? (
+                <div className="p-3 flex flex-col gap-2">
+                  <div className="flex items-center justify-between gap-2 text-[10.5px] text-surface-500 dark:text-surface-400">
+                    {template.subCategory ? (
+                      <span className="font-semibold text-brand-700 dark:text-brand-300 truncate">
+                        {getWeddingSubCategoryLabel(template.subCategory)}
+                      </span>
+                    ) : (
+                      <span className="font-semibold text-brand-700 dark:text-brand-300 truncate">
+                        Classic Wedding
+                      </span>
+                    )}
+                    <span className="shrink-0 tabular-nums">
+                      {formatMmDisplay(oriented.widthMm)}×{formatMmDisplay(oriented.heightMm)} mm
                     </span>
-                  ))}
-                </div>
+                  </div>
 
-                {/* Action Button */}
-                <button
-                  type="button"
-                  onClick={() => handleSelectTemplate(template)}
-                  className="w-full mt-4 py-2 px-3 bg-surface-50 dark:bg-surface-800 hover:bg-brand-600 hover:text-white dark:hover:bg-brand-600 text-surface-700 dark:text-surface-200 rounded-lg text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 border border-surface-200 dark:border-surface-700"
-                  data-testid={`use-template-btn-${template.id}`}
-                >
-                  <Check className="w-3.5 h-3.5" />
-                  <span>Customize Template</span>
-                </button>
-              </div>
+                  <h2
+                    className="text-sm font-bold text-surface-900 dark:text-white truncate"
+                    title={template.description}
+                  >
+                    {template.title}
+                  </h2>
+
+                  <button
+                    type="button"
+                    onClick={() => handleSelectTemplate(template)}
+                    className="w-full py-2 px-3 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-brand-500"
+                    data-testid={`use-template-btn-${template.id}`}
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Use Template</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="p-4 flex flex-col flex-1">
+                  <div className="flex items-center justify-between text-[11px] text-surface-400 mb-1">
+                    <span className="font-medium">
+                      {formatMmDisplay(oriented.widthMm)} × {formatMmDisplay(oriented.heightMm)} mm
+                    </span>
+                    <span className="capitalize">{cardOrientation}</span>
+                  </div>
+                  <h2 className="text-sm font-bold text-surface-900 dark:text-white truncate">
+                    {template.title}
+                  </h2>
+                  <p className="text-xs text-surface-500 dark:text-surface-400 mt-1 line-clamp-2 flex-1">
+                    {template.description}
+                  </p>
+
+                  {/* Tags */}
+                  <div className="flex flex-wrap gap-1 mt-3">
+                    {template.tags.slice(0, 3).map((tag) => (
+                      <span
+                        key={tag}
+                        className="text-[10px] px-1.5 py-0.5 rounded bg-surface-100 dark:bg-surface-800 text-surface-600 dark:text-surface-400 font-medium"
+                      >
+                        #{tag}
+                      </span>
+                    ))}
+                  </div>
+
+                  {/* Action Button */}
+                  <button
+                    type="button"
+                    onClick={() => handleSelectTemplate(template)}
+                    className="w-full mt-4 py-2 px-3 bg-surface-50 dark:bg-surface-800 hover:bg-brand-600 hover:text-white dark:hover:bg-brand-600 text-surface-700 dark:text-surface-200 rounded-lg text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 border border-surface-200 dark:border-surface-700"
+                    data-testid={`use-template-btn-${template.id}`}
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Customize Template</span>
+                  </button>
+                </div>
+              )}
             </div>
           );
         })}
@@ -405,34 +736,81 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-3 border-b border-surface-100 dark:border-surface-800">
               <div>
-                <h2 className="text-lg font-bold text-surface-900 dark:text-white">
-                  {previewTemplate.title}
-                </h2>
-                <p className="text-xs text-surface-500 dark:text-surface-400">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-lg font-bold text-surface-900 dark:text-white">
+                    {previewTemplate.title}
+                  </h2>
+                  {previewTemplate.subCategory && (
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-brand-50 dark:bg-brand-950/50 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800">
+                      {getWeddingSubCategoryLabel(previewTemplate.subCategory)}
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-surface-500 dark:text-surface-400 mt-0.5">
                   {previewTemplate.description}
                 </p>
+                {expandedPreviewDoc && (
+                  <p className="text-[11px] font-medium text-surface-500 dark:text-surface-400 mt-1">
+                    {(() => {
+                      const o = resolveOrientedDimensionsMm(
+                        expandedPreviewDoc.dimensions,
+                        expandedPreviewDoc.orientation
+                      );
+                      return `${formatMmDisplay(o.widthMm)} × ${formatMmDisplay(o.heightMm)} mm (${mmToInchesDisplay(o.widthMm)} × ${mmToInchesDisplay(o.heightMm)} in) • ${expandedPreviewDoc.orientation} • ${expandedPreviewDoc.pages.length} Page${expandedPreviewDoc.pages.length > 1 ? "s" : ""}`;
+                    })()}
+                  </p>
+                )}
               </div>
               <button
                 type="button"
                 onClick={() => setPreviewTemplate(null)}
+                aria-label="Close template preview"
                 className="p-1 rounded-full text-surface-400 hover:text-surface-700 dark:hover:text-surface-200"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
+            {/* Optional Multi-Page Toggle inside Preview Modal */}
+            {expandedPreviewDoc && expandedPreviewDoc.pages.length > 1 && (
+              <div className="flex items-center justify-center gap-2">
+                {expandedPreviewDoc.pages.map((p, idx) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    aria-pressed={previewPageIndex === idx}
+                    onClick={() => setPreviewPageIndex(idx)}
+                    className={`px-3 py-1 rounded-lg text-xs font-semibold border transition-colors ${STUDIO_FOCUS_RING} ${
+                      previewPageIndex === idx
+                        ? "bg-brand-600 text-white border-brand-600"
+                        : "bg-surface-50 dark:bg-surface-800 text-surface-600 dark:text-surface-300 border-surface-200 dark:border-surface-700"
+                    }`}
+                  >
+                    {p.name || `Page ${idx + 1}`}
+                  </button>
+                ))}
+              </div>
+            )}
+
             {/* Modal Canvas Preview */}
-            <div className="bg-surface-100 dark:bg-surface-950 p-6 rounded-xl flex items-center justify-center min-h-[300px] overflow-auto">
-              {(() => {
-                const doc = templatePreviews.get(previewTemplate.id) || previewTemplate.createDocument();
+            <div className="bg-surface-100 dark:bg-surface-950 p-6 rounded-xl flex items-center justify-center min-h-[300px] max-h-[60vh] overflow-auto">
+              {expandedPreviewDoc && (() => {
+                const doc = expandedPreviewDoc;
+                const activePage = doc.pages[previewPageIndex] || doc.pages[0];
+                const { widthPt, heightPt } = getPageDimensionsPt(
+                  doc.dimensions,
+                  doc.orientation
+                );
+                const modalFitScale = calculateResponsiveFitScale(widthPt, heightPt, 500, 340, 16);
+                const modalZoom = Math.max(0.15, Math.min(2.0, modalFitScale / (96 / 72)));
                 return (
                   <CanvasStage
-                    page={doc.pages[0]}
+                    page={activePage}
                     dimensions={doc.dimensions}
                     orientation={doc.orientation}
                     assets={doc.assets}
                     showBleedAndGuides={true}
-                    zoom={doc.dimensions.heightMm > 200 ? 0.45 : 0.8}
+                    zoom={modalZoom}
                   />
                 );
               })()}

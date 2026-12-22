@@ -63,6 +63,7 @@ import {
 import { BulkCardCanvasCache } from "@/lib/bulk-id-card/bulk-sheet-renderer";
 import { downloadImageBlob } from "@/lib/image/exporter";
 import { releaseCanvasBuffer } from "@/lib/utils/memory";
+import { WeddingPrintPanel } from "./WeddingPrintPanel";
 
 export interface MultiCopyPrintSheetModalProps {
   isOpen: boolean;
@@ -99,6 +100,7 @@ export const MultiCopyPrintSheetModal: React.FC<
   onChooseAnotherTemplate,
 }) => {
   const isIdCardMode = document.category === "id-card";
+  const isWeddingCardMode = document.category === "wedding-card";
   const hasSavedCollection = isIdCardMode && collectionItems.length > 0;
 
   // Shared Configuration State
@@ -573,6 +575,8 @@ export const MultiCopyPrintSheetModal: React.FC<
               >
                 {isIdCardMode
                   ? "ID Card Print Sheet & Collection"
+                  : isWeddingCardMode
+                  ? "Wedding Card Print & Export"
                   : "Multi-Copy Print Sheet Generator"}
               </h2>
               <p className="text-xs text-[#9bdcff] dark:text-surface-400">
@@ -580,6 +584,8 @@ export const MultiCopyPrintSheetModal: React.FC<
                   ? hasSavedCollection
                     ? `Printing saved collection: ${manualLayout?.uniqueItemCount ?? collectionItems.length} unique card(s), ${manualLayout?.totalPhysicalCards ?? 0} physical card(s)`
                     : "Quick Print — Current ID card (1 copy default) or add multiple cards to print together"
+                  : isWeddingCardMode
+                  ? "Print at Original Design Size, Full Page / Fit to Paper, or Multi-Copy Print Sheet"
                   : "Print multiple cards on standard paper with cut marks and duplex alignment"}
               </p>
             </div>
@@ -595,7 +601,11 @@ export const MultiCopyPrintSheetModal: React.FC<
           </button>
         </div>
 
-        {/* Body Split */}
+        {/* Body Split (Wedding Card mode delegates to WeddingPrintPanel) */}
+        {isWeddingCardMode ? (
+          <WeddingPrintPanel document={document} onClose={onClose} />
+        ) : (
+        <>
         <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-y-auto divide-y lg:divide-y-0 lg:divide-x divide-surface-200 dark:divide-surface-800 min-h-0">
           {/* LEFT PANEL (ID Card Print Collection) — only shown for ID Cards */}
           {isIdCardMode && (
@@ -1454,6 +1464,8 @@ export const MultiCopyPrintSheetModal: React.FC<
             </div>
           </div>
         </div>
+        </>
+        )}
       </div>
     </div>
   );
