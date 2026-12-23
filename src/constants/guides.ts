@@ -1354,7 +1354,7 @@ export const GUIDES: GuideItem[] = [
         stepNumber: 3,
         title: "Customize the Shared Master ID Card Design",
         description:
-          "Open the Free Bulk ID Card Maker, select a Corporate, Student, Event, or Healthcare CR80 template (or a custom blank canvas), and customize your organization's logo, colors, and front/back layout.",
+          "Open the Free Bulk ID Card Maker, select from 8 CR80 templates (Corporate, Student Campus, Modern School Student, Event, Healthcare, Industrial, Membership, or Visitor Pass) or a custom blank canvas, and customize your organization's logo, colors, and front/back layout.",
       },
       {
         stepNumber: 4,

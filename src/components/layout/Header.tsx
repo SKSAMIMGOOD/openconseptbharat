@@ -24,6 +24,7 @@ import {
   Monitor,
   Maximize2,
   BookOpen,
+  Palette,
 } from "lucide-react";
 import { usePreferences } from "@/hooks/usePreferences";
 import { cn } from "@/lib/utils/cn";
@@ -47,6 +48,9 @@ const PRIMARY_NAV_LINKS: NavLinkItem[] = [
 ];
 
 const FEATURED_DRAWER_TOOLS = [
+  { name: "Free Design Studio", route: "/tools/design-studio", icon: Palette },
+  { name: "Project Cover Maker", route: "/tools/project-cover-maker", icon: BookOpen },
+  { name: "Bulk ID Card Maker", route: "/tools/bulk-id-card-maker", icon: CreditCard },
   { name: "Free Document Studio", route: "/tools/document-studio", icon: FileCheck },
   { name: "Document Straightener", route: "/tools/document-straightener", icon: Maximize2 },
   { name: "Free Passport Photo Studio", route: "/tools/photo-studio", icon: Camera },

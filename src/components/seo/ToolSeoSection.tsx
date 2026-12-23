@@ -81,7 +81,7 @@ export const ToolSeoSection: React.FC<ToolSeoSectionProps> = ({ toolId }) => {
                 How to Use {seoData.h1.split("–")[0].trim()}
               </h2>
               <p className="text-xs sm:text-sm text-surface-500 dark:text-surface-400 mt-0.5">
-                Quick 4-step workflow to get perfect, print-ready results in seconds.
+                Quick {howToUse.length}-step workflow to get perfect, print-ready results in seconds.
               </p>
             </div>
           </div>
@@ -197,7 +197,7 @@ export const ToolSeoSection: React.FC<ToolSeoSectionProps> = ({ toolId }) => {
                 Frequently Asked Questions
               </h2>
               <p className="text-xs sm:text-sm text-surface-500 dark:text-surface-400 mt-0.5">
-                Common questions about {primaryKeyword}, card dimensions, and printing.
+                Common questions about {primaryKeyword}, supported formats, and browser-based processing.
               </p>
             </div>
           </div>
@@ -269,9 +269,9 @@ export const ToolSeoSection: React.FC<ToolSeoSectionProps> = ({ toolId }) => {
             </p>
           </div>
           <div className="p-3.5 rounded-xl bg-surface-50 dark:bg-surface-800/60 border border-surface-200/60 dark:border-surface-700/60 space-y-1">
-            <span className="font-bold text-surface-900 dark:text-surface-100 block">Zero Trackers or Profiling</span>
+            <span className="font-bold text-surface-900 dark:text-surface-100 block">Strict Local File Isolation</span>
             <p className="text-surface-500 dark:text-surface-400 text-[11px] leading-relaxed">
-              No analytics scripts, tracking pixels, or third-party behavioral beacons run on this platform.
+              While public pages may load standard site-level advertising scripts, your uploaded files and designs are never transmitted to any analytics or ad network.
             </p>
           </div>
         </div>

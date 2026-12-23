@@ -189,7 +189,7 @@ export default function HomePage() {
               <span className="text-surface-300 hidden sm:inline">•</span>
               <div className="flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
-                <span>11 In-Browser Utilities</span>
+                <span>{TOOLS.length} In-Browser Utilities</span>
               </div>
             </div>
           </div>

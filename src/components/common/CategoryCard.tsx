@@ -9,6 +9,7 @@ import {
   FileSpreadsheet,
   FileText,
   ArrowRight,
+  Palette,
 } from "lucide-react";
 import { CategoryMetadata } from "@/types/tools";
 import { cn } from "@/lib/utils/cn";
@@ -21,6 +22,7 @@ const CATEGORY_ICON_MAP: Record<string, React.ElementType> = {
   CreditCard,
   FileSpreadsheet,
   FileText,
+  Palette,
 };
 
 const ACCENT_STYLES: Record<
@@ -50,6 +52,12 @@ const ACCENT_STYLES: Record<
     iconColor: "text-teal-600",
     borderHover: "hover:border-teal-300",
     badge: "bg-teal-50 text-teal-700 border-teal-200",
+  },
+  "design-studio": {
+    iconBg: "bg-purple-50",
+    iconColor: "text-purple-600",
+    borderHover: "hover:border-purple-300",
+    badge: "bg-purple-50 text-purple-700 border-purple-200",
   },
   // Legacy aliases
   photo: {

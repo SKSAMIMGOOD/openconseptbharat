@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { Shield, Lock, Cpu, EyeOff, Layers, ArrowUpRight } from "lucide-react";
+import { TOOLS } from "@/constants/tools";
 
 export const Footer: React.FC = () => {
   return (
@@ -83,7 +84,7 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <Link href="/tools" className="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">
-                  All Utilities (9)
+                  All Utilities ({TOOLS.length})
                 </Link>
               </li>
               <li>
@@ -138,6 +139,11 @@ export const Footer: React.FC = () => {
               <li>
                 <Link href="/tools?category=utilities" className="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">
                   Utilities
+                </Link>
+              </li>
+              <li>
+                <Link href="/tools?category=design-studio" className="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">
+                  Design Studio
                 </Link>
               </li>
             </ul>

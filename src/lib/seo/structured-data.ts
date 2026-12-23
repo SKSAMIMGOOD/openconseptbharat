@@ -96,7 +96,7 @@ export function getProjectCoverWebPageData(baseUrl = SITE_URL) {
     "url": pageUrl,
     "name": "Free School & College Project Cover Maker Online",
     "description":
-      "Create school and college project cover pages online for free. Customize templates, borders, photos and text in 15 languages. Download print-ready PDF or PNG.",
+      "Create school project front pages, college assignment covers and practical file covers online. Customize A4 templates and download print-ready PDF or PNG files for free.",
     "inLanguage": "en-IN",
     "isPartOf": {
       "@id": `${cleanBase}/#website`,

@@ -35,7 +35,7 @@ export const TOOL_CATEGORIES: CategoryMetadata[] = [
     description:
       "Crop PAN, Aadhaar, and Ration cards to strict ISO ID-1 physical card proportions for laminated printing, and craft ATS-ready resumes.",
     iconName: "SlidersHorizontal",
-    toolCount: 8,
+    toolCount: 9,
   },
   {
     id: "design-studio",

@@ -1529,9 +1529,9 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
     canonicalPath: "/tools/image-resizer-compressor",
     h1: "Free Image Resizer & Compressor",
     seoTitle:
-      "Free Image Resizer & Compressor – Resize Image to Exact Size | Print Ready Designs",
+      "Free Image Resizer & Compressor Online – Exact KB Size | Print Ready Designs",
     metaDescription:
-      "Resize, crop and compress JPG, PNG and WebP images to exact pixels, cm, mm or KB size. Free browser-based image resizer with flexible crop and quality control.",
+      "Crop, resize and compress images to exact pixel dimensions or KB limits. Resize photos and signatures in px, cm, mm or inches privately in your browser.",
     primaryKeyword: "free image resizer and compressor",
     keywords: [
       "image resizer",
@@ -1624,34 +1624,34 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
           "Create printable 35×45 mm passport and visa photos with customizable backdrops.",
       },
       {
-        toolId: "multiple-photo-maker",
-        title: "Free Multiple Photo Maker",
-        href: "/tools/multiple-photo-maker",
+        toolId: "photo-editor",
+        title: "Free Advanced Photo Editor",
+        href: "/tools/photo-editor",
         description:
-          "Arrange multiple passport photos on A4, 4×6, or 5×7 sheets ready for printing.",
+          "Adjust brightness, contrast, saturation, and crop aspect ratios in browser memory.",
       },
       {
-        toolId: "raw-image-to-pdf",
-        title: "WhatsApp Image to Clean PDF",
-        href: "/tools/whatsapp-image-to-clean-pdf",
+        toolId: "project-cover-maker",
+        title: "Free Project Cover Maker",
+        href: "/tools/project-cover-maker",
         description:
-          "Straighten and convert mobile document photos into clean, print-ready PDFs.",
+          "Resize student photos and school logos before placing them on A4 project covers.",
       },
       {
-        toolId: "document-straightener",
-        title: "Free Document Straightener",
-        href: "/tools/document-straightener",
+        toolId: "bulk-id-card-maker",
+        title: "Free Bulk ID Card Maker",
+        href: "/tools/bulk-id-card-maker",
         description:
-          "Correct tilted or perspective-distorted document photos before saving.",
+          "Optimize portrait photos before matching them in bulk to Excel or CSV ID card rosters.",
       },
     ],
   },
   "bulk-id-card-maker": {
     toolId: "bulk-id-card-maker",
     h1: "Free Bulk ID Card Maker",
-    seoTitle: "Free Bulk ID Card Maker from Excel & CSV | PrintReadyDesigns",
+    seoTitle: "Free Bulk ID Card Maker from Excel & CSV | Print Ready Designs",
     metaDescription:
-      "Create bulk ID cards from Excel or CSV with automatic photo matching. Download individual PNG/PDF ZIP files or print-ready A4 and 4 × 6 PDFs for free.",
+      "Create student and employee ID cards in bulk from Excel or CSV with automatic photo matching. Download printable PDFs or high-resolution PNG ZIP files.",
     primaryKeyword: "bulk id card maker",
     canonicalPath: "/tools/bulk-id-card-maker",
     keywords: [
@@ -1675,7 +1675,7 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
         step: 1,
         title: "Select an ID Card Template or Custom Size",
         description:
-          "Choose from Corporate Employee, Student Campus, Event Pass, or Healthcare Staff CR80 templates, or start with a standard/custom blank canvas.",
+          "Choose from 8 CR80 templates (Corporate Employee, Student Campus, Modern School Student, Event Pass, Healthcare Staff, Industrial Workforce, Membership Card, and Visitor Pass), or start with a standard/custom blank canvas.",
       },
       {
         step: 2,
@@ -1863,7 +1863,7 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
     h1: "Free School & College Project Cover Maker",
     seoTitle: "Free School & College Project Cover Maker Online",
     metaDescription:
-      "Create school and college project cover pages online for free. Customize templates, borders, photos and text in 15 languages. Download print-ready PDF or PNG.",
+      "Create school project front pages, college assignment covers and practical file covers online. Customize A4 templates and download print-ready PDF or PNG files for free.",
     primaryKeyword: "Free Project Cover Maker",
     keywords: [
       "Free Project Cover Maker",
@@ -2001,7 +2001,7 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
       {
         toolId: "raw-image-to-pdf",
         title: "WhatsApp Image to Clean PDF",
-        href: "/tools/whatsapp-image-to-pdf",
+        href: "/tools/whatsapp-image-to-clean-pdf",
         description:
           "Convert handwritten project pages or assignment photos into clean printable PDFs.",
       },

@@ -5,54 +5,55 @@ import { SITE_URL } from "../lib/seo/structured-data.ts";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || SITE_URL;
-  const lastModified = new Date();
+  // Stable release timestamp so crawlers do not receive misleading fresh dates on every request
+  const defaultLastModified = new Date("2026-12-23T00:00:00.000Z");
 
   const coreRoutes: MetadataRoute.Sitemap = [
     {
       url: `${baseUrl}`,
-      lastModified,
+      lastModified: defaultLastModified,
       changeFrequency: "daily",
       priority: 1.0,
     },
     {
       url: `${baseUrl}/tools`,
-      lastModified,
+      lastModified: defaultLastModified,
       changeFrequency: "daily",
       priority: 0.9,
     },
     {
       url: `${baseUrl}/guides`,
-      lastModified,
+      lastModified: defaultLastModified,
       changeFrequency: "weekly",
       priority: 0.8,
     },
     {
       url: `${baseUrl}/privacy`,
-      lastModified,
+      lastModified: defaultLastModified,
       changeFrequency: "monthly",
       priority: 0.8,
     },
     {
       url: `${baseUrl}/about`,
-      lastModified,
+      lastModified: defaultLastModified,
       changeFrequency: "monthly",
       priority: 0.7,
     },
     {
       url: `${baseUrl}/contact`,
-      lastModified,
+      lastModified: defaultLastModified,
       changeFrequency: "monthly",
       priority: 0.6,
     },
     {
       url: `${baseUrl}/terms`,
-      lastModified,
+      lastModified: defaultLastModified,
       changeFrequency: "monthly",
       priority: 0.5,
     },
     {
       url: `${baseUrl}/settings`,
-      lastModified,
+      lastModified: defaultLastModified,
       changeFrequency: "monthly",
       priority: 0.5,
     },
@@ -60,7 +61,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const toolRoutes: MetadataRoute.Sitemap = TOOLS.map((tool) => ({
     url: `${baseUrl}${tool.route}`,
-    lastModified,
+    lastModified: defaultLastModified,
     changeFrequency: "weekly",
     priority: 0.9,
   }));

@@ -12,6 +12,7 @@ export const TOOL_BREADCRUMB_NAME_OVERRIDES: Record<string, string> = {
   "raw-image-to-pdf": "WhatsApp Image to Clean PDF",
   "bulk-id-card-maker": "Bulk ID Card Maker",
   "project-cover-maker": "Project Cover Maker",
+  "image-resizer-compressor": "Image Resizer & Compressor",
 };
 
 export interface ToolCategoryBreadcrumbInfo {
