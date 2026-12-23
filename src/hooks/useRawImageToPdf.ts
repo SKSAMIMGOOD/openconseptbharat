@@ -29,8 +29,10 @@ import type {
   ImageAnnotationElement,
   TextAnnotationElement,
   WatermarkConfig,
+  WatermarkScope,
   ColorFilterSettings,
   WorkflowStep,
+  AddImagesOptions,
 } from "@/types/raw-image-to-pdf";
 import {
   DEFAULT_RAW_IMAGE_CONFIG,
@@ -90,6 +92,9 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
+  const [captureSuccessMessage, setCaptureSuccessMessage] = useState<string | null>(null);
+  const isIngestingRef = useRef<boolean>(false);
+  const lastIngestSignatureRef = useRef<{ sig: string; ts: number } | null>(null);
 
   // Workflow State: Upload -> Crop All Pages -> Final Editing Workspace -> Download PDF
   const [workflowStep, setWorkflowStep] = useState<WorkflowStep>("upload");
@@ -112,6 +117,10 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
   const [globalColorFilter, setGlobalColorFilter] = useState<ColorFilterSettings>({
     ...DEFAULT_COLOR_FILTER_SETTINGS,
   });
+
+  // Phase 05: Document-Level Global Watermark & Explicit Scope (default: "all")
+  const [globalWatermark, setGlobalWatermark] = useState<WatermarkConfig | null>(null);
+  const [watermarkScope, setWatermarkScope] = useState<WatermarkScope>("all");
 
   // Phase 3: Edit Studio Modal & Active Page Index
   const [isEditModalOpen, setIsEditModalOpen] = useState<boolean>(false);
@@ -232,128 +241,169 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
    * Adds multiple image files into the workspace.
    */
   const addImages = useCallback(
-    async (fileList: File[] | FileList): Promise<BatchUploadResult> => {
+    async (
+      fileList: File[] | FileList,
+      options: AddImagesOptions = {}
+    ): Promise<BatchUploadResult> => {
+      const { autoOpenCrop = true, source = "gallery" } = options;
       const files = Array.from(fileList);
       if (files.length === 0) {
         return { addedPages: [], rejectedCount: 0, errors: [] };
       }
 
+      // Guard against duplicate onChange events or concurrent ingestion
+      const signature = files
+        .map((f) => `${f.name}:${f.size}:${f.lastModified}`)
+        .join("|");
+      const now = Date.now();
+      if (
+        isIngestingRef.current ||
+        (lastIngestSignatureRef.current &&
+          lastIngestSignatureRef.current.sig === signature &&
+          now - lastIngestSignatureRef.current.ts < 800)
+      ) {
+        return { addedPages: [], rejectedCount: 0, errors: [] };
+      }
+
+      isIngestingRef.current = true;
+      lastIngestSignatureRef.current = { sig: signature, ts: now };
       setIsProcessing(true);
+      setCaptureSuccessMessage(null);
       const errors: string[] = [];
       const newPages: RawDocumentPage[] = [];
 
-      const currentCount = pagesRef.current.length;
-      const capacity = computeBatchCapacitySlice(
-        currentCount,
-        files.length,
-        mergedConfig.maxBatchSize
-      );
-
-      if (capacity.isAtCapacity) {
-        const errorMsg = `Batch limit reached. Maximum ${mergedConfig.maxBatchSize} images allowed per document.`;
-        setValidationErrors([errorMsg]);
-        setStatusMessage(null);
-        setIsProcessing(false);
-        return { addedPages: [], rejectedCount: files.length, errors: [errorMsg] };
-      }
-
-      let candidateFiles = files;
-      const rejectedDueToCapacity = capacity.rejectedCount;
-
-      if (rejectedDueToCapacity > 0) {
-        candidateFiles = files.slice(0, capacity.acceptedCount);
-        errors.push(
-          `Added ${capacity.acceptedCount} of ${files.length} images. Maximum batch limit is ${mergedConfig.maxBatchSize} images.`
+      try {
+        const currentCount = pagesRef.current.length;
+        const capacity = computeBatchCapacitySlice(
+          currentCount,
+          files.length,
+          mergedConfig.maxBatchSize
         );
-      }
 
-      for (let i = 0; i < candidateFiles.length; i++) {
-        const file = candidateFiles[i];
-        setStatusMessage(`Analyzing and optimizing image ${i + 1} of ${candidateFiles.length} (${file.name})...`);
-
-        const validation = validateFile(file, {
-          maxSizeMB: mergedConfig.maxFileSizeMB,
-          allowedMimeTypes: mergedConfig.allowedMimeTypes,
-        });
-
-        if (!validation.isValid) {
-          errors.push(`${file.name}: ${validation.error}`);
-          continue;
+        if (capacity.isAtCapacity) {
+          const errorMsg = `Batch limit reached. Maximum ${mergedConfig.maxBatchSize} images allowed per document.`;
+          setValidationErrors([errorMsg]);
+          return { addedPages: [], rejectedCount: files.length, errors: [errorMsg] };
         }
 
-        const isMagicValid = await verifyFileMagicBytes(file);
-        if (!isMagicValid) {
-          errors.push(`${file.name}: File header signature is corrupted or not a valid image format.`);
-          continue;
+        let candidateFiles = files;
+        const rejectedDueToCapacity = capacity.rejectedCount;
+
+        if (rejectedDueToCapacity > 0) {
+          candidateFiles = files.slice(0, capacity.acceptedCount);
+          errors.push(
+            `Added ${capacity.acceptedCount} of ${files.length} images. Maximum batch limit is ${mergedConfig.maxBatchSize} images.`
+          );
         }
 
-        try {
-          const thumbResult = await generateLightweightThumbnail(file, {
-            thumbnailMaxDimension: mergedConfig.thumbnailMaxDimension,
-            thumbnailQuality: mergedConfig.thumbnailQuality,
+        for (let i = 0; i < candidateFiles.length; i++) {
+          const file = candidateFiles[i];
+          setStatusMessage(
+            `Analyzing and optimizing image ${i + 1} of ${candidateFiles.length} (${file.name})...`
+          );
+
+          const validation = validateFile(file, {
+            maxSizeMB: mergedConfig.maxFileSizeMB,
+            allowedMimeTypes: mergedConfig.allowedMimeTypes,
           });
 
-          registerThumbnailUrl(thumbResult.thumbnailUrl);
-
-          const newPage: RawDocumentPage = {
-            id: `page-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-            file,
-            name: file.name,
-            size: file.size,
-            sizeFormatted: thumbResult.sizeFormatted,
-            originalWidth: thumbResult.originalWidth,
-            originalHeight: thumbResult.originalHeight,
-            aspectRatio: thumbResult.aspectRatio,
-            thumbnailUrl: thumbResult.thumbnailUrl,
-            thumbnailBlob: thumbResult.thumbnailBlob,
-            status: "ready",
-            rotation: 0,
-            isCropped: false,
-            cropConfirmed: false,
-            annotations: [],
-            undoStack: [],
-            imageElements: [],
-            textElements: [],
-            annotationHistory: [],
-            annotationRedoStack: [],
-            watermark: null,
-            applyGlobalEdits: true,
-          };
-
-          newPages.push(newPage);
-        } catch (err: any) {
-          errors.push(`${file.name}: ${err?.message || "Failed to decode image."}`);
-        }
-      }
-
-      if (newPages.length > 0) {
-        const previousLength = pagesRef.current.length;
-        setPages((prev) => {
-          const allowed = Math.max(0, mergedConfig.maxBatchSize - prev.length);
-          const pagesToAdd = newPages.slice(0, allowed);
-          const overflowPages = newPages.slice(allowed);
-          if (overflowPages.length > 0) {
-            overflowPages.forEach((p) => releaseThumbnailUrl(p.thumbnailUrl));
+          if (!validation.isValid) {
+            errors.push(`${file.name}: ${validation.error}`);
+            continue;
           }
-          return [...prev, ...pagesToAdd];
-        });
 
-        // Automatically open the perspective crop editor for the uploaded images (Step 2: Crop All Pages)
-        const targetCropIndex = previousLength === 0 ? 0 : previousLength;
-        setCropActivePageIndex(targetCropIndex);
-        setIsCropModalOpen(true);
-        setWorkflowStep("crop");
+          const isMagicValid = await verifyFileMagicBytes(file);
+          if (!isMagicValid) {
+            errors.push(
+              `${file.name}: File header signature is corrupted or not a valid image format.`
+            );
+            continue;
+          }
+
+          try {
+            const thumbResult = await generateLightweightThumbnail(file, {
+              thumbnailMaxDimension: mergedConfig.thumbnailMaxDimension,
+              thumbnailQuality: mergedConfig.thumbnailQuality,
+            });
+
+            registerThumbnailUrl(thumbResult.thumbnailUrl);
+
+            const newPage: RawDocumentPage = {
+              id: `page-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+              file,
+              name: file.name,
+              size: file.size,
+              sizeFormatted: thumbResult.sizeFormatted,
+              originalWidth: thumbResult.originalWidth,
+              originalHeight: thumbResult.originalHeight,
+              aspectRatio: thumbResult.aspectRatio,
+              thumbnailUrl: thumbResult.thumbnailUrl,
+              thumbnailBlob: thumbResult.thumbnailBlob,
+              status: "ready",
+              rotation: 0,
+              isCropped: false,
+              cropConfirmed: false,
+              annotations: [],
+              undoStack: [],
+              imageElements: [],
+              textElements: [],
+              annotationHistory: [],
+              annotationRedoStack: [],
+              watermark: null,
+              applyGlobalEdits: true,
+            };
+
+            newPages.push(newPage);
+          } catch (err: unknown) {
+            const message =
+              err instanceof Error && err.message
+                ? err.message
+                : "Failed to decode image.";
+            errors.push(`${file.name}: ${message}`);
+          }
+        }
+
+        if (newPages.length > 0) {
+          const previousLength = pagesRef.current.length;
+          setPages((prev) => {
+            const allowed = Math.max(0, mergedConfig.maxBatchSize - prev.length);
+            const pagesToAdd = newPages.slice(0, allowed);
+            const overflowPages = newPages.slice(allowed);
+            if (overflowPages.length > 0) {
+              overflowPages.forEach((p) => releaseThumbnailUrl(p.thumbnailUrl));
+            }
+            return [...prev, ...pagesToAdd];
+          });
+
+          const targetIndex = previousLength === 0 ? 0 : previousLength;
+          setActivePageIndex(targetIndex);
+
+          if (autoOpenCrop) {
+            // Automatically open the perspective crop editor for uploaded images (Step 2: Crop All Pages)
+            setCropActivePageIndex(targetIndex);
+            setIsCropModalOpen(true);
+            setWorkflowStep("crop");
+          } else if (source === "camera") {
+            setCaptureSuccessMessage(
+              newPages.length === 1
+                ? "Photo captured and added to your document."
+                : `${newPages.length} photos captured and added to your document.`
+            );
+          }
+        }
+
+        setValidationErrors(errors);
+
+        return {
+          addedPages: newPages,
+          rejectedCount: errors.length + rejectedDueToCapacity,
+          errors,
+        };
+      } finally {
+        isIngestingRef.current = false;
+        setStatusMessage(null);
+        setIsProcessing(false);
       }
-
-      setValidationErrors(errors);
-      setStatusMessage(null);
-      setIsProcessing(false);
-
-      return {
-        addedPages: newPages,
-        rejectedCount: errors.length + rejectedDueToCapacity,
-        errors,
-      };
     },
     [mergedConfig, registerThumbnailUrl, releaseThumbnailUrl]
   );
@@ -377,6 +427,8 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
           setWorkflowStep("upload");
           setGlobalEnhancements({ ...NEUTRAL_ENHANCEMENT_SETTINGS });
           setGlobalColorFilter({ ...DEFAULT_COLOR_FILTER_SETTINGS });
+          setGlobalWatermark(null);
+          setWatermarkScope("all");
         }
 
         setActivePageIndex((currIdx) => {
@@ -556,9 +608,12 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
     setIsEditModalOpen(false);
     setWorkflowStep("upload");
     setValidationErrors([]);
+    setCaptureSuccessMessage(null);
     setStatusMessage(null);
     setGlobalEnhancements({ ...NEUTRAL_ENHANCEMENT_SETTINGS });
     setGlobalColorFilter({ ...DEFAULT_COLOR_FILTER_SETTINGS });
+    setGlobalWatermark(null);
+    setWatermarkScope("all");
   }, [
     pages,
     releaseThumbnailUrl,
@@ -569,6 +624,10 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
 
   const clearErrors = useCallback(() => {
     setValidationErrors([]);
+  }, []);
+
+  const clearCaptureSuccess = useCallback(() => {
+    setCaptureSuccessMessage(null);
   }, []);
 
   /**
@@ -951,11 +1010,47 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
     setPages((prev) =>
       prev.map((page) => {
         if (page.id !== pageId) return page;
+        if (watermark === null) {
+          // Explicitly suppress global watermark on this page only
+          return {
+            ...page,
+            watermark: null,
+            watermarkExcluded: true,
+          };
+        }
         return {
           ...page,
           watermark,
+          watermarkExcluded: false,
         };
       })
+    );
+  }, []);
+
+  const setGlobalWatermarkConfig = useCallback(
+    (watermark: WatermarkConfig | null, clearOverrides = true) => {
+      setGlobalWatermark(watermark);
+      if (clearOverrides) {
+        setPages((prev) =>
+          prev.map((page) => ({
+            ...page,
+            watermark: undefined,
+            watermarkExcluded: false,
+          }))
+        );
+      }
+    },
+    []
+  );
+
+  const removeWatermarkFromAllPages = useCallback(() => {
+    setGlobalWatermark(null);
+    setPages((prev) =>
+      prev.map((page) => ({
+        ...page,
+        watermark: undefined,
+        watermarkExcluded: false,
+      }))
     );
   }, []);
 
@@ -987,13 +1082,14 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
     activePage: pages[activePageIndex] || null,
     totalPages: pages.length,
     croppedPagesCount: pages.filter((p) => p.isCropped).length,
-    annotatedPagesCount: pages.filter((p) => hasPageAnnotations(p)).length,
+    annotatedPagesCount: pages.filter((p) => hasPageAnnotations(p, globalWatermark)).length,
     maxBatchSize: mergedConfig.maxBatchSize,
     maxFileSizeMB: mergedConfig.maxFileSizeMB,
     remainingCapacity: Math.max(0, mergedConfig.maxBatchSize - pages.length),
     isProcessing,
     statusMessage,
     validationErrors,
+    captureSuccessMessage,
     // Gallery & Upload actions
     addImages,
     removePage,
@@ -1004,6 +1100,7 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
     setActivePageIndex,
     clearAllPages,
     clearErrors,
+    clearCaptureSuccess,
     // Phase 2: Cropper state & actions
     isCropModalOpen,
     cropActivePageIndex,
@@ -1038,6 +1135,11 @@ export function useRawImageToPdf(config: Partial<RawImageToPdfConfig> = {}) {
     redoPageAnnotation,
     clearPageStrokes,
     setPageWatermark,
+    globalWatermark,
+    watermarkScope,
+    setWatermarkScope,
+    setGlobalWatermarkConfig,
+    removeWatermarkFromAllPages,
     addImageElement,
     updateImageElement,
     removeImageElement,

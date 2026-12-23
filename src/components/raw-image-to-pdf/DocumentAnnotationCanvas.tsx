@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useRef, useState, useEffect, useLayoutEffect, useCallback, useMemo } from "react";
-import { Pencil, Trash2, Check, Crop, X } from "lucide-react";
+import { Pencil, Trash2, Check, Crop, X, ZoomIn, ZoomOut, Maximize2 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import type {
   RawDocumentPage,
@@ -14,7 +14,9 @@ import type {
   TextAnnotationElement,
   ImageAnnotationElement,
   ImageAnnotationCrop,
+  WatermarkConfig,
 } from "@/types/raw-image-to-pdf";
+import { resolveEffectivePageWatermark } from "@/types/raw-image-to-pdf";
 import {
   TEXT_LINE_HEIGHT_MULTIPLIER,
   getCombinedDocumentFilter,
@@ -51,6 +53,7 @@ export interface DocumentAnnotationCanvasProps {
   highlighterOpacity: number;
   globalEnhancements: DocumentEnhancementSettings;
   globalColorFilter?: ColorFilterSettings;
+  globalWatermark?: WatermarkConfig | null;
   onAddStroke: (stroke: AnnotationStroke) => void;
   onToggleApplyGlobalEdits?: (enabled: boolean) => void;
   // Text overlay props
@@ -169,6 +172,7 @@ export const DocumentAnnotationCanvas: React.FC<DocumentAnnotationCanvasProps> =
   highlighterOpacity,
   globalEnhancements,
   globalColorFilter,
+  globalWatermark = null,
   onAddStroke,
   onToggleApplyGlobalEdits,
   selectedTextId = null,
@@ -203,6 +207,27 @@ export const DocumentAnnotationCanvas: React.FC<DocumentAnnotationCanvasProps> =
   // Active Drawing State
   const [isDrawing, setIsDrawing] = useState(false);
   const currentStrokePointsRef = useRef<DrawingPoint[]>([]);
+
+  // Preview-only Zoom & Pan State (never modifies export dimensions or source image)
+  const [previewZoom, setPreviewZoom] = useState<number>(1);
+  const [panOffset, setPanOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const pinchStateRef = useRef<{
+    initialDistance: number;
+    initialZoom: number;
+    initialMidX: number;
+    initialMidY: number;
+    initialPanX: number;
+    initialPanY: number;
+  } | null>(null);
+  const panStateRef = useRef<{
+    pointerId: number;
+    startClientX: number;
+    startClientY: number;
+    initialPanX: number;
+    initialPanY: number;
+  } | null>(null);
+  const suppressStrokeUntilReleaseRef = useRef<boolean>(false);
 
   // Viewport Container Dimensions
   const [viewportDims, setViewportDims] = useState<{ width: number; height: number }>({
@@ -261,12 +286,14 @@ export const DocumentAnnotationCanvas: React.FC<DocumentAnnotationCanvasProps> =
     if (!el) return;
 
     const updateSize = () => {
-      if (containerRef.current) {
-        setViewportDims({
-          width: containerRef.current.clientWidth,
-          height: containerRef.current.clientHeight,
-        });
-      }
+      if (!containerRef.current) return;
+      const nextW = containerRef.current.clientWidth;
+      const nextH = containerRef.current.clientHeight;
+      setViewportDims((prev) =>
+        prev.width === nextW && prev.height === nextH
+          ? prev
+          : { width: nextW, height: nextH }
+      );
     };
 
     updateSize();
@@ -284,13 +311,13 @@ export const DocumentAnnotationCanvas: React.FC<DocumentAnnotationCanvasProps> =
     };
   }, []);
 
-  // Compute image placement and scaling (letterbox)
-  const layout = useMemo(() => {
+  // Compute base fit-to-screen layout and apply preview-only zoom & pan
+  const baseLayout = useMemo(() => {
     if (viewportDims.width === 0 || viewportDims.height === 0 || nativeW === 0 || nativeH === 0) {
       return { scale: 1, offsetX: 0, offsetY: 0, dispW: 0, dispH: 0 };
     }
 
-    const padding = 20; // 20px padding around canvas
+    const padding = viewportDims.width < 640 ? 8 : 20;
     const availW = Math.max(100, viewportDims.width - padding * 2);
     const availH = Math.max(100, viewportDims.height - padding * 2);
 
@@ -302,6 +329,51 @@ export const DocumentAnnotationCanvas: React.FC<DocumentAnnotationCanvasProps> =
 
     return { scale, offsetX, offsetY, dispW, dispH };
   }, [viewportDims, nativeW, nativeH]);
+
+  const clampPanOffset = useCallback(
+    (rawX: number, rawY: number, zoom: number) => {
+      if (zoom <= 1) return { x: 0, y: 0 };
+      const zoomedW = baseLayout.dispW * zoom;
+      const zoomedH = baseLayout.dispH * zoom;
+      const maxPanX = Math.max(0, (zoomedW - viewportDims.width) / 2 + 48);
+      const maxPanY = Math.max(0, (zoomedH - viewportDims.height) / 2 + 48);
+      return {
+        x: Math.max(-maxPanX, Math.min(maxPanX, rawX)),
+        y: Math.max(-maxPanY, Math.min(maxPanY, rawY)),
+      };
+    },
+    [baseLayout.dispW, baseLayout.dispH, viewportDims.width, viewportDims.height]
+  );
+
+  const layout = useMemo(() => {
+    const scale = baseLayout.scale * previewZoom;
+    const dispW = baseLayout.dispW * previewZoom;
+    const dispH = baseLayout.dispH * previewZoom;
+    const clampedPan = clampPanOffset(panOffset.x, panOffset.y, previewZoom);
+    const offsetX = (viewportDims.width - dispW) / 2 + clampedPan.x;
+    const offsetY = (viewportDims.height - dispH) / 2 + clampedPan.y;
+    return { scale, offsetX, offsetY, dispW, dispH };
+  }, [baseLayout, previewZoom, panOffset, clampPanOffset, viewportDims.width, viewportDims.height]);
+
+  const handleResetPreviewZoom = useCallback(() => {
+    setPreviewZoom(1);
+    setPanOffset({ x: 0, y: 0 });
+  }, []);
+
+  const handleStepPreviewZoom = useCallback(
+    (delta: number) => {
+      setPreviewZoom((prev) => {
+        const next = Math.max(1, Math.min(3, Number((prev + delta).toFixed(2))));
+        if (next <= 1) {
+          setPanOffset({ x: 0, y: 0 });
+        } else {
+          setPanOffset((curPan) => clampPanOffset(curPan.x, curPan.y, next));
+        }
+        return next;
+      });
+    },
+    [clampPanOffset]
+  );
 
   // Coordinate Conversion: display screen coords -> native image coords
   const screenToImageCoords = useCallback(
@@ -337,11 +409,19 @@ export const DocumentAnnotationCanvas: React.FC<DocumentAnnotationCanvasProps> =
       renderStrokesToCanvas(ctx, page.annotations, previewScale, previewScale);
     }
 
-    // Render watermark if present
-    if (page.watermark && page.watermark.enabled) {
-      renderWatermarkToCanvas(ctx, page.watermark, canvasW, canvasH, previewScale);
+    // Render effective watermark (page-specific override, exclusion, or global watermark)
+    const effectiveWatermark = resolveEffectivePageWatermark(page, globalWatermark);
+    if (effectiveWatermark && effectiveWatermark.enabled) {
+      renderWatermarkToCanvas(ctx, effectiveWatermark, canvasW, canvasH, previewScale);
     }
-  }, [page.annotations, page.watermark, canvasW, canvasH, previewScale, imageLoaded]);
+  }, [
+    page,
+    globalWatermark,
+    canvasW,
+    canvasH,
+    previewScale,
+    imageLoaded,
+  ]);
 
   // Text overlay drag/resize & inline editing refs/state
   const activeTextInteractionRef = useRef<ActiveTextInteraction | null>(null);
@@ -682,8 +762,43 @@ export const DocumentAnnotationCanvas: React.FC<DocumentAnnotationCanvasProps> =
     ]
   );
 
-  // Pointer Down (Start drawing, extract marquee, OR deselect overlays)
+  // Pointer Down (Start two-finger pinch/pan, 1-finger pan when zoomed in select mode, drawing, extract marquee, OR deselect overlays)
   const handlePointerDown = (e: React.PointerEvent) => {
+    activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    // Two-finger pinch-to-zoom & pan: cancel any active single-finger drawing immediately
+    if (activePointersRef.current.size >= 2) {
+      suppressStrokeUntilReleaseRef.current = true;
+      panStateRef.current = null;
+      if (isDrawing) {
+        setIsDrawing(false);
+        currentStrokePointsRef.current = [];
+        const liveCanvas = liveCanvasRef.current;
+        if (liveCanvas) {
+          const ctx = liveCanvas.getContext("2d");
+          if (ctx) ctx.clearRect(0, 0, canvasW, canvasH);
+        }
+      }
+      if (extractMarqueeRef.current) {
+        extractMarqueeRef.current = null;
+        setExtractMarquee(null);
+      }
+
+      const pts = Array.from(activePointersRef.current.values());
+      const dist = Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+      const midX = (pts[0].x + pts[1].x) / 2;
+      const midY = (pts[0].y + pts[1].y) / 2;
+      pinchStateRef.current = {
+        initialDistance: dist,
+        initialZoom: previewZoom,
+        initialMidX: midX,
+        initialMidY: midY,
+        initialPanX: panOffset.x,
+        initialPanY: panOffset.y,
+      };
+      return;
+    }
+
     if (isExtractingFromDoc) {
       if (!containerRef.current) return;
       const rect = containerRef.current.getBoundingClientRect();
@@ -724,6 +839,16 @@ export const DocumentAnnotationCanvas: React.FC<DocumentAnnotationCanvasProps> =
       }
       if (selectedImageId) {
         onSelectImage?.(null);
+      }
+      // Allow 1-finger panning when zoomed in and not drawing
+      if (previewZoom > 1) {
+        panStateRef.current = {
+          pointerId: e.pointerId,
+          startClientX: e.clientX,
+          startClientY: e.clientY,
+          initialPanX: panOffset.x,
+          initialPanY: panOffset.y,
+        };
       }
       return;
     }
@@ -773,8 +898,48 @@ export const DocumentAnnotationCanvas: React.FC<DocumentAnnotationCanvasProps> =
     }
   };
 
-  // Pointer Move (Continue drawing OR extraction marquee)
+  // Pointer Move (Continue pinch/pan, drawing, OR extraction marquee)
   const handlePointerMove = (e: React.PointerEvent) => {
+    if (activePointersRef.current.has(e.pointerId)) {
+      activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+
+    if (activePointersRef.current.size >= 2 && pinchStateRef.current) {
+      const pts = Array.from(activePointersRef.current.values());
+      const dist = Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+      const midX = (pts[0].x + pts[1].x) / 2;
+      const midY = (pts[0].y + pts[1].y) / 2;
+      const pinch = pinchStateRef.current;
+
+      const nextZoom = Math.max(
+        1,
+        Math.min(3, Number((pinch.initialZoom * (dist / pinch.initialDistance)).toFixed(3)))
+      );
+      const nextPan = clampPanOffset(
+        pinch.initialPanX + (midX - pinch.initialMidX),
+        pinch.initialPanY + (midY - pinch.initialMidY),
+        nextZoom
+      );
+      setPreviewZoom(nextZoom);
+      setPanOffset(nextPan);
+      return;
+    }
+
+    if (suppressStrokeUntilReleaseRef.current) {
+      return;
+    }
+
+    if (panStateRef.current && panStateRef.current.pointerId === e.pointerId) {
+      const pan = panStateRef.current;
+      const nextPan = clampPanOffset(
+        pan.initialPanX + (e.clientX - pan.startClientX),
+        pan.initialPanY + (e.clientY - pan.startClientY),
+        previewZoom
+      );
+      setPanOffset(nextPan);
+      return;
+    }
+
     if (isExtractingFromDoc && extractMarqueeRef.current && containerRef.current) {
       const rect = containerRef.current.getBoundingClientRect();
       const clampedX = Math.max(
@@ -824,8 +989,21 @@ export const DocumentAnnotationCanvas: React.FC<DocumentAnnotationCanvasProps> =
     }
   };
 
-  // Pointer Up (Commit stroke OR finalize document region extraction)
+  // Pointer Up (End pinch/pan, commit stroke OR finalize document region extraction)
   const handlePointerUp = async (e: React.PointerEvent) => {
+    activePointersRef.current.delete(e.pointerId);
+
+    if (activePointersRef.current.size < 2) {
+      pinchStateRef.current = null;
+    }
+    if (panStateRef.current?.pointerId === e.pointerId) {
+      panStateRef.current = null;
+    }
+    if (activePointersRef.current.size === 0 && suppressStrokeUntilReleaseRef.current) {
+      suppressStrokeUntilReleaseRef.current = false;
+      return;
+    }
+
     if (extractMarqueeRef.current) {
       const box = extractMarqueeRef.current;
       extractMarqueeRef.current = null;
@@ -937,10 +1115,55 @@ export const DocumentAnnotationCanvas: React.FC<DocumentAnnotationCanvasProps> =
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
     >
-      {/* Top Floating Controls: Apply Global Edits Toggle */}
+      {/* Top Floating Controls: Preview Zoom & Apply Global Edits Toggle */}
+      <div
+        className="absolute top-2.5 left-2.5 z-30 pointer-events-auto flex items-center gap-1 px-1.5 py-1 rounded-full bg-slate-900/90 border border-slate-700/80 shadow-md backdrop-blur-sm text-xs text-slate-200"
+        onPointerDown={(e) => e.stopPropagation()}
+      >
+        <button
+          type="button"
+          onClick={() => handleStepPreviewZoom(-0.25)}
+          disabled={previewZoom <= 1}
+          aria-label="Zoom out preview"
+          title="Zoom out"
+          className="p-1 rounded-full hover:bg-slate-800 disabled:opacity-35 transition-colors"
+        >
+          <ZoomOut className="w-3.5 h-3.5" />
+        </button>
+        <button
+          type="button"
+          onClick={handleResetPreviewZoom}
+          title="Reset preview zoom (Fit to screen)"
+          className="px-1.5 py-0.5 rounded-full hover:bg-slate-800 font-mono text-[11px] font-semibold transition-colors"
+        >
+          {Math.round(previewZoom * 100)}%
+        </button>
+        <button
+          type="button"
+          onClick={() => handleStepPreviewZoom(0.25)}
+          disabled={previewZoom >= 3}
+          aria-label="Zoom in preview"
+          title="Zoom in"
+          className="p-1 rounded-full hover:bg-slate-800 disabled:opacity-35 transition-colors"
+        >
+          <ZoomIn className="w-3.5 h-3.5" />
+        </button>
+        {previewZoom > 1 && (
+          <button
+            type="button"
+            onClick={handleResetPreviewZoom}
+            aria-label="Fit to screen"
+            title="Fit to screen"
+            className="p-1 rounded-full text-blue-400 hover:bg-slate-800 transition-colors"
+          >
+            <Maximize2 className="w-3.5 h-3.5" />
+          </button>
+        )}
+      </div>
+
       {onToggleApplyGlobalEdits && (
         <div
-          className="absolute top-3 right-3 z-30 pointer-events-auto"
+          className="absolute top-2.5 right-2.5 z-30 pointer-events-auto"
           onPointerDown={(e) => e.stopPropagation()}
         >
           <label className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-slate-900/90 hover:bg-slate-900 border border-slate-700/80 shadow-md backdrop-blur-sm text-xs font-medium text-slate-200 cursor-pointer select-none transition-all">

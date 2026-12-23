@@ -19,11 +19,14 @@ import {
   Palette,
 } from "lucide-react";
 import { useRawImageToPdf } from "@/hooks/useRawImageToPdf";
+import { RAW_IMAGE_TO_PDF_MAX_FILE_SIZE_MB } from "@/types/raw-image-to-pdf";
 import { RawImageDropzone } from "./RawImageDropzone";
 import { PageGalleryGrid } from "./PageGalleryGrid";
 import { MultiPageCropModal } from "./MultiPageCropModal";
 import { MultiPageEditStudioModal } from "./MultiPageEditStudioModal";
 import { RawImagePrintStudio } from "./RawImagePrintStudio";
+import { DesktopCameraModal } from "./DesktopCameraModal";
+import { detectDevicePlatform } from "@/lib/utils/device";
 import { Button } from "@/components/common/Button";
 import { Badge } from "@/components/common/Badge";
 import { cn } from "@/lib/utils/cn";
@@ -42,6 +45,7 @@ export const RawImageToPdfWorkspace: React.FC = () => {
     isProcessing,
     statusMessage,
     validationErrors,
+    captureSuccessMessage,
     addImages,
     removePage,
     replacePage,
@@ -50,6 +54,7 @@ export const RawImageToPdfWorkspace: React.FC = () => {
     setActivePageIndex,
     clearAllPages,
     clearErrors,
+    clearCaptureSuccess,
     // Phase 2 Cropping
     isCropModalOpen,
     cropActivePageIndex,
@@ -77,6 +82,11 @@ export const RawImageToPdfWorkspace: React.FC = () => {
     redoPageStroke,
     clearPageStrokes,
     setPageWatermark,
+    globalWatermark,
+    watermarkScope,
+    setWatermarkScope,
+    setGlobalWatermarkConfig,
+    removeWatermarkFromAllPages,
     addImageElement,
     updateImageElement,
     removeImageElement,
@@ -88,7 +98,64 @@ export const RawImageToPdfWorkspace: React.FC = () => {
     openEditStudio,
     closeEditStudio,
     setEditActivePageIndex,
-  } = useRawImageToPdf();
+  } = useRawImageToPdf({ maxFileSizeMB: RAW_IMAGE_TO_PDF_MAX_FILE_SIZE_MB });
+
+  const [cameraNotice, setCameraNotice] = React.useState<string | null>(null);
+  const [isDesktopCameraOpen, setIsDesktopCameraOpen] = React.useState<boolean>(false);
+  const [desktopRetakePageId, setDesktopRetakePageId] = React.useState<string | null>(null);
+  const [desktopSessionIds, setDesktopSessionIds] = React.useState<string[]>([]);
+  const [isUncertainDevice, setIsUncertainDevice] = React.useState<boolean>(false);
+  const fallbackFileInputRef = React.useRef<HTMLInputElement>(null);
+  const fallbackNativeCameraInputRef = React.useRef<HTMLInputElement>(null);
+
+  const handleCameraFilesSelected = React.useCallback(
+    (files: File[]) => {
+      setCameraNotice(null);
+      addImages(files, { autoOpenCrop: false, source: "camera" });
+    },
+    [addImages]
+  );
+
+  const handleCameraError = React.useCallback((message: string) => {
+    setCameraNotice(message);
+  }, []);
+
+  const openDesktopCamera = React.useCallback((retakeId: string | null = null) => {
+    const platform = detectDevicePlatform();
+    setIsUncertainDevice(platform.isUncertain);
+    setDesktopRetakePageId(retakeId);
+    setDesktopSessionIds(retakeId ? [retakeId] : []);
+    setIsDesktopCameraOpen(true);
+  }, []);
+
+  const closeDesktopCamera = React.useCallback(() => {
+    setIsDesktopCameraOpen(false);
+    setDesktopRetakePageId(null);
+    setDesktopSessionIds([]);
+  }, []);
+
+  const handleDesktopCaptureFile = React.useCallback(
+    async (file: File, retakeId?: string | null) => {
+      setCameraNotice(null);
+      if (retakeId) {
+        await replacePage(retakeId, file);
+        return;
+      }
+      const result = await addImages([file], { autoOpenCrop: false, source: "camera" });
+      if (result.addedPages.length > 0) {
+        setDesktopSessionIds((prev) => [
+          ...prev,
+          ...result.addedPages.map((p) => p.id),
+        ]);
+      }
+    },
+    [addImages, replacePage]
+  );
+
+  const desktopCapturedPages = React.useMemo(
+    () => pages.filter((p) => desktopSessionIds.includes(p.id)),
+    [pages, desktopSessionIds]
+  );
 
   const [incompleteEditNotice, setIncompleteEditNotice] = React.useState<boolean>(false);
   const completedPagesCount = pages.filter((p) => p.isCropped || p.cropConfirmed).length;
@@ -216,7 +283,7 @@ export const RawImageToPdfWorkspace: React.FC = () => {
       </div>
 
       {/* 3. Validation Errors Alert */}
-      {validationErrors.length > 0 && (
+      {(validationErrors.length > 0 || cameraNotice) && (
         <div className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-xl p-4 transition-all">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-start gap-2.5 text-red-800 dark:text-red-300">
@@ -224,6 +291,7 @@ export const RawImageToPdfWorkspace: React.FC = () => {
               <div className="space-y-1">
                 <p className="text-sm font-semibold">Upload Notice</p>
                 <ul className="text-xs list-disc list-inside space-y-0.5">
+                  {cameraNotice && <li>{cameraNotice}</li>}
                   {validationErrors.map((err, idx) => (
                     <li key={idx}>{err}</li>
                   ))}
@@ -232,12 +300,32 @@ export const RawImageToPdfWorkspace: React.FC = () => {
             </div>
             <button
               type="button"
-              onClick={clearErrors}
+              onClick={() => {
+                clearErrors();
+                setCameraNotice(null);
+              }}
               className="text-xs font-medium text-red-600 dark:text-red-400 hover:underline shrink-0"
             >
               Dismiss
             </button>
           </div>
+        </div>
+      )}
+
+      {/* Camera Capture Success Notice */}
+      {captureSuccessMessage && (
+        <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 rounded-xl px-4 py-3 flex items-center justify-between gap-3 text-emerald-900 dark:text-emerald-200">
+          <div className="flex items-center gap-2 text-xs sm:text-sm font-medium">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <span>{captureSuccessMessage}</span>
+          </div>
+          <button
+            type="button"
+            onClick={clearCaptureSuccess}
+            className="text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:underline shrink-0"
+          >
+            Dismiss
+          </button>
         </div>
       )}
 
@@ -256,6 +344,9 @@ export const RawImageToPdfWorkspace: React.FC = () => {
         <div className="space-y-6">
           <RawImageDropzone
             onFilesSelected={addImages}
+            onCameraFilesSelected={handleCameraFilesSelected}
+            onOpenDesktopCamera={() => openDesktopCamera(null)}
+            onCameraError={handleCameraError}
             maxBatchSize={maxBatchSize}
             maxSizeMB={maxFileSizeMB}
             currentCount={totalPages}
@@ -464,6 +555,9 @@ export const RawImageToPdfWorkspace: React.FC = () => {
               }
             }}
             onAddMoreFiles={addImages}
+            onAddCameraFiles={handleCameraFilesSelected}
+            onOpenDesktopCamera={() => openDesktopCamera(null)}
+            onRetakePageDesktop={(pageId) => openDesktopCamera(pageId)}
             onToggleApplyGlobalEdits={setPageApplyGlobalEdits}
             disabled={isProcessing}
           />
@@ -474,6 +568,7 @@ export const RawImageToPdfWorkspace: React.FC = () => {
             activePageIndex={activePageIndex}
             globalEnhancements={globalEnhancements}
             globalColorFilter={globalColorFilter}
+            globalWatermark={globalWatermark}
             disabled={isProcessing || !allPagesCropCompleted}
           />
 
@@ -531,6 +626,11 @@ export const RawImageToPdfWorkspace: React.FC = () => {
         onRedoStroke={redoPageStroke}
         onClearStrokes={clearPageStrokes}
         onSetWatermark={setPageWatermark}
+        globalWatermark={globalWatermark}
+        watermarkScope={watermarkScope}
+        onChangeWatermarkScope={setWatermarkScope}
+        onSetGlobalWatermark={setGlobalWatermarkConfig}
+        onRemoveAllWatermarks={removeWatermarkFromAllPages}
         onAddTextElement={addTextElement}
         onUpdateTextElement={updateTextElement}
         onRemoveTextElement={removeTextElement}
@@ -539,6 +639,50 @@ export const RawImageToPdfWorkspace: React.FC = () => {
         onRemoveImageElement={removeImageElement}
         onToggleApplyGlobalEdits={setPageApplyGlobalEdits}
         onClose={closeEditStudio}
+      />
+
+      {/* Hidden fallback inputs for Desktop Camera error recovery / uncertain device */}
+      <input
+        ref={fallbackFileInputRef}
+        type="file"
+        multiple
+        accept="image/jpeg,image/png,image/webp"
+        className="hidden"
+        onChange={(e) => {
+          if (e.target.files && e.target.files.length > 0) {
+            addImages(Array.from(e.target.files));
+          }
+          e.target.value = "";
+        }}
+      />
+      <input
+        ref={fallbackNativeCameraInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="hidden"
+        onChange={(e) => {
+          if (e.target.files && e.target.files.length > 0) {
+            handleCameraFilesSelected(Array.from(e.target.files));
+          }
+          e.target.value = "";
+        }}
+      />
+
+      {/* Desktop Live Camera Modal */}
+      <DesktopCameraModal
+        isOpen={isDesktopCameraOpen}
+        onClose={closeDesktopCamera}
+        onCaptureFile={handleDesktopCaptureFile}
+        onRemovePage={removePage}
+        onFallbackSelectFiles={() => fallbackFileInputRef.current?.click()}
+        onFallbackNativePicker={() => fallbackNativeCameraInputRef.current?.click()}
+        showNativePickerFallback={isUncertainDevice}
+        capturedPages={desktopCapturedPages}
+        totalPagesCount={totalPages}
+        maxBatchSize={maxBatchSize}
+        initialRetakePageId={desktopRetakePageId}
+        isProcessing={isProcessing}
       />
     </div>
   );

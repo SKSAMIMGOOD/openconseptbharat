@@ -738,6 +738,7 @@ export const RawImageCropEditor: React.FC<RawImageCropEditorProps> = ({
         className="relative flex-1 min-h-0 w-full h-full bg-slate-950 overflow-hidden flex items-center justify-center touch-none"
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
       >
         {/* Precision Magnification Loupe Window */}
         <PerspectiveMagnifier
@@ -745,10 +746,12 @@ export const RawImageCropEditor: React.FC<RawImageCropEditorProps> = ({
           targetPoint={activeTargetPoint}
           displayPoint={activeDisplayPoint}
           activeCorner={draggingCorner}
+          activeEdge={draggingEdge}
           rotation={rotation}
           isVisible={Boolean(draggingCorner || draggingEdge)}
-          zoom={3.2}
-          size={132}
+          zoom={1.75}
+          displayScale={layout.scale}
+          size={viewportDims.width < 640 ? 120 : 152}
           containerWidth={viewportDims.width}
           containerHeight={viewportDims.height}
         />

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import {
   Sliders,
   Eraser,
@@ -35,6 +35,7 @@ import type {
   AnnotationToolType,
   DocumentEnhancementSettings,
   WatermarkConfig,
+  WatermarkScope,
   ColorFilterSettings,
   TextAnnotationElement,
   TextAlignOption,
@@ -84,7 +85,12 @@ export interface DocumentEditToolbarProps {
   onChangeHighlighterOpacity: (opacity: number) => void;
   // Watermark options
   watermark: WatermarkConfig | null;
+  watermarkScope?: WatermarkScope;
+  totalPages?: number;
+  hasGlobalWatermark?: boolean;
+  onChangeWatermarkScope?: (scope: WatermarkScope) => void;
   onUpdateWatermark: (watermark: WatermarkConfig | null) => void;
+  onRemoveAllWatermarks?: () => void;
   // Text annotation options
   selectedTextElement?: TextAnnotationElement | null;
   isEditingText?: boolean;
@@ -141,6 +147,26 @@ const ERASER_COLORS = [
   { label: "Cool Slate", value: "#f1f5f9" },
 ];
 
+type EnhancementControlKey =
+  | "brightness"
+  | "contrast"
+  | "saturation"
+  | "sharpness"
+  | "grayscale"
+  | "invert";
+
+const ENHANCEMENT_OPTIONS: ReadonlyArray<{
+  key: EnhancementControlKey;
+  label: string;
+}> = [
+  { key: "brightness", label: "Brightness" },
+  { key: "contrast", label: "Contrast" },
+  { key: "saturation", label: "Saturation" },
+  { key: "sharpness", label: "Sharpness" },
+  { key: "grayscale", label: "Grayscale" },
+  { key: "invert", label: "Invert" },
+];
+
 export const DocumentEditToolbar: React.FC<DocumentEditToolbarProps> = ({
   activeTool,
   onSelectTool,
@@ -161,7 +187,12 @@ export const DocumentEditToolbar: React.FC<DocumentEditToolbarProps> = ({
   highlighterOpacity,
   onChangeHighlighterOpacity,
   watermark,
+  watermarkScope = "all",
+  totalPages = 1,
+  hasGlobalWatermark = false,
+  onChangeWatermarkScope,
   onUpdateWatermark,
+  onRemoveAllWatermarks,
   selectedTextElement = null,
   isEditingText = false,
   pageNativeWidth = 1200,
@@ -196,9 +227,23 @@ export const DocumentEditToolbar: React.FC<DocumentEditToolbarProps> = ({
   const [showEnhancePanel, setShowEnhancePanel] = useState(false);
   const [showFilterPanel, setShowFilterPanel] = useState(false);
   const [showWatermarkPanel, setShowWatermarkPanel] = useState(false);
+  const [selectedEnhancementKey, setSelectedEnhancementKey] =
+    useState<EnhancementControlKey>("brightness");
 
   const uploadImageInputRef = useRef<HTMLInputElement>(null);
   const replaceImageInputRef = useRef<HTMLInputElement>(null);
+  const toolButtonRefs = useRef<Partial<Record<AnnotationToolType, HTMLButtonElement | null>>>({});
+
+  useEffect(() => {
+    const activeBtn = toolButtonRefs.current[activeTool];
+    if (activeBtn && typeof activeBtn.scrollIntoView === "function") {
+      activeBtn.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+        inline: "center",
+      });
+    }
+  }, [activeTool]);
 
   // Coalesce continuous text slider / color picker drags into a single Undo history entry
   const continuousTextGestureRecordedRef = useRef(false);
@@ -277,9 +322,9 @@ export const DocumentEditToolbar: React.FC<DocumentEditToolbarProps> = ({
 
       {/* Eraser Settings Bar */}
       {activeTool === "eraser" && (
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2 bg-slate-850 border-b border-slate-800 text-xs">
-          <div className="flex items-center gap-3">
-            <span className="font-semibold text-slate-300">Eraser Size:</span>
+        <div className="flex items-center justify-between gap-3 px-3 sm:px-4 py-2 bg-slate-850 border-b border-slate-800 text-xs overflow-x-auto scrollbar-none flex-nowrap">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <span className="font-semibold text-slate-300 whitespace-nowrap">Eraser:</span>
             <input
               type="range"
               min={6}
@@ -288,11 +333,11 @@ export const DocumentEditToolbar: React.FC<DocumentEditToolbarProps> = ({
               onChange={(e) => onChangeEraserSize(Number(e.target.value))}
               className="w-24 sm:w-36 accent-blue-500 cursor-pointer"
             />
-            <span className="text-slate-400 font-mono w-7">{eraserSize}px</span>
+            <span className="text-slate-400 font-mono w-8 shrink-0">{eraserSize}px</span>
           </div>
 
-          <div className="flex items-center gap-2">
-            <span className="text-slate-400">Paper Tone:</span>
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="text-slate-400 whitespace-nowrap">Tone:</span>
             <div className="flex items-center gap-1.5">
               {ERASER_COLORS.map((c) => (
                 <button
@@ -300,7 +345,7 @@ export const DocumentEditToolbar: React.FC<DocumentEditToolbarProps> = ({
                   type="button"
                   onClick={() => onChangeEraserColor(c.value)}
                   className={cn(
-                    "w-5 h-5 rounded-full border transition-all",
+                    "w-5 h-5 rounded-full border transition-all shrink-0",
                     eraserColor === c.value
                       ? "border-blue-500 ring-2 ring-blue-500/40 scale-110"
                       : "border-slate-600 hover:scale-105"
@@ -316,9 +361,9 @@ export const DocumentEditToolbar: React.FC<DocumentEditToolbarProps> = ({
 
       {/* Highlighter Settings Bar */}
       {activeTool === "highlighter" && (
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2 bg-slate-850 border-b border-slate-800 text-xs">
-          <div className="flex items-center gap-3">
-            <span className="font-semibold text-slate-300">Highlighter Size:</span>
+        <div className="flex items-center justify-between gap-3 px-3 sm:px-4 py-2 bg-slate-850 border-b border-slate-800 text-xs overflow-x-auto scrollbar-none flex-nowrap">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <span className="font-semibold text-slate-300 whitespace-nowrap">Highlighter:</span>
             <input
               type="range"
               min={10}
@@ -327,11 +372,11 @@ export const DocumentEditToolbar: React.FC<DocumentEditToolbarProps> = ({
               onChange={(e) => onChangeHighlighterSize(Number(e.target.value))}
               className="w-24 sm:w-36 accent-blue-500 cursor-pointer"
             />
-            <span className="text-slate-400 font-mono w-7">{highlighterSize}px</span>
+            <span className="text-slate-400 font-mono w-8 shrink-0">{highlighterSize}px</span>
           </div>
 
-          <div className="flex items-center gap-2">
-            <span className="text-slate-400">Color:</span>
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="text-slate-400 whitespace-nowrap">Color:</span>
             <div className="flex items-center gap-1.5">
               {HIGHLIGHTER_COLORS.map((c) => (
                 <button
@@ -339,7 +384,7 @@ export const DocumentEditToolbar: React.FC<DocumentEditToolbarProps> = ({
                   type="button"
                   onClick={() => onChangeHighlighterColor(c.value)}
                   className={cn(
-                    "w-5 h-5 rounded-full border transition-all",
+                    "w-5 h-5 rounded-full border transition-all shrink-0",
                     highlighterColor === c.value
                       ? "border-white ring-2 ring-blue-500 scale-110"
                       : "border-slate-600 hover:scale-105"
@@ -798,100 +843,189 @@ export const DocumentEditToolbar: React.FC<DocumentEditToolbarProps> = ({
 
       {/* Enhance Sliders Drawer */}
       {showEnhancePanel && (
-        <div className="p-4 bg-slate-950/95 border-b border-slate-800 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 text-xs animate-in slide-in-from-bottom-2 duration-150">
-          {/* Brightness */}
-          <div className="space-y-1">
-            <div className="flex justify-between text-slate-300 font-medium">
-              <span>Brightness</span>
-              <span className="font-mono">{globalEnhancements.brightness > 0 ? `+${globalEnhancements.brightness}` : globalEnhancements.brightness}</span>
+        <div className="p-2.5 sm:p-4 bg-slate-950/95 border-b border-slate-800 text-xs animate-in slide-in-from-bottom-2 duration-150">
+          {/* Mobile Single-Row Selector + Active Control */}
+          <div className="sm:hidden space-y-2.5">
+            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none flex-nowrap">
+              {ENHANCEMENT_OPTIONS.map((opt) => {
+                const isSelected = selectedEnhancementKey === opt.key;
+                const val = globalEnhancements[opt.key];
+                const isModified =
+                  typeof val === "boolean" ? val : val !== 0;
+
+                return (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => setSelectedEnhancementKey(opt.key)}
+                    className={cn(
+                      "px-2.5 py-1.5 rounded-lg font-semibold whitespace-nowrap shrink-0 border transition-colors",
+                      isSelected
+                        ? "bg-blue-600 border-blue-500 text-white"
+                        : isModified
+                        ? "bg-blue-950/60 border-blue-500/40 text-blue-300"
+                        : "bg-slate-900 border-slate-800 text-slate-300"
+                    )}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+
+              <button
+                type="button"
+                onClick={onResetEnhancements}
+                className="px-2.5 py-1.5 rounded-lg font-medium whitespace-nowrap shrink-0 text-slate-300 bg-slate-800 border border-slate-700"
+              >
+                Reset All
+              </button>
             </div>
-            <input
-              type="range"
-              min={-100}
-              max={100}
-              value={globalEnhancements.brightness}
-              onChange={(e) => onUpdateEnhancement("brightness", Number(e.target.value))}
-              className="w-full accent-blue-500 cursor-pointer"
-            />
+
+            {/* Active Control Only */}
+            {selectedEnhancementKey === "grayscale" ? (
+              <label className="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 cursor-pointer select-none text-slate-200">
+                <span className="font-medium">B&amp;W / Grayscale</span>
+                <input
+                  type="checkbox"
+                  checked={globalEnhancements.grayscale}
+                  onChange={(e) => onUpdateEnhancement("grayscale", e.target.checked)}
+                  className="w-4 h-4 rounded text-blue-600 bg-slate-800 border-slate-700"
+                />
+              </label>
+            ) : selectedEnhancementKey === "invert" ? (
+              <label className="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 cursor-pointer select-none text-slate-200">
+                <span className="font-medium">Invert (Negative)</span>
+                <input
+                  type="checkbox"
+                  checked={globalEnhancements.invert}
+                  onChange={(e) => onUpdateEnhancement("invert", e.target.checked)}
+                  className="w-4 h-4 rounded text-blue-600 bg-slate-800 border-slate-700"
+                />
+              </label>
+            ) : (
+              <div className="space-y-1 px-1">
+                <div className="flex justify-between text-slate-300 font-medium">
+                  <span>
+                    {ENHANCEMENT_OPTIONS.find((o) => o.key === selectedEnhancementKey)?.label}
+                  </span>
+                  <span className="font-mono">
+                    {selectedEnhancementKey === "sharpness"
+                      ? `+${globalEnhancements.sharpness}`
+                      : globalEnhancements[selectedEnhancementKey] > 0
+                      ? `+${globalEnhancements[selectedEnhancementKey]}`
+                      : globalEnhancements[selectedEnhancementKey]}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={selectedEnhancementKey === "sharpness" ? 0 : -100}
+                  max={100}
+                  value={globalEnhancements[selectedEnhancementKey]}
+                  onChange={(e) =>
+                    onUpdateEnhancement(selectedEnhancementKey, Number(e.target.value))
+                  }
+                  className="w-full accent-blue-500 cursor-pointer"
+                />
+              </div>
+            )}
           </div>
 
-          {/* Contrast */}
-          <div className="space-y-1">
-            <div className="flex justify-between text-slate-300 font-medium">
-              <span>Contrast</span>
-              <span className="font-mono">{globalEnhancements.contrast > 0 ? `+${globalEnhancements.contrast}` : globalEnhancements.contrast}</span>
-            </div>
-            <input
-              type="range"
-              min={-100}
-              max={100}
-              value={globalEnhancements.contrast}
-              onChange={(e) => onUpdateEnhancement("contrast", Number(e.target.value))}
-              className="w-full accent-blue-500 cursor-pointer"
-            />
-          </div>
-
-          {/* Saturation */}
-          <div className="space-y-1">
-            <div className="flex justify-between text-slate-300 font-medium">
-              <span>Saturation</span>
-              <span className="font-mono">{globalEnhancements.saturation > 0 ? `+${globalEnhancements.saturation}` : globalEnhancements.saturation}</span>
-            </div>
-            <input
-              type="range"
-              min={-100}
-              max={100}
-              value={globalEnhancements.saturation}
-              onChange={(e) => onUpdateEnhancement("saturation", Number(e.target.value))}
-              className="w-full accent-blue-500 cursor-pointer"
-            />
-          </div>
-
-          {/* Sharpness */}
-          <div className="space-y-1">
-            <div className="flex justify-between text-slate-300 font-medium">
-              <span>Sharpness</span>
-              <span className="font-mono">+{globalEnhancements.sharpness}</span>
-            </div>
-            <input
-              type="range"
-              min={0}
-              max={100}
-              value={globalEnhancements.sharpness}
-              onChange={(e) => onUpdateEnhancement("sharpness", Number(e.target.value))}
-              className="w-full accent-blue-500 cursor-pointer"
-            />
-          </div>
-
-          {/* Grayscale & Invert Toggles */}
-          <div className="flex items-center gap-4 sm:col-span-2">
-            <label className="flex items-center gap-2 cursor-pointer select-none text-slate-300">
+          {/* Desktop Multi-Column Enhancement Sliders */}
+          <div className="hidden sm:grid sm:grid-cols-2 md:grid-cols-3 gap-4">
+            {/* Brightness */}
+            <div className="space-y-1">
+              <div className="flex justify-between text-slate-300 font-medium">
+                <span>Brightness</span>
+                <span className="font-mono">{globalEnhancements.brightness > 0 ? `+${globalEnhancements.brightness}` : globalEnhancements.brightness}</span>
+              </div>
               <input
-                type="checkbox"
-                checked={globalEnhancements.grayscale}
-                onChange={(e) => onUpdateEnhancement("grayscale", e.target.checked)}
-                className="w-4 h-4 rounded text-blue-600 bg-slate-800 border-slate-700"
+                type="range"
+                min={-100}
+                max={100}
+                value={globalEnhancements.brightness}
+                onChange={(e) => onUpdateEnhancement("brightness", Number(e.target.value))}
+                className="w-full accent-blue-500 cursor-pointer"
               />
-              <span>B&W / Grayscale</span>
-            </label>
+            </div>
 
-            <label className="flex items-center gap-2 cursor-pointer select-none text-slate-300">
+            {/* Contrast */}
+            <div className="space-y-1">
+              <div className="flex justify-between text-slate-300 font-medium">
+                <span>Contrast</span>
+                <span className="font-mono">{globalEnhancements.contrast > 0 ? `+${globalEnhancements.contrast}` : globalEnhancements.contrast}</span>
+              </div>
               <input
-                type="checkbox"
-                checked={globalEnhancements.invert}
-                onChange={(e) => onUpdateEnhancement("invert", e.target.checked)}
-                className="w-4 h-4 rounded text-blue-600 bg-slate-800 border-slate-700"
+                type="range"
+                min={-100}
+                max={100}
+                value={globalEnhancements.contrast}
+                onChange={(e) => onUpdateEnhancement("contrast", Number(e.target.value))}
+                className="w-full accent-blue-500 cursor-pointer"
               />
-              <span>Invert (Negative)</span>
-            </label>
+            </div>
 
-            <button
-              type="button"
-              onClick={onResetEnhancements}
-              className="ml-auto px-2.5 py-1 text-[11px] font-medium text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-md border border-slate-700 transition-colors"
-            >
-              Reset All Sliders
-            </button>
+            {/* Saturation */}
+            <div className="space-y-1">
+              <div className="flex justify-between text-slate-300 font-medium">
+                <span>Saturation</span>
+                <span className="font-mono">{globalEnhancements.saturation > 0 ? `+${globalEnhancements.saturation}` : globalEnhancements.saturation}</span>
+              </div>
+              <input
+                type="range"
+                min={-100}
+                max={100}
+                value={globalEnhancements.saturation}
+                onChange={(e) => onUpdateEnhancement("saturation", Number(e.target.value))}
+                className="w-full accent-blue-500 cursor-pointer"
+              />
+            </div>
+
+            {/* Sharpness */}
+            <div className="space-y-1">
+              <div className="flex justify-between text-slate-300 font-medium">
+                <span>Sharpness</span>
+                <span className="font-mono">+{globalEnhancements.sharpness}</span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={globalEnhancements.sharpness}
+                onChange={(e) => onUpdateEnhancement("sharpness", Number(e.target.value))}
+                className="w-full accent-blue-500 cursor-pointer"
+              />
+            </div>
+
+            {/* Grayscale & Invert Toggles */}
+            <div className="flex items-center gap-4 sm:col-span-2">
+              <label className="flex items-center gap-2 cursor-pointer select-none text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={globalEnhancements.grayscale}
+                  onChange={(e) => onUpdateEnhancement("grayscale", e.target.checked)}
+                  className="w-4 h-4 rounded text-blue-600 bg-slate-800 border-slate-700"
+                />
+                <span>B&W / Grayscale</span>
+              </label>
+
+              <label className="flex items-center gap-2 cursor-pointer select-none text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={globalEnhancements.invert}
+                  onChange={(e) => onUpdateEnhancement("invert", e.target.checked)}
+                  className="w-4 h-4 rounded text-blue-600 bg-slate-800 border-slate-700"
+                />
+                <span>Invert (Negative)</span>
+              </label>
+
+              <button
+                type="button"
+                onClick={onResetEnhancements}
+                className="ml-auto px-2.5 py-1 text-[11px] font-medium text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-md border border-slate-700 transition-colors"
+              >
+                Reset All Sliders
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -951,8 +1085,8 @@ export const DocumentEditToolbar: React.FC<DocumentEditToolbarProps> = ({
             </div>
           </div>
 
-          {/* Preset Swatches Grid */}
-          <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
+          {/* Preset Swatches: Single-row horizontal strip on mobile, 8-column grid on desktop */}
+          <div className="flex sm:grid sm:grid-cols-8 gap-2 overflow-x-auto sm:overflow-visible scrollbar-none flex-nowrap">
             {COLOR_FILTER_PRESETS.map((preset) => {
               const isSelected = globalColorFilter.preset === preset.id;
 
@@ -967,7 +1101,7 @@ export const DocumentEditToolbar: React.FC<DocumentEditToolbarProps> = ({
                     })
                   }
                   className={cn(
-                    "group relative flex flex-col items-center p-1.5 rounded-xl border text-center transition-all",
+                    "group relative flex flex-col items-center p-1.5 rounded-xl border text-center transition-all shrink-0 w-[68px] sm:w-auto",
                     isSelected
                       ? "bg-purple-600/20 border-purple-500 text-white ring-2 ring-purple-500/40 shadow-sm"
                       : "bg-slate-900 hover:bg-slate-850 border-slate-800 text-slate-400 hover:text-slate-200"
@@ -975,7 +1109,7 @@ export const DocumentEditToolbar: React.FC<DocumentEditToolbarProps> = ({
                   title={preset.description}
                 >
                   {/* Visual Swatch Preview Box */}
-                  <div className="relative w-full aspect-square max-h-12 rounded-lg overflow-hidden bg-slate-800 mb-1.5 flex items-center justify-center border border-slate-700/60 shadow-inner">
+                  <div className="relative w-full aspect-square max-h-9 sm:max-h-12 rounded-lg overflow-hidden bg-slate-800 mb-1 flex items-center justify-center border border-slate-700/60 shadow-inner">
                     <div
                       className="w-full h-full flex flex-col items-center justify-center gap-0.5 p-1 transition-all"
                       style={{ filter: preset.previewFilter }}
@@ -1004,39 +1138,95 @@ export const DocumentEditToolbar: React.FC<DocumentEditToolbarProps> = ({
 
       {/* Watermark Settings Drawer */}
       {showWatermarkPanel && (
-        <div className="p-4 bg-slate-950/95 border-b border-slate-800 space-y-3 text-xs animate-in slide-in-from-bottom-2 duration-150">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                id="enableWatermark"
-                checked={Boolean(watermark?.enabled)}
-                onChange={(e) =>
-                  onUpdateWatermark(
-                    e.target.checked
-                      ? { ...activeWatermark, enabled: true }
-                      : watermark
-                      ? { ...watermark, enabled: false }
-                      : null
-                  )
-                }
-                className="w-4 h-4 rounded text-blue-600 bg-slate-800 border-slate-700 cursor-pointer"
-              />
-              <label htmlFor="enableWatermark" className="font-semibold text-white cursor-pointer">
-                Enable Text Watermark
-              </label>
+        <div className="p-2.5 sm:p-4 bg-slate-950/95 border-b border-slate-800 space-y-2.5 sm:space-y-3 text-xs max-h-[140px] sm:max-h-none overflow-y-auto sm:overflow-visible animate-in slide-in-from-bottom-2 duration-150">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  id="enableWatermark"
+                  checked={Boolean(watermark?.enabled)}
+                  onChange={(e) =>
+                    onUpdateWatermark(
+                      e.target.checked
+                        ? { ...activeWatermark, enabled: true }
+                        : watermark
+                        ? { ...watermark, enabled: false }
+                        : null
+                    )
+                  }
+                  className="w-4 h-4 rounded text-blue-600 bg-slate-800 border-slate-700 cursor-pointer"
+                />
+                <label htmlFor="enableWatermark" className="font-semibold text-white cursor-pointer">
+                  Enable Text Watermark
+                </label>
+              </div>
+
+              {/* Explicit Watermark Scope Selector */}
+              {onChangeWatermarkScope && (
+                <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-slate-900 border border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => onChangeWatermarkScope("all")}
+                    className={cn(
+                      "px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors",
+                      watermarkScope === "all"
+                        ? "bg-blue-600 text-white"
+                        : "text-slate-400 hover:text-white"
+                    )}
+                  >
+                    All Pages ({totalPages})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onChangeWatermarkScope("current")}
+                    className={cn(
+                      "px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors",
+                      watermarkScope === "current"
+                        ? "bg-blue-600 text-white"
+                        : "text-slate-400 hover:text-white"
+                    )}
+                  >
+                    Current Page Only
+                  </button>
+                </div>
+              )}
             </div>
 
-            {watermark && watermark.enabled && (
-              <button
-                type="button"
-                onClick={() => onUpdateWatermark(null)}
-                className="text-red-400 hover:text-red-300 hover:underline"
-              >
-                Remove Watermark
-              </button>
-            )}
+            <div className="flex items-center gap-3">
+              {watermark && watermark.enabled && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (watermarkScope === "all" && onRemoveAllWatermarks) {
+                      onRemoveAllWatermarks();
+                    } else {
+                      onUpdateWatermark(null);
+                    }
+                  }}
+                  className="text-red-400 hover:text-red-300 hover:underline font-medium"
+                >
+                  {watermarkScope === "all" ? "Remove from All Pages" : "Remove from This Page"}
+                </button>
+              )}
+
+              {watermarkScope === "current" && hasGlobalWatermark && onRemoveAllWatermarks && (
+                <button
+                  type="button"
+                  onClick={onRemoveAllWatermarks}
+                  className="text-slate-400 hover:text-red-300 hover:underline text-[11px]"
+                >
+                  Clear All Pages
+                </button>
+              )}
+            </div>
           </div>
+
+          <p className="text-[11px] text-slate-400">
+            {watermarkScope === "all"
+              ? `Changes apply to all ${totalPages} ${totalPages === 1 ? "page" : "pages"} in this PDF.`
+              : "Changes apply only to the currently selected page."}
+          </p>
 
           {watermark && watermark.enabled && (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 pt-2 border-t border-slate-800/80">
@@ -1105,14 +1295,17 @@ export const DocumentEditToolbar: React.FC<DocumentEditToolbarProps> = ({
       )}
 
       {/* 2. Main Primary Compact Editing Toolbar (Requirement 6) */}
-      <div className="flex items-center justify-between px-3 py-2 bg-slate-900 overflow-x-auto gap-2">
-        <div className="flex items-center gap-1 sm:gap-1.5">
+      <div className="flex items-center justify-between px-2.5 sm:px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-slate-900 overflow-x-auto scrollbar-none flex-nowrap gap-2">
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           {/* Enhance Button */}
           <button
+            ref={(el) => {
+              toolButtonRefs.current.enhance = el;
+            }}
             type="button"
             onClick={() => handleToolClick("enhance")}
             className={cn(
-              "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all shrink-0",
+              "flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold transition-all shrink-0",
               showEnhancePanel
                 ? "bg-blue-600 text-white shadow-sm"
                 : "text-slate-300 hover:text-white hover:bg-slate-800"
@@ -1125,10 +1318,13 @@ export const DocumentEditToolbar: React.FC<DocumentEditToolbarProps> = ({
 
           {/* Color Filter Button */}
           <button
+            ref={(el) => {
+              toolButtonRefs.current.filter = el;
+            }}
             type="button"
             onClick={() => handleToolClick("filter")}
             className={cn(
-              "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all shrink-0",
+              "flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold transition-all shrink-0",
               showFilterPanel || (globalColorFilter && globalColorFilter.preset !== "original")
                 ? "bg-purple-600 text-white shadow-sm"
                 : "text-slate-300 hover:text-white hover:bg-slate-800"
@@ -1141,10 +1337,13 @@ export const DocumentEditToolbar: React.FC<DocumentEditToolbarProps> = ({
 
           {/* Eraser Button */}
           <button
+            ref={(el) => {
+              toolButtonRefs.current.eraser = el;
+            }}
             type="button"
             onClick={() => handleToolClick("eraser")}
             className={cn(
-              "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all shrink-0",
+              "flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold transition-all shrink-0",
               activeTool === "eraser"
                 ? "bg-blue-600 text-white shadow-sm ring-1 ring-blue-400"
                 : "text-slate-300 hover:text-white hover:bg-slate-800"
@@ -1157,10 +1356,13 @@ export const DocumentEditToolbar: React.FC<DocumentEditToolbarProps> = ({
 
           {/* Highlighter Button */}
           <button
+            ref={(el) => {
+              toolButtonRefs.current.highlighter = el;
+            }}
             type="button"
             onClick={() => handleToolClick("highlighter")}
             className={cn(
-              "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all shrink-0",
+              "flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold transition-all shrink-0",
               activeTool === "highlighter"
                 ? "bg-blue-600 text-white shadow-sm ring-1 ring-blue-400"
                 : "text-slate-300 hover:text-white hover:bg-slate-800"
@@ -1173,10 +1375,13 @@ export const DocumentEditToolbar: React.FC<DocumentEditToolbarProps> = ({
 
           {/* Add Text Button */}
           <button
+            ref={(el) => {
+              toolButtonRefs.current.text = el;
+            }}
             type="button"
             onClick={() => handleToolClick("text")}
             className={cn(
-              "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all shrink-0",
+              "flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold transition-all shrink-0",
               activeTool === "text" || Boolean(selectedTextElement)
                 ? "bg-blue-600 text-white shadow-sm ring-1 ring-blue-400"
                 : "text-slate-300 hover:text-white hover:bg-slate-800"
@@ -1189,10 +1394,13 @@ export const DocumentEditToolbar: React.FC<DocumentEditToolbarProps> = ({
 
           {/* Image / Sign Button */}
           <button
+            ref={(el) => {
+              toolButtonRefs.current.image = el;
+            }}
             type="button"
             onClick={() => handleToolClick("image")}
             className={cn(
-              "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all shrink-0",
+              "flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold transition-all shrink-0",
               activeTool === "image" || Boolean(selectedImageElement)
                 ? "bg-blue-600 text-white shadow-sm ring-1 ring-blue-400"
                 : "text-slate-300 hover:text-white hover:bg-slate-800"
@@ -1205,10 +1413,13 @@ export const DocumentEditToolbar: React.FC<DocumentEditToolbarProps> = ({
 
           {/* Watermark Button */}
           <button
+            ref={(el) => {
+              toolButtonRefs.current.watermark = el;
+            }}
             type="button"
             onClick={() => handleToolClick("watermark")}
             className={cn(
-              "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all shrink-0",
+              "flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold transition-all shrink-0",
               showWatermarkPanel || (watermark && watermark.enabled)
                 ? "bg-blue-600 text-white shadow-sm"
                 : "text-slate-300 hover:text-white hover:bg-slate-800"
@@ -1221,7 +1432,7 @@ export const DocumentEditToolbar: React.FC<DocumentEditToolbarProps> = ({
         </div>
 
         {/* Right Action Controls: Apply Global Edits, Undo, Redo, Reset */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0 pr-1">
           {onToggleApplyGlobalEdits && (
             <label className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:text-white cursor-pointer select-none bg-slate-850 hover:bg-slate-800 border border-slate-700/80 transition-colors">
               <input

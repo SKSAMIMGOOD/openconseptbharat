@@ -21,11 +21,12 @@ import type {
   DocumentEnhancementSettings,
   ColorFilterSettings,
   WatermarkConfig,
+  WatermarkScope,
   TextAnnotationElement,
   ImageAnnotationElement,
   ImageAnnotationCrop,
 } from "@/types/raw-image-to-pdf";
-import { hasPageAnnotations } from "@/types/raw-image-to-pdf";
+import { hasPageAnnotations, resolveEffectivePageWatermark } from "@/types/raw-image-to-pdf";
 import {
   getPageHistoryAvailability,
   type AnnotationTransitionOptions,
@@ -69,6 +70,11 @@ export interface MultiPageEditStudioModalProps {
   onRedoStroke: (pageId: string) => void;
   onClearStrokes: (pageId: string) => void;
   onSetWatermark: (pageId: string, watermark: WatermarkConfig | null) => void;
+  globalWatermark?: WatermarkConfig | null;
+  watermarkScope?: WatermarkScope;
+  onChangeWatermarkScope?: (scope: WatermarkScope) => void;
+  onSetGlobalWatermark?: (watermark: WatermarkConfig | null, clearOverrides?: boolean) => void;
+  onRemoveAllWatermarks?: () => void;
   // Phase 3 Step 3: Text Annotation CRUD
   onAddTextElement?: (pageId: string, element: TextAnnotationElement) => void;
   onUpdateTextElement?: (
@@ -108,6 +114,11 @@ export const MultiPageEditStudioModal: React.FC<MultiPageEditStudioModalProps> =
   onRedoStroke,
   onClearStrokes,
   onSetWatermark,
+  globalWatermark = null,
+  watermarkScope = "all",
+  onChangeWatermarkScope,
+  onSetGlobalWatermark,
+  onRemoveAllWatermarks,
   onAddTextElement,
   onUpdateTextElement,
   onRemoveTextElement,
@@ -221,6 +232,19 @@ export const MultiPageEditStudioModal: React.FC<MultiPageEditStudioModalProps> =
   const [imageAnnotationError, setImageAnnotationError] = useState<string | null>(null);
   const isOpenRef = useRef<boolean>(isOpen);
   isOpenRef.current = isOpen;
+  const mobilePageButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+  useEffect(() => {
+    if (!isOpen || !currentPage) return;
+    const btn = mobilePageButtonRefs.current[currentPage.id];
+    if (btn && typeof btn.scrollIntoView === "function") {
+      btn.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+        inline: "center",
+      });
+    }
+  }, [isOpen, currentPage, currentPageIndex]);
 
   const selectedImageElement = useMemo(() => {
     if (!currentPage || !selectedImageId) return null;
@@ -709,34 +733,36 @@ export const MultiPageEditStudioModal: React.FC<MultiPageEditStudioModalProps> =
     currentPage.croppedWidth || currentPage.originalWidth || 1200;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative flex flex-col w-full max-w-6xl h-[94vh] max-h-[920px] bg-slate-950 rounded-2xl border border-slate-800 shadow-2xl overflow-hidden">
-        {/* Top Header: Title, Page Carousel, Page Nav, Done */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 bg-slate-900 border-b border-slate-800 z-30">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-blue-600/20 text-blue-400 flex items-center justify-center border border-blue-500/30">
-              <Sliders className="w-4 h-4" />
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
+      <div className="relative flex flex-col w-full h-screen h-[100dvh] sm:h-[94vh] sm:max-w-6xl sm:max-h-[920px] bg-slate-950 rounded-none sm:rounded-2xl border-0 sm:border sm:border-slate-800 shadow-2xl overflow-hidden">
+        {/* 1. Compact Header: Title, Page Nav, Done, Close */}
+        <div className="flex items-center justify-between gap-2 sm:gap-3 px-3 py-2 sm:px-4 sm:py-3 pt-[max(0.5rem,env(safe-area-inset-top))] sm:pt-3 bg-slate-900 border-b border-slate-800 z-30 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-blue-600/20 text-blue-400 flex items-center justify-center border border-blue-500/30 shrink-0">
+              <Sliders className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-sm font-bold text-white">
-                  Document Studio & Annotations
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <h3 className="text-xs sm:text-sm font-bold text-white truncate">
+                  <span className="sm:hidden">Document Studio</span>
+                  <span className="hidden sm:inline">Document Studio &amp; Annotations</span>
                 </h3>
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-500/20 text-blue-400 border border-blue-500/30">
-                  Page {currentPageIndex + 1} of {totalPages}
+                <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-blue-500/20 text-blue-400 border border-blue-500/30 shrink-0">
+                  <span className="sm:hidden">{currentPageIndex + 1}/{totalPages}</span>
+                  <span className="hidden sm:inline">Page {currentPageIndex + 1} of {totalPages}</span>
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 truncate max-w-xs sm:max-w-md">
+              <p className="text-[10px] sm:text-[11px] text-slate-400 truncate max-w-[140px] sm:max-w-md">
                 {currentPage.name}
               </p>
             </div>
           </div>
 
-          {/* Page Carousel / Thumbnail Strip */}
-          <div className="flex items-center gap-1.5 overflow-x-auto py-0.5 scrollbar-thin">
+          {/* Desktop Page Carousel / Thumbnail Strip */}
+          <div className="hidden sm:flex items-center gap-1.5 overflow-x-auto py-0.5 scrollbar-thin">
             {pages.map((p, idx) => {
               const isActive = idx === currentPageIndex;
-              const hasEdits = hasPageAnnotations(p);
+              const hasEdits = hasPageAnnotations(p, globalWatermark);
 
               return (
                 <button
@@ -773,8 +799,8 @@ export const MultiPageEditStudioModal: React.FC<MultiPageEditStudioModalProps> =
             })}
           </div>
 
-          {/* Navigation Controls & Close Button */}
-          <div className="flex items-center gap-1.5 self-end sm:self-auto">
+          {/* Navigation Controls & Done / Close Buttons */}
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             <button
               type="button"
               onClick={handlePrevPage}
@@ -807,12 +833,12 @@ export const MultiPageEditStudioModal: React.FC<MultiPageEditStudioModalProps> =
               <ChevronRight className="w-4 h-4" />
             </button>
 
-            <div className="h-4 w-[1px] bg-slate-800 mx-1" />
+            <div className="hidden sm:block h-4 w-[1px] bg-slate-800 mx-1" />
 
             <button
               type="button"
               onClick={handleCloseSafe}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-xs transition-colors"
+              className="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-xs transition-colors shrink-0"
             >
               <Check className="w-3.5 h-3.5" />
               <span>Done</span>
@@ -821,17 +847,59 @@ export const MultiPageEditStudioModal: React.FC<MultiPageEditStudioModalProps> =
             <button
               type="button"
               onClick={handleCloseSafe}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors shrink-0"
               title="Close Studio (Esc)"
               aria-label="Close Studio"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
           </div>
         </div>
 
-        {/* Modal Body: Document Preview Stage with Drawing Canvas */}
-        <div className="relative flex-1 w-full h-full overflow-hidden">
+        {/* 2. Mobile Single-Row Horizontally Scrollable Page Navigation */}
+        <div className="flex sm:hidden items-center gap-1.5 px-3 py-1.5 bg-slate-900/95 border-b border-slate-800 overflow-x-auto scrollbar-none flex-nowrap shrink-0">
+          {pages.map((p, idx) => {
+            const isActive = idx === currentPageIndex;
+            const hasEdits = hasPageAnnotations(p, globalWatermark);
+
+            return (
+              <button
+                key={p.id}
+                ref={(el) => {
+                  mobilePageButtonRefs.current[p.id] = el;
+                }}
+                type="button"
+                onClick={() => handleSelectPageSafe(idx)}
+                className={cn(
+                  "relative flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[11px] font-medium transition-all shrink-0",
+                  isActive
+                    ? "bg-blue-600/30 border-blue-500 text-white ring-1 ring-blue-500/40"
+                    : "bg-slate-850 border-slate-700/80 text-slate-400"
+                )}
+                title={`Edit Page ${idx + 1}: ${p.name}`}
+              >
+                <div className="w-4 h-5 bg-slate-900 rounded overflow-hidden flex items-center justify-center shrink-0">
+                  {p.croppedThumbnailUrl || p.croppedPreviewUrl || p.thumbnailUrl ? (
+                    <img
+                      src={p.croppedThumbnailUrl || p.croppedPreviewUrl || p.thumbnailUrl}
+                      alt=""
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <FileImage className="w-2.5 h-2.5 text-slate-500" />
+                  )}
+                </div>
+                <span>P{idx + 1}</span>
+                {hasEdits && (
+                  <CheckCircle2 className="w-3 h-3 text-blue-400 shrink-0" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* 3. Modal Body: Large Flexible Document Preview Stage with Drawing Canvas */}
+        <div className="relative flex-1 min-h-0 w-full overflow-hidden flex">
           <DocumentAnnotationCanvas
             key={currentPage.id}
             page={currentPage}
@@ -843,6 +911,7 @@ export const MultiPageEditStudioModal: React.FC<MultiPageEditStudioModalProps> =
             highlighterOpacity={highlighterOpacity}
             globalEnhancements={globalEnhancements}
             globalColorFilter={globalColorFilter}
+            globalWatermark={globalWatermark}
             onAddStroke={(stroke) => onAddStroke(currentPage.id, stroke)}
             onToggleApplyGlobalEdits={(val) =>
               onToggleApplyGlobalEdits?.(currentPage.id, val)
@@ -900,8 +969,19 @@ export const MultiPageEditStudioModal: React.FC<MultiPageEditStudioModalProps> =
           onChangeHighlighterColor={setHighlighterColor}
           highlighterOpacity={highlighterOpacity}
           onChangeHighlighterOpacity={setHighlighterOpacity}
-          watermark={currentPage.watermark || null}
-          onUpdateWatermark={(wm) => onSetWatermark(currentPage.id, wm)}
+          watermark={resolveEffectivePageWatermark(currentPage, globalWatermark)}
+          watermarkScope={watermarkScope}
+          totalPages={totalPages}
+          hasGlobalWatermark={Boolean(globalWatermark?.enabled)}
+          onChangeWatermarkScope={onChangeWatermarkScope}
+          onUpdateWatermark={(wm) => {
+            if (watermarkScope === "all" && onSetGlobalWatermark) {
+              onSetGlobalWatermark(wm, true);
+            } else {
+              onSetWatermark(currentPage.id, wm);
+            }
+          }}
+          onRemoveAllWatermarks={onRemoveAllWatermarks}
           selectedTextElement={selectedTextElement}
           isEditingText={Boolean(editingTextId)}
           pageNativeWidth={currentPageNativeWidth}

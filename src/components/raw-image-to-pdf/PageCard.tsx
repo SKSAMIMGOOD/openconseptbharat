@@ -12,8 +12,10 @@ import {
   Crop,
   Sliders,
   Sparkles,
+  Camera,
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
+import { detectDevicePlatform } from "@/lib/utils/device";
 import type { RawDocumentPage } from "@/types/raw-image-to-pdf";
 import { hasPageAnnotations } from "@/types/raw-image-to-pdf";
 
@@ -29,6 +31,7 @@ export interface PageCardProps {
   onMoveRight: () => void;
   onCrop?: () => void;
   onEdit?: () => void;
+  onRetakeDesktop?: () => void;
   onToggleApplyGlobalEdits?: (enabled: boolean) => void;
   disabled?: boolean;
 }
@@ -45,15 +48,28 @@ export const PageCard: React.FC<PageCardProps> = ({
   onMoveRight,
   onCrop,
   onEdit,
+  onRetakeDesktop,
   onToggleApplyGlobalEdits,
   disabled = false,
 }) => {
   const replaceInputRef = useRef<HTMLInputElement>(null);
+  const retakeCameraInputRef = useRef<HTMLInputElement>(null);
 
   const handleReplaceClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (disabled) return;
     replaceInputRef.current?.click();
+  };
+
+  const handleRetakeClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (disabled) return;
+    const platform = detectDevicePlatform();
+    if (!platform.isMobileDevice && onRetakeDesktop) {
+      onRetakeDesktop();
+      return;
+    }
+    retakeCameraInputRef.current?.click();
   };
 
   const handleReplaceFile = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -100,6 +116,15 @@ export const PageCard: React.FC<PageCardProps> = ({
         ref={replaceInputRef}
         type="file"
         accept="image/jpeg,image/png,image/webp"
+        onChange={handleReplaceFile}
+        className="hidden"
+        disabled={disabled}
+      />
+      <input
+        ref={retakeCameraInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
         onChange={handleReplaceFile}
         className="hidden"
         disabled={disabled}
@@ -272,16 +297,29 @@ export const PageCard: React.FC<PageCardProps> = ({
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={handleReplaceClick}
-          disabled={disabled}
-          title="Replace image with another file"
-          className="flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-surface-700 dark:text-surface-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-surface-200/70 dark:hover:bg-surface-700 rounded-md transition-colors"
-        >
-          <RefreshCw className="w-3 h-3" />
-          <span>Replace</span>
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={handleRetakeClick}
+            disabled={disabled}
+            title="Retake photo with camera"
+            className="flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 rounded-md transition-colors"
+          >
+            <Camera className="w-3 h-3" />
+            <span>Retake</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleReplaceClick}
+            disabled={disabled}
+            title="Replace image with another file"
+            className="flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-surface-700 dark:text-surface-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-surface-200/70 dark:hover:bg-surface-700 rounded-md transition-colors"
+          >
+            <RefreshCw className="w-3 h-3" />
+            <span>Replace</span>
+          </button>
+        </div>
       </div>
     </div>
   );

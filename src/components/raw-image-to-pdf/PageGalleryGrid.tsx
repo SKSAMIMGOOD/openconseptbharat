@@ -13,12 +13,14 @@ import {
   Sliders,
   Sparkles,
   Plus,
+  Camera,
 } from "lucide-react";
 import type { RawDocumentPage } from "@/types/raw-image-to-pdf";
 import { hasPageAnnotations } from "@/types/raw-image-to-pdf";
 import { PageCard } from "./PageCard";
 import { RawImageDropzone } from "./RawImageDropzone";
 import { cn } from "@/lib/utils/cn";
+import { detectDevicePlatform } from "@/lib/utils/device";
 
 export interface PageGalleryGridProps {
   pages: RawDocumentPage[];
@@ -33,6 +35,9 @@ export interface PageGalleryGridProps {
   onCropPage?: (index: number) => void;
   onEditPage?: (index: number) => void;
   onAddMoreFiles: (files: File[]) => void;
+  onAddCameraFiles?: (files: File[]) => void;
+  onOpenDesktopCamera?: () => void;
+  onRetakePageDesktop?: (pageId: string) => void;
   onToggleApplyGlobalEdits?: (pageId: string, enabled: boolean) => void;
   disabled?: boolean;
   className?: string;
@@ -51,6 +56,9 @@ export const PageGalleryGrid: React.FC<PageGalleryGridProps> = ({
   onCropPage,
   onEditPage,
   onAddMoreFiles,
+  onAddCameraFiles,
+  onOpenDesktopCamera,
+  onRetakePageDesktop,
   onToggleApplyGlobalEdits,
   disabled = false,
   className,
@@ -68,7 +76,9 @@ export const PageGalleryGrid: React.FC<PageGalleryGridProps> = ({
 
   // Hidden file inputs for mobile single-card interactions
   const mobileReplaceInputRef = useRef<HTMLInputElement>(null);
+  const mobileRetakeCameraInputRef = useRef<HTMLInputElement>(null);
   const mobileAddInputRef = useRef<HTMLInputElement>(null);
+  const mobileCameraAddInputRef = useRef<HTMLInputElement>(null);
 
   // Swipe gesture state for mobile navigation
   const touchStartX = useRef<number | null>(null);
@@ -111,6 +121,18 @@ export const PageGalleryGrid: React.FC<PageGalleryGridProps> = ({
     e.target.value = "";
   };
 
+  const handleMobileCameraAdd = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      const filesArray = Array.from(e.target.files);
+      if (onAddCameraFiles) {
+        onAddCameraFiles(filesArray);
+      } else {
+        onAddMoreFiles(filesArray);
+      }
+    }
+    e.target.value = "";
+  };
+
   return (
     <div className={cn("w-full space-y-4", className)}>
       {/* ============================================================== */}
@@ -126,11 +148,27 @@ export const PageGalleryGrid: React.FC<PageGalleryGridProps> = ({
           className="hidden"
         />
         <input
+          ref={mobileRetakeCameraInputRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          onChange={handleMobileReplaceFile}
+          className="hidden"
+        />
+        <input
           ref={mobileAddInputRef}
           type="file"
           multiple
           accept="image/jpeg,image/png,image/webp"
           onChange={handleMobileAddFiles}
+          className="hidden"
+        />
+        <input
+          ref={mobileCameraAddInputRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          onChange={handleMobileCameraAdd}
           className="hidden"
         />
 
@@ -180,9 +218,26 @@ export const PageGalleryGrid: React.FC<PageGalleryGridProps> = ({
                 </button>
                 <button
                   type="button"
+                  onClick={() => {
+                    const platform = detectDevicePlatform();
+                    if (!platform.isMobileDevice && onRetakePageDesktop) {
+                      onRetakePageDesktop(activePage.id);
+                    } else {
+                      mobileRetakeCameraInputRef.current?.click();
+                    }
+                  }}
+                  disabled={disabled}
+                  className="p-1.5 rounded-lg text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 disabled:opacity-30 transition-colors"
+                  title="Retake Photo with Camera"
+                  aria-label="Retake Photo with Camera"
+                >
+                  <Camera className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
                   onClick={() => mobileReplaceInputRef.current?.click()}
                   disabled={disabled}
-                  className="p-1 rounded-lg text-surface-500 hover:text-blue-600 dark:hover:text-blue-400 disabled:opacity-30 transition-colors"
+                  className="p-1.5 rounded-lg text-surface-500 hover:text-blue-600 dark:hover:text-blue-400 disabled:opacity-30 transition-colors"
                   title="Replace Image"
                   aria-label="Replace Image"
                 >
@@ -331,16 +386,35 @@ export const PageGalleryGrid: React.FC<PageGalleryGridProps> = ({
           })}
 
           {canAddMore && (
-            <button
-              type="button"
-              onClick={() => mobileAddInputRef.current?.click()}
-              disabled={disabled}
-              className="shrink-0 w-16 h-20 rounded-xl border-2 border-dashed border-surface-300 dark:border-surface-700 hover:border-blue-500 flex flex-col items-center justify-center gap-1 text-surface-500 hover:text-blue-600 transition-colors bg-surface-50 dark:bg-surface-900"
-              title="Add more images"
-            >
-              <Plus className="w-5 h-5" />
-              <span className="text-[10px] font-bold">+ Add</span>
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  const platform = detectDevicePlatform();
+                  if (!platform.isMobileDevice && onOpenDesktopCamera) {
+                    onOpenDesktopCamera();
+                  } else {
+                    mobileCameraAddInputRef.current?.click();
+                  }
+                }}
+                disabled={disabled}
+                className="shrink-0 w-16 h-20 rounded-xl border-2 border-dashed border-emerald-400 dark:border-emerald-700 hover:border-emerald-500 flex flex-col items-center justify-center gap-1 text-emerald-600 dark:text-emerald-400 transition-colors bg-emerald-50/60 dark:bg-emerald-950/30"
+                title="Capture another photo with camera"
+              >
+                <Camera className="w-5 h-5" />
+                <span className="text-[10px] font-bold">Camera</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => mobileAddInputRef.current?.click()}
+                disabled={disabled}
+                className="shrink-0 w-16 h-20 rounded-xl border-2 border-dashed border-surface-300 dark:border-surface-700 hover:border-blue-500 flex flex-col items-center justify-center gap-1 text-surface-500 hover:text-blue-600 transition-colors bg-surface-50 dark:bg-surface-900"
+                title="Select more images from gallery"
+              >
+                <Plus className="w-5 h-5" />
+                <span className="text-[10px] font-bold">Files</span>
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -363,6 +437,9 @@ export const PageGalleryGrid: React.FC<PageGalleryGridProps> = ({
             onMoveRight={() => onMoveRight(index)}
             onCrop={() => onCropPage?.(index)}
             onEdit={() => onEditPage?.(index)}
+            onRetakeDesktop={
+              onRetakePageDesktop ? () => onRetakePageDesktop(page.id) : undefined
+            }
             onToggleApplyGlobalEdits={(val) => onToggleApplyGlobalEdits?.(page.id, val)}
             disabled={disabled}
           />
@@ -373,6 +450,8 @@ export const PageGalleryGrid: React.FC<PageGalleryGridProps> = ({
           <div className="flex flex-col">
             <RawImageDropzone
               onFilesSelected={onAddMoreFiles}
+              onCameraFilesSelected={onAddCameraFiles}
+              onOpenDesktopCamera={onOpenDesktopCamera}
               maxBatchSize={maxBatchSize}
               maxSizeMB={maxSizeMB}
               currentCount={pages.length}

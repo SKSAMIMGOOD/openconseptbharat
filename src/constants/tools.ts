@@ -311,7 +311,7 @@ export const TOOLS: ToolMetadata[] = [
       "100% in-browser client-side execution",
     ],
     fileAccept: ["image/jpeg", "image/png", "image/webp"],
-    maxFileSizeMB: 5,
+    maxFileSizeMB: 20,
   },
   {
     id: "design-studio",

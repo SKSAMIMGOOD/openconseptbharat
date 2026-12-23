@@ -11,6 +11,7 @@ import type { RawImageToPdfConfig } from "../../types/raw-image-to-pdf.ts";
 import { DEFAULT_RAW_IMAGE_CONFIG } from "../../types/raw-image-to-pdf.ts";
 
 const MAX_SAFE_THUMBNAIL_SOURCE_DIMENSION = 16384;
+const MAX_SAFE_SOURCE_PIXELS = 80_000_000; // ~80 MP guard for mobile memory safety
 
 export interface ThumbnailGenerationConfig
   extends Pick<RawImageToPdfConfig, "thumbnailMaxDimension" | "thumbnailQuality"> {
@@ -74,6 +75,8 @@ function loadImageAsync(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.crossOrigin = "anonymous";
+    // Ensure EXIF orientation is respected by browsers supporting CSS image-orientation
+    img.style.imageOrientation = "from-image";
     img.onload = () => resolve(img);
     img.onerror = () => reject(new Error("Unable to decode image file. File may be corrupted or unsupported."));
     img.src = url;
@@ -136,6 +139,12 @@ export async function generateLightweightThumbnail(
     ) {
       throw new Error(
         `Image dimensions (${origW} × ${origH} px) exceed safe browser limit of ${MAX_SAFE_THUMBNAIL_SOURCE_DIMENSION} px.`
+      );
+    }
+
+    if (origW * origH > MAX_SAFE_SOURCE_PIXELS) {
+      throw new Error(
+        `Image resolution (${origW} × ${origH} px) exceeds safe browser memory limit.`
       );
     }
 

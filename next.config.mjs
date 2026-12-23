@@ -32,6 +32,15 @@ const nextConfig = {
           },
         ],
       },
+      {
+        source: "/tools/whatsapp-image-to-clean-pdf",
+        headers: [
+          {
+            key: "Permissions-Policy",
+            value: "camera=(self), microphone=(), geolocation=(), interest-cohort=()",
+          },
+        ],
+      },
     ];
   },
   async redirects() {

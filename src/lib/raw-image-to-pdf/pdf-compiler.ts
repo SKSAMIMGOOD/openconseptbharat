@@ -19,6 +19,7 @@ import type {
   RawImageCompressedPdfExportOptions,
   RawImageCompressedPdfExportResult,
   A4PageFitGeometry,
+  PdfPageLayoutSettings,
   DocumentEnhancementSettings,
   ColorFilterSettings,
   ImageAnnotationElement,
@@ -27,19 +28,106 @@ import {
   A4_WIDTH_PT,
   A4_HEIGHT_PT,
   DEFAULT_A4_MARGIN_PT,
+  PDF_PAPER_SIZES,
+  DEFAULT_PDF_PAGE_LAYOUT_SETTINGS,
   DEFAULT_ENHANCEMENT_SETTINGS,
   NEUTRAL_ENHANCEMENT_SETTINGS,
   DEFAULT_COLOR_FILTER_SETTINGS,
   DEFAULT_PDF_COMPRESSION_PRESET,
   PDF_COMPRESSION_PRESETS,
+  resolveEffectivePageWatermark,
 } from "../../types/raw-image-to-pdf.ts";
 import { compositeDocumentLayers } from "./annotation-engine.ts";
 import { releaseCanvasBuffer } from "../utils/memory.ts";
 
+export const mmToPt = (mm: number): number => (mm / 25.4) * 72;
+
 /**
- * Calculates exact vector PostScript point geometry for fitting any document proportionally
- * inside an A4 page sheet, preserving aspect ratio, centering horizontally and vertically,
- * and maintaining appropriate whitespace margins.
+ * Authoritative page composition model shared by Live Layout Preview, PDF Export,
+ * Compressed PDF Export, and Direct Print.
+ * Never auto-rotates paper orientation from image aspect ratio.
+ */
+export function calculatePageLayoutGeometry(
+  docWidth: number,
+  docHeight: number,
+  settings: PdfPageLayoutSettings = DEFAULT_PDF_PAGE_LAYOUT_SETTINGS
+): A4PageFitGeometry {
+  const paper = PDF_PAPER_SIZES[settings.paperSize] || PDF_PAPER_SIZES.a4;
+  const isLandscape = settings.orientation === "landscape";
+
+  const paperWidthMm = isLandscape ? paper.heightMm : paper.widthMm;
+  const paperHeightMm = isLandscape ? paper.widthMm : paper.heightMm;
+
+  const pageWidthPt = Number(mmToPt(paperWidthMm).toFixed(2));
+  const pageHeightPt = Number(mmToPt(paperHeightMm).toFixed(2));
+
+  const rawMarginPt = mmToPt(Math.max(0, settings.marginMm));
+  const maxAllowedMarginPt = Math.min(pageWidthPt, pageHeightPt) * 0.4;
+  const marginPt = Math.min(rawMarginPt, maxAllowedMarginPt);
+
+  const availableWidthPt = Math.max(10, pageWidthPt - 2 * marginPt);
+  const availableHeightPt = Math.max(10, pageHeightPt - 2 * marginPt);
+
+  if (docWidth <= 0 || docHeight <= 0) {
+    return {
+      pageWidthPt,
+      pageHeightPt,
+      isLandscape,
+      marginPt,
+      contentX: marginPt,
+      contentY: marginPt,
+      contentTopPt: marginPt,
+      contentWidthPt: availableWidthPt,
+      contentHeightPt: availableHeightPt,
+      scale: 1,
+    };
+  }
+
+  const fitScale = Math.min(
+    availableWidthPt / docWidth,
+    availableHeightPt / docHeight
+  );
+  const scaleFactor =
+    settings.fitMode === "custom"
+      ? Math.max(25, Math.min(100, settings.scalePercent)) / 100
+      : 1;
+  const finalScale = fitScale * scaleFactor;
+
+  const contentWidthPt = docWidth * finalScale;
+  const contentHeightPt = docHeight * finalScale;
+
+  // Horizontal center within printable area
+  const contentX = marginPt + (availableWidthPt - contentWidthPt) / 2;
+
+  // Vertical alignment: compute both top-down (CSS preview) and bottom-up (pdf-lib)
+  const remainingH = Math.max(0, availableHeightPt - contentHeightPt);
+  let contentTopPt = marginPt + remainingH / 2;
+  let contentY = marginPt + remainingH / 2;
+
+  if (settings.alignment === "top-center") {
+    contentTopPt = marginPt;
+    contentY = pageHeightPt - marginPt - contentHeightPt;
+  } else if (settings.alignment === "bottom-center") {
+    contentTopPt = pageHeightPt - marginPt - contentHeightPt;
+    contentY = marginPt;
+  }
+
+  return {
+    pageWidthPt,
+    pageHeightPt,
+    isLandscape,
+    marginPt,
+    contentX,
+    contentY,
+    contentTopPt,
+    contentWidthPt,
+    contentHeightPt,
+    scale: finalScale,
+  };
+}
+
+/**
+ * Legacy helper preserved for backward compatibility with existing Phase 4 unit tests.
  */
 export function calculateA4FitGeometry(
   docWidth: number,
@@ -227,6 +315,8 @@ export async function compileRawImagesToCleanPdf(
     pages,
     globalEnhancements,
     globalColorFilter,
+    globalWatermark = null,
+    pageLayout = DEFAULT_PDF_PAGE_LAYOUT_SETTINGS,
     quality = 0.95,
     fileName: customFileName,
     onProgress,
@@ -304,6 +394,8 @@ export async function compileRawImagesToCleanPdf(
         ? globalColorFilter
         : { ...DEFAULT_COLOR_FILTER_SETTINGS };
 
+      const effectiveWatermark = resolveEffectivePageWatermark(page, globalWatermark);
+
       // Render composite document layers (base image + filters + strokes + image/text overlays + watermark)
       compositeDocumentLayers(
         ctx,
@@ -312,7 +404,7 @@ export async function compileRawImagesToCleanPdf(
         height,
         effectiveEnhancements,
         page.annotations || [],
-        page.watermark || null,
+        effectiveWatermark,
         effectiveColorFilter,
         1,
         1,
@@ -346,8 +438,8 @@ export async function compileRawImagesToCleanPdf(
       releaseCanvasBuffer(pageCanvas);
       pageCanvas = null;
 
-      // Calculate A4 fit geometry
-      const fit = calculateA4FitGeometry(width, height);
+      // Calculate authoritative page layout geometry
+      const fit = calculatePageLayoutGeometry(width, height, pageLayout);
 
       // Embed image in PDF
       const embeddedImage = await pdfDoc.embedJpg(imageBytes);
@@ -457,6 +549,8 @@ export async function compileCompressedRawImagesToPdf(
     pages,
     globalEnhancements,
     globalColorFilter,
+    globalWatermark = null,
+    pageLayout = DEFAULT_PDF_PAGE_LAYOUT_SETTINGS,
     preset = DEFAULT_PDF_COMPRESSION_PRESET,
     fileName: customFileName,
     onProgress,
@@ -547,6 +641,8 @@ export async function compileCompressedRawImagesToPdf(
         ? globalColorFilter
         : { ...DEFAULT_COLOR_FILTER_SETTINGS };
 
+      const effectiveWatermark = resolveEffectivePageWatermark(page, globalWatermark);
+
       compositeDocumentLayers(
         ctx,
         img,
@@ -554,7 +650,7 @@ export async function compileCompressedRawImagesToPdf(
         target.height,
         effectiveEnhancements,
         page.annotations || [],
-        page.watermark || null,
+        effectiveWatermark,
         effectiveColorFilter,
         target.scaleX,
         target.scaleY,
@@ -589,7 +685,7 @@ export async function compileCompressedRawImagesToPdf(
       releaseCanvasBuffer(pageCanvas);
       pageCanvas = null;
 
-      const fit = calculateA4FitGeometry(target.width, target.height);
+      const fit = calculatePageLayoutGeometry(target.width, target.height, pageLayout);
       const embeddedImage = await pdfDoc.embedJpg(imageBytes);
       const pdfPage = pdfDoc.addPage([fit.pageWidthPt, fit.pageHeightPt]);
 
@@ -656,7 +752,8 @@ export async function exportSinglePageImage(
   globalEnhancements: DocumentEnhancementSettings,
   globalColorFilter?: ColorFilterSettings,
   format: "image/png" | "image/jpeg" = "image/png",
-  quality = 0.95
+  quality = 0.95,
+  globalWatermark?: RawImagePdfExportOptions["globalWatermark"]
 ): Promise<{ blob: Blob; fileName: string; width: number; height: number; sizeBytes: number }> {
   let srcUrl = "";
   let isEphemeral = false;
@@ -702,6 +799,8 @@ export async function exportSinglePageImage(
       ? globalColorFilter
       : { ...DEFAULT_COLOR_FILTER_SETTINGS };
 
+    const effectiveWatermark = resolveEffectivePageWatermark(page, globalWatermark);
+
     compositeDocumentLayers(
       ctx,
       img,
@@ -709,7 +808,7 @@ export async function exportSinglePageImage(
       height,
       effectiveEnhancements,
       page.annotations || [],
-      page.watermark || null,
+      effectiveWatermark,
       effectiveColorFilter,
       1,
       1,

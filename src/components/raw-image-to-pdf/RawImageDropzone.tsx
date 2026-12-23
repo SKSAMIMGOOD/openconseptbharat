@@ -1,12 +1,16 @@
 "use client";
 
 import React, { useRef, useState, useCallback } from "react";
-import { UploadCloud, Image as ImageIcon, ShieldCheck, AlertCircle, Plus } from "lucide-react";
+import { UploadCloud, Image as ImageIcon, ShieldCheck, Plus, Camera } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
+import { detectDevicePlatform } from "@/lib/utils/device";
 import { Button } from "@/components/common/Button";
 
 export interface RawImageDropzoneProps {
   onFilesSelected: (files: File[]) => void;
+  onCameraFilesSelected?: (files: File[]) => void;
+  onOpenDesktopCamera?: () => void;
+  onCameraError?: (message: string) => void;
   maxBatchSize?: number;
   currentCount?: number;
   maxSizeMB?: number;
@@ -18,6 +22,9 @@ export interface RawImageDropzoneProps {
 
 export const RawImageDropzone: React.FC<RawImageDropzoneProps> = ({
   onFilesSelected,
+  onCameraFilesSelected,
+  onOpenDesktopCamera,
+  onCameraError,
   maxBatchSize = 20,
   currentCount = 0,
   maxSizeMB = 5,
@@ -28,6 +35,7 @@ export const RawImageDropzone: React.FC<RawImageDropzoneProps> = ({
 }) => {
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
 
   const remaining = Math.max(0, maxBatchSize - currentCount);
   const isFull = remaining <= 0;
@@ -75,9 +83,45 @@ export const RawImageDropzone: React.FC<RawImageDropzoneProps> = ({
     [onFilesSelected]
   );
 
-  const openBrowseDialog = () => {
+  const handleCameraCapture = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      if (e.target.files && e.target.files.length > 0) {
+        const filesArray = Array.from(e.target.files);
+        if (onCameraFilesSelected) {
+          onCameraFilesSelected(filesArray);
+        } else {
+          onFilesSelected(filesArray);
+        }
+      }
+      // Reset input value to allow consecutive captures
+      e.target.value = "";
+    },
+    [onCameraFilesSelected, onFilesSelected]
+  );
+
+  const openBrowseDialog = (e?: React.MouseEvent) => {
+    e?.stopPropagation();
     if (disabled || isFull) return;
     fileInputRef.current?.click();
+  };
+
+  const openCameraCapture = (e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    if (disabled || isFull) return;
+
+    const platform = detectDevicePlatform();
+    if (!platform.isMobileDevice && onOpenDesktopCamera) {
+      onOpenDesktopCamera();
+      return;
+    }
+
+    try {
+      cameraInputRef.current?.click();
+    } catch {
+      onCameraError?.(
+        "Direct camera capture is unavailable in this browser. Please use Select Image Files."
+      );
+    }
   };
 
   if (compact) {
@@ -92,10 +136,28 @@ export const RawImageDropzone: React.FC<RawImageDropzoneProps> = ({
           className="hidden"
           disabled={disabled || isFull}
         />
-        <button
-          type="button"
-          onClick={openBrowseDialog}
+        <input
+          ref={cameraInputRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          className="hidden"
+          onChange={handleCameraCapture}
           disabled={disabled || isFull}
+        />
+        <div
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+          onClick={openBrowseDialog}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              openBrowseDialog();
+            }
+          }}
           className={cn(
             "w-full h-full min-h-[160px] flex flex-col items-center justify-center p-4 rounded-xl border-2 border-dashed transition-all text-center",
             isDragOver
@@ -104,9 +166,6 @@ export const RawImageDropzone: React.FC<RawImageDropzoneProps> = ({
               ? "border-surface-200 dark:border-surface-800 bg-surface-50/50 dark:bg-surface-900/50 cursor-not-allowed opacity-60"
               : "border-surface-300 dark:border-surface-700 hover:border-blue-400 dark:hover:border-blue-500 hover:bg-surface-50 dark:hover:bg-surface-800/60 cursor-pointer"
           )}
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onDrop={handleDrop}
         >
           <div className="w-10 h-10 rounded-full bg-blue-50 dark:bg-blue-950/80 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-2 shadow-xs">
             <Plus className="w-5 h-5" />
@@ -114,10 +173,38 @@ export const RawImageDropzone: React.FC<RawImageDropzoneProps> = ({
           <p className="text-sm font-semibold text-surface-900 dark:text-surface-100">
             {isFull ? "Batch Limit Reached" : "Add More Images"}
           </p>
-          <p className="text-xs text-surface-500 dark:text-surface-400 mt-0.5">
-            {isFull ? `Maximum ${maxBatchSize} images per document` : `${remaining} slot${remaining === 1 ? "" : "s"} remaining`}
+          <p className="text-xs text-surface-500 dark:text-surface-400 mt-0.5 mb-3">
+            {isFull
+              ? `Maximum ${maxBatchSize} images per document`
+              : `${remaining} slot${remaining === 1 ? "" : "s"} remaining`}
           </p>
-        </button>
+          {!isFull && (
+            <div className="flex flex-wrap items-center justify-center gap-2 w-full">
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={openBrowseDialog}
+                disabled={disabled || isFull}
+                className="bg-indigo-600 hover:bg-indigo-500 text-white min-h-[38px]"
+              >
+                <ImageIcon className="w-3.5 h-3.5 mr-1.5" />
+                Select Files
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={openCameraCapture}
+                disabled={disabled || isFull}
+                className="bg-emerald-600 hover:bg-emerald-500 text-white min-h-[38px]"
+              >
+                <Camera className="w-3.5 h-3.5 mr-1.5" />
+                Open Camera
+              </Button>
+            </div>
+          )}
+        </div>
       </div>
     );
   }
@@ -131,6 +218,15 @@ export const RawImageDropzone: React.FC<RawImageDropzoneProps> = ({
         accept={allowedFormats.join(",")}
         onChange={handleFileInputChange}
         className="hidden"
+        disabled={disabled || isFull}
+      />
+      <input
+        ref={cameraInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="hidden"
+        onChange={handleCameraCapture}
         disabled={disabled || isFull}
       />
 
@@ -148,7 +244,7 @@ export const RawImageDropzone: React.FC<RawImageDropzoneProps> = ({
           }
         }}
         className={cn(
-          "relative w-full rounded-2xl border-2 border-dashed p-8 sm:p-12 transition-all flex flex-col items-center justify-center text-center cursor-pointer select-none",
+          "relative w-full rounded-2xl border-2 border-dashed p-6 sm:p-12 transition-all flex flex-col items-center justify-center text-center cursor-pointer select-none",
           isDragOver
             ? "border-blue-500 bg-blue-50/60 dark:bg-blue-950/40 ring-4 ring-blue-500/10 shadow-md"
             : "border-surface-300 dark:border-surface-700/80 hover:border-blue-400 dark:hover:border-blue-500 bg-white dark:bg-surface-900/60 hover:bg-surface-50/70 dark:hover:bg-surface-850/80 shadow-xs",
@@ -163,20 +259,34 @@ export const RawImageDropzone: React.FC<RawImageDropzoneProps> = ({
           Upload Raw Document Images
         </h3>
 
-        <p className="text-sm text-surface-600 dark:text-surface-400 max-w-md mb-4 leading-relaxed">
-          Drag and drop multiple photos here, or click to browse. Select up to{" "}
-          <strong className="text-surface-900 dark:text-surface-200">{maxBatchSize} images</strong> to clean and combine into a multi-page PDF.
+        <p className="text-sm text-surface-600 dark:text-surface-400 max-w-md mb-5 leading-relaxed">
+          Drag and drop multiple photos here, select from gallery, or capture directly with your camera. Up to{" "}
+          <strong className="text-surface-900 dark:text-surface-200">{maxBatchSize} images</strong> per PDF.
         </p>
 
-        <div className="inline-flex items-center gap-2 mb-4">
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 w-full sm:w-auto mb-5">
           <Button
             type="button"
             variant="primary"
             size="md"
-            className="pointer-events-none" // Parent div handles click
+            onClick={openBrowseDialog}
+            disabled={disabled || isFull}
+            className="w-full sm:w-auto min-h-[44px] bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm"
           >
-            <ImageIcon className="w-4 h-4 mr-1.5" />
+            <ImageIcon className="w-4 h-4 mr-2" />
             Select Image Files
+          </Button>
+
+          <Button
+            type="button"
+            variant="primary"
+            size="md"
+            onClick={openCameraCapture}
+            disabled={disabled || isFull}
+            className="w-full sm:w-auto min-h-[44px] bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm"
+          >
+            <Camera className="w-4 h-4 mr-2" />
+            Open Camera
           </Button>
         </div>
 

@@ -691,7 +691,7 @@ describe("Raw Image to Clean PDF — Phase 4 Test Suite", () => {
         );
         assert.equal(loadedCompressed.getPageCount(), 2);
         assert.equal(loadedCompressed.getPage(0).getSize().width, A4_WIDTH_PT);
-        assert.equal(loadedCompressed.getPage(1).getSize().width, A4_HEIGHT_PT);
+        assert.equal(loadedCompressed.getPage(1).getSize().width, A4_WIDTH_PT);
 
         // 2. Verify Original PDF export remains unchanged (full resolution + 0.98 quality)
         toBlobCalls.length = 0;

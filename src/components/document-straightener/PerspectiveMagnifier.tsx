@@ -12,8 +12,9 @@ export interface PerspectiveMagnifierProps {
   activeEdge?: EdgeHandleKey | null;
   rotation?: number; // 0, 90, 180, 270
   isVisible: boolean;
-  zoom?: number; // e.g. 3.0
-  size?: number; // Diameter in pixels (e.g. 128)
+  zoom?: number; // Visual zoom relative to displayed image when displayScale is provided (e.g. 1.75)
+  displayScale?: number; // Rendered CSS px / native px scale from crop editor layout
+  size?: number; // Diameter in CSS pixels (e.g. 120 mobile, 152 desktop)
   containerWidth?: number;
   containerHeight?: number;
 }
@@ -27,119 +28,162 @@ export const PerspectiveMagnifier: React.FC<PerspectiveMagnifierProps> = ({
   rotation = 0,
   isVisible,
   zoom = 3.0,
+  displayScale,
   size = 128,
   containerWidth = 800,
   containerHeight = 600,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const rafIdRef = useRef<number | null>(null);
 
-  // Determine smart position: default to top-left.
-  // If the finger / corner is in the top-left area, move loupe to top-right.
+  // Smart positioning: keep magnifier away from the active handle and within container bounds
   const isTargetInTopLeft =
     displayPoint &&
-    displayPoint.x < containerWidth * 0.45 &&
-    displayPoint.y < containerHeight * 0.45;
+    displayPoint.x < containerWidth * 0.5 &&
+    displayPoint.y < Math.max(containerHeight * 0.45, size + 48);
 
   const positionClasses = isTargetInTopLeft
-    ? "top-4 right-4"
-    : "top-4 left-4";
+    ? "top-3 right-3 sm:top-4 sm:right-4"
+    : "top-3 left-3 sm:top-4 sm:left-4";
 
   useEffect(() => {
+    if (rafIdRef.current !== null) {
+      cancelAnimationFrame(rafIdRef.current);
+      rafIdRef.current = null;
+    }
+
     if (!isVisible || !imageElement || !targetPoint || !canvasRef.current) return;
 
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    rafIdRef.current = requestAnimationFrame(() => {
+      rafIdRef.current = null;
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
 
-    const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 2 : 2;
-    const canvasSize = size * dpr;
+      const rawDpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+      const dpr = Math.min(Math.max(rawDpr, 1), 2.5);
+      const backingSize = Math.round(size * dpr);
 
-    if (canvas.width !== canvasSize || canvas.height !== canvasSize) {
-      canvas.width = canvasSize;
-      canvas.height = canvasSize;
-    }
+      if (canvas.width !== backingSize || canvas.height !== backingSize) {
+        canvas.width = backingSize;
+        canvas.height = backingSize;
+      }
 
-    ctx.save();
-    ctx.scale(dpr, dpr);
-    ctx.clearRect(0, 0, size, size);
+      // Normalize transform so scale never accumulates between frames
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, size, size);
 
-    // 1. Circular clipping mask
-    const radius = size / 2;
-    ctx.beginPath();
-    ctx.arc(radius, radius, radius - 1, 0, Math.PI * 2);
-    ctx.clip();
+      ctx.save();
 
-    // 2. High-resolution source slice (map rotated targetPoint back to unrotated imageElement)
-    const normRot = ((rotation % 360) + 360) % 360;
-    const natW = imageElement.naturalWidth || imageElement.width;
-    const natH = imageElement.naturalHeight || imageElement.height;
-    const is90or270 = normRot === 90 || normRot === 270;
-    const rotW = is90or270 ? natH : natW;
-    const rotH = is90or270 ? natW : natH;
-    const samplePt =
-      normRot === 0
-        ? targetPoint
-        : rotatePoint(targetPoint, (360 - normRot) % 360, rotW, rotH);
+      // 1. Circular clipping mask
+      const radius = size / 2;
+      ctx.beginPath();
+      ctx.arc(radius, radius, radius - 0.5, 0, Math.PI * 2);
+      ctx.clip();
 
-    const srcRadius = radius / zoom;
-    const sx = samplePt.x - srcRadius;
-    const sy = samplePt.y - srcRadius;
-    const sWidth = srcRadius * 2;
-    const sHeight = srcRadius * 2;
+      // 2. High-resolution source slice (map rotated targetPoint back to unrotated imageElement)
+      const normRot = ((rotation % 360) + 360) % 360;
+      const natW = imageElement.naturalWidth || imageElement.width;
+      const natH = imageElement.naturalHeight || imageElement.height;
+      const is90or270 = normRot === 90 || normRot === 270;
+      const rotW = is90or270 ? natH : natW;
+      const rotH = is90or270 ? natW : natH;
+      const samplePt =
+        normRot === 0
+          ? targetPoint
+          : rotatePoint(targetPoint, (360 - normRot) % 360, rotW, rotH);
 
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = "high";
+      // Compute source region relative to displayed image scale when provided
+      const effectiveScale =
+        displayScale && displayScale > 0 ? displayScale * zoom : zoom;
+      const srcRadius = radius / effectiveScale;
+      const sx = samplePt.x - srcRadius;
+      const sy = samplePt.y - srcRadius;
+      const sWidth = srcRadius * 2;
+      const sHeight = srcRadius * 2;
 
-    // Fill neutral background in case sampled region extends beyond image
-    ctx.fillStyle = "#1e293b";
-    ctx.fillRect(0, 0, size, size);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
 
-    // Draw full resolution original image pixels (rotated to match editor orientation)
-    ctx.save();
-    if (normRot !== 0) {
-      ctx.translate(radius, radius);
-      ctx.rotate((normRot * Math.PI) / 180);
-      ctx.translate(-radius, -radius);
-    }
-    ctx.drawImage(imageElement, sx, sy, sWidth, sHeight, 0, 0, size, size);
-    ctx.restore();
+      // Neutral background for out-of-bounds areas near image corners/edges
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(0, 0, size, size);
 
-    // 3. Draw Crosshair (+) centered at (radius, radius)
-    const crossHairSize = 14; // Line half-length
-    const center = radius;
+      // Clamp source rectangle strictly within [0, natW] x [0, natH] to prevent edge pixel stretching
+      const clampedSx = Math.max(0, sx);
+      const clampedSy = Math.max(0, sy);
+      const clampedEx = Math.min(natW, sx + sWidth);
+      const clampedEy = Math.min(natH, sy + sHeight);
+      const clampedSw = clampedEx - clampedSx;
+      const clampedSh = clampedEy - clampedSy;
 
-    // Crosshair shadow / outline for visibility over any background
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
-    ctx.lineWidth = 3.5;
-    ctx.beginPath();
-    // Horizontal
-    ctx.moveTo(center - crossHairSize - 1, center);
-    ctx.lineTo(center + crossHairSize + 1, center);
-    // Vertical
-    ctx.moveTo(center, center - crossHairSize - 1);
-    ctx.lineTo(center, center + crossHairSize + 1);
-    ctx.stroke();
+      if (clampedSw > 0 && clampedSh > 0 && sWidth > 0 && sHeight > 0) {
+        const scaleToDest = size / sWidth;
+        const dx = (clampedSx - sx) * scaleToDest;
+        const dy = (clampedSy - sy) * scaleToDest;
+        const dw = clampedSw * scaleToDest;
+        const dh = clampedSh * scaleToDest;
 
-    // Main blue crosshair
-    ctx.strokeStyle = "#2563eb"; // Brand Blue
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    // Horizontal line
-    ctx.moveTo(center - crossHairSize, center);
-    ctx.lineTo(center + crossHairSize, center);
-    // Vertical line
-    ctx.moveTo(center, center - crossHairSize);
-    ctx.lineTo(center, center + crossHairSize);
-    ctx.stroke();
+        ctx.save();
+        if (normRot !== 0) {
+          ctx.translate(radius, radius);
+          ctx.rotate((normRot * Math.PI) / 180);
+          ctx.translate(-radius, -radius);
+        }
+        ctx.drawImage(
+          imageElement,
+          clampedSx,
+          clampedSy,
+          clampedSw,
+          clampedSh,
+          dx,
+          dy,
+          dw,
+          dh
+        );
+        ctx.restore();
+      }
 
-    // Center dot indicator
-    ctx.fillStyle = "#2563eb";
-    ctx.beginPath();
-    ctx.arc(center, center, 2, 0, Math.PI * 2);
-    ctx.fill();
+      // 3. Full-span thin crosshair intersecting at exact (radius, radius)
+      const center = radius;
 
-    ctx.restore();
-  }, [isVisible, imageElement, targetPoint, rotation, zoom, size]);
+      // Subtle light halo for contrast on dark regions
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+      ctx.lineWidth = 2.25;
+      ctx.beginPath();
+      ctx.moveTo(0, center);
+      ctx.lineTo(size, center);
+      ctx.moveTo(center, 0);
+      ctx.lineTo(center, size);
+      ctx.stroke();
+
+      // Crisp brand blue crosshair lines
+      ctx.strokeStyle = "#2563eb";
+      ctx.lineWidth = 1.15;
+      ctx.beginPath();
+      ctx.moveTo(0, center);
+      ctx.lineTo(size, center);
+      ctx.moveTo(center, 0);
+      ctx.lineTo(center, size);
+      ctx.stroke();
+
+      // Small center intersection dot
+      ctx.fillStyle = "#2563eb";
+      ctx.beginPath();
+      ctx.arc(center, center, 1.75, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    });
+
+    return () => {
+      if (rafIdRef.current !== null) {
+        cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = null;
+      }
+    };
+  }, [isVisible, imageElement, targetPoint, rotation, zoom, displayScale, size]);
 
   if (!isVisible || !targetPoint) return null;
 

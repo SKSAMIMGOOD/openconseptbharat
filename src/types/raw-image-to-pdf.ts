@@ -18,7 +18,7 @@ import type {
 } from "./document-straightener.ts";
 
 import type { DocumentEnhancementSettings } from "./document-studio.ts";
-import { DEFAULT_ENHANCEMENT_SETTINGS } from "./document-studio.ts";
+import { DEFAULT_ENHANCEMENT_SETTINGS, STANDARD_PAPER_SIZES } from "./document-studio.ts";
 
 export type {
   Point2D,
@@ -223,6 +223,8 @@ export interface AnnotationHistorySnapshot {
   textElements: TextAnnotationElement[];
 }
 
+export type WatermarkScope = "all" | "current";
+
 export interface WatermarkConfig {
   enabled: boolean;
   text: string;
@@ -285,6 +287,7 @@ export interface RawDocumentPage {
   annotationHistory?: AnnotationHistorySnapshot[];
   annotationRedoStack?: AnnotationHistorySnapshot[];
   watermark?: WatermarkConfig | null;
+  watermarkExcluded?: boolean;
   editedPreviewUrl?: string;
   editedBlob?: Blob;
 
@@ -296,27 +299,55 @@ export interface RawDocumentPage {
 }
 
 /**
+ * Resolves the effective watermark for a page given an optional global watermark.
+ * Precedence:
+ * 1. Explicit per-page exclusion (`watermarkExcluded === true`) -> null
+ * 2. Explicit per-page override (`page.watermark`) -> page.watermark
+ * 3. Document-level global watermark -> globalWatermark || null
+ */
+export function resolveEffectivePageWatermark(
+  page: Pick<RawDocumentPage, "watermark" | "watermarkExcluded"> | null | undefined,
+  globalWatermark?: WatermarkConfig | null
+): WatermarkConfig | null {
+  if (!page) return null;
+  if (page.watermarkExcluded) return null;
+  if (page.watermark !== undefined && page.watermark !== null) {
+    return page.watermark;
+  }
+  return globalWatermark ?? null;
+}
+
+/**
  * Returns true if a page contains any user annotations (strokes, images, text, or active watermark).
  */
 export function hasPageAnnotations(
   page:
     | Pick<
         RawDocumentPage,
-        "annotations" | "imageElements" | "textElements" | "watermark"
+        "annotations" | "imageElements" | "textElements" | "watermark" | "watermarkExcluded"
       >
     | null
-    | undefined
+    | undefined,
+  globalWatermark?: WatermarkConfig | null
 ): boolean {
   if (!page) return false;
+  const effectiveWatermark = resolveEffectivePageWatermark(page, globalWatermark);
   return Boolean(
     (page.annotations && page.annotations.length > 0) ||
       (page.imageElements && page.imageElements.length > 0) ||
       (page.textElements && page.textElements.length > 0) ||
-      (page.watermark && page.watermark.enabled)
+      (effectiveWatermark && effectiveWatermark.enabled)
   );
 }
 
 export type WorkflowStep = "upload" | "crop" | "edit";
+
+export const RAW_IMAGE_TO_PDF_MAX_FILE_SIZE_MB = 20;
+
+export interface AddImagesOptions {
+  autoOpenCrop?: boolean;
+  source?: "gallery" | "camera";
+}
 
 export interface RawImageToPdfConfig {
   maxBatchSize: number;
@@ -356,12 +387,72 @@ export const A4_WIDTH_PT = 595.28;
 export const A4_HEIGHT_PT = 841.89;
 export const DEFAULT_A4_MARGIN_PT = 24; // ~8.5 mm padding around content
 
+export type PdfPaperSizeId = "a4" | "a5" | "letter" | "legal";
+export type PdfPageOrientation = "portrait" | "landscape";
+export type PdfMarginMm = 0 | 5 | 10 | 15;
+export type PdfDocumentFitMode = "fit" | "custom";
+export type PdfDocumentAlignment = "top-center" | "center" | "bottom-center";
+
+export interface PdfPaperSpec {
+  readonly id: PdfPaperSizeId;
+  readonly label: string;
+  readonly widthMm: number;
+  readonly heightMm: number;
+}
+
+export const PDF_PAPER_SIZES: Readonly<Record<PdfPaperSizeId, PdfPaperSpec>> = {
+  a4: {
+    id: "a4",
+    label: "A4 (210 × 297 mm)",
+    widthMm: STANDARD_PAPER_SIZES.a4.widthMm,
+    heightMm: STANDARD_PAPER_SIZES.a4.heightMm,
+  },
+  a5: {
+    id: "a5",
+    label: "A5 (148 × 210 mm)",
+    widthMm: STANDARD_PAPER_SIZES.a5.widthMm,
+    heightMm: STANDARD_PAPER_SIZES.a5.heightMm,
+  },
+  letter: {
+    id: "letter",
+    label: "Letter (8.5 × 11 in)",
+    widthMm: STANDARD_PAPER_SIZES.letter.widthMm,
+    heightMm: STANDARD_PAPER_SIZES.letter.heightMm,
+  },
+  legal: {
+    id: "legal",
+    label: "Legal (8.5 × 14 in)",
+    widthMm: 215.9,
+    heightMm: 355.6,
+  },
+};
+
+export interface PdfPageLayoutSettings {
+  paperSize: PdfPaperSizeId;
+  orientation: PdfPageOrientation;
+  marginMm: PdfMarginMm;
+  fitMode: PdfDocumentFitMode;
+  scalePercent: number; // 25..100
+  alignment: PdfDocumentAlignment;
+}
+
+export const DEFAULT_PDF_PAGE_LAYOUT_SETTINGS: Readonly<PdfPageLayoutSettings> = {
+  paperSize: "a4",
+  orientation: "portrait",
+  marginMm: 10,
+  fitMode: "fit",
+  scalePercent: 100,
+  alignment: "center",
+};
+
 export interface A4PageFitGeometry {
   pageWidthPt: number;
   pageHeightPt: number;
   isLandscape: boolean;
+  marginPt?: number;
   contentX: number;
-  contentY: number;
+  contentY: number; // Bottom-up Y for pdf-lib
+  contentTopPt?: number; // Top-down Y for HTML/CSS preview
   contentWidthPt: number;
   contentHeightPt: number;
   scale: number;
@@ -371,6 +462,8 @@ export interface RawImagePdfExportOptions {
   pages: RawDocumentPage[];
   globalEnhancements: DocumentEnhancementSettings;
   globalColorFilter?: ColorFilterSettings;
+  globalWatermark?: WatermarkConfig | null;
+  pageLayout?: PdfPageLayoutSettings;
   format?: "pdf" | "png";
   dpi?: 300 | 600;
   quality?: number; // 0.85 to 1.0 (default 0.95)
@@ -437,6 +530,8 @@ export interface RawImageCompressedPdfExportOptions {
   pages: RawDocumentPage[];
   globalEnhancements: DocumentEnhancementSettings;
   globalColorFilter?: ColorFilterSettings;
+  globalWatermark?: WatermarkConfig | null;
+  pageLayout?: PdfPageLayoutSettings;
   preset?: PdfCompressionPresetId;
   fileName?: string;
   onProgress?: (progress: {
