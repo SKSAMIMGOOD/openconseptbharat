@@ -259,6 +259,7 @@ export const TOOL_ID_THEME_MAP: Record<string, ToolThemeColor> = {
   "question-paper-maker": "yellow",
   "image-resizer-compressor": "sky",
   "document-studio": "documentSlate",
+  "family-tree-maker": "violet",
 };
 
 /**

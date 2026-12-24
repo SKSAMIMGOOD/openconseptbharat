@@ -140,6 +140,30 @@ export function getQuestionPaperWebPageData(baseUrl = SITE_URL) {
   };
 }
 
+export function getFamilyTreeWebPageData(baseUrl = SITE_URL) {
+  const cleanBase = (baseUrl || SITE_URL).replace(/\/+$/, "");
+  const pageUrl = `${cleanBase}/family-tree-maker`;
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "@id": `${pageUrl}#webpage`,
+    "url": pageUrl,
+    "name": "Free Family Tree Maker Online – Printable Genealogy PDF",
+    "description":
+      "Create family genealogy charts with smart layouts, editable member boxes and multilingual typing. Download print-ready PDF or PNG for free. No uploads.",
+    "inLanguage": "en-IN",
+    "isPartOf": {
+      "@id": `${cleanBase}/#website`,
+    },
+    "publisher": {
+      "@id": `${cleanBase}/#organization`,
+    },
+    "breadcrumb": {
+      "@id": `${pageUrl}#breadcrumb`,
+    },
+  };
+}
+
 export function getToolFaqStructuredData(toolId: string) {
   const seoData = getToolSeoData(toolId);
   if (!seoData || !seoData.faqs || seoData.faqs.length === 0) {

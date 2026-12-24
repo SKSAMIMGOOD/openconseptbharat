@@ -19,6 +19,7 @@ import {
   Palette,
   Maximize2,
   BookOpen,
+  Network,
 } from "lucide-react";
 import { ToolMetadata } from "@/types/tools";
 import { Badge } from "@/components/common/Badge";
@@ -42,6 +43,7 @@ const TOOL_ICON_MAP: Record<string, React.ElementType> = {
   Palette,
   Maximize2,
   BookOpen,
+  Network,
 };
 
 const CATEGORY_ACCENTS: Record<

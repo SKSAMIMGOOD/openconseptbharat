@@ -1,4 +1,5 @@
 import type { CategoryMetadata, ToolCategory, ToolMetadata } from "@/types/tools";
+import { FAMILY_TREE_MAKER_TOOL_METADATA } from "../lib/family-tree-maker/constants/tool-metadata.ts";
 
 export const TOOL_CATEGORIES: CategoryMetadata[] = [
   {
@@ -35,7 +36,7 @@ export const TOOL_CATEGORIES: CategoryMetadata[] = [
     description:
       "Crop PAN, Aadhaar, and Ration cards to strict ISO ID-1 physical card proportions for laminated printing, and craft ATS-ready resumes.",
     iconName: "SlidersHorizontal",
-    toolCount: 9,
+    toolCount: 10,
   },
   {
     id: "design-studio",
@@ -460,6 +461,7 @@ export const TOOLS: ToolMetadata[] = [
     fileAccept: [],
     maxFileSizeMB: 20,
   },
+  FAMILY_TREE_MAKER_TOOL_METADATA,
 ];
 
 /**

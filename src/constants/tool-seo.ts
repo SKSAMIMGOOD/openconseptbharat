@@ -2013,6 +2013,178 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
       alt: "Free School & College Project Cover Maker Online | Print Ready Designs",
     },
   },
+  "family-tree-maker": {
+    toolId: "family-tree-maker",
+    canonicalPath: "/family-tree-maker",
+    h1: "Free Family Tree Maker",
+    seoTitle: "Free Family Tree Maker Online – Printable Genealogy PDF",
+    metaDescription:
+      "Create family genealogy charts with smart layouts, editable member boxes and multilingual typing. Download print-ready PDF or PNG for free. No uploads.",
+    primaryKeyword: "Free Family Tree Maker",
+    keywords: [
+      "Free Family Tree Maker",
+      "Family Tree Maker Online",
+      "Family Genealogy Maker",
+      "Family Tree PDF Maker",
+      "Printable Family Tree Maker",
+      "Family Relationship Chart",
+      "Multigeneration Family Tree",
+      "Editable Family Tree",
+      "Bengali Family Tree Maker",
+      "Multilingual Family Tree Maker",
+      "Vanshavali Maker",
+      "বংশলতিকা",
+      "वंशावली",
+    ],
+    intro:
+      "Create professional family genealogy charts with smart automatic layouts, editable member boxes, multilingual typing and print-ready document downloads.",
+    howToUse: [
+      {
+        step: 1,
+        title: "Optionally estimate family size",
+        description:
+          "Use Plan Your Family Tree to estimate member count, generation depth, and paper preferences, or skip planning and begin right away.",
+      },
+      {
+        step: 2,
+        title: "Enter the starting ancestor",
+        description:
+          "Add the starting ancestor's full name and optional living status, gender, dates, address, or remarks.",
+      },
+      {
+        step: 3,
+        title: "Add family members and direct relationships",
+        description:
+          "Use the floating Add Relative window to add sons, daughters, spouses, parents, siblings, or connect existing members sequentially while watching the live preview.",
+      },
+      {
+        step: 4,
+        title: "Automatically arrange the genealogy",
+        description:
+          "Smart Auto arranges branches, wraps long names, and selects portrait or landscape (for 10+ planned members) while respecting locked settings.",
+      },
+      {
+        step: 5,
+        title: "Select paper and document settings",
+        description:
+          "Choose a formal template, document language, A4/A3/Legal/Custom paper size, margins, address block, declaration, and signature spaces.",
+      },
+      {
+        step: 6,
+        title: "Customize member boxes if required",
+        description:
+          "Drag or resize boxes, lock positions, edit custom display labels or additional box text, and add independent text notes.",
+      },
+      {
+        step: 7,
+        title: "Download or print the final document",
+        description:
+          "Export print-ready PDF or 150/300/600 DPI PNG/ZIP files, print directly, or save an editable .project.json backup.",
+      },
+    ],
+    faqs: [
+      {
+        question: "What is a family genealogy chart?",
+        answer:
+          "A family genealogy chart (also known as a Vanshavali, বংশলতিকা, or वंशावली) is a structured diagram showing family members and their recorded parent-child, spouse, and sibling relationships across generations.",
+      },
+      {
+        question: "How do I create a family tree online for free?",
+        answer:
+          "Enter the starting ancestor, then open the non-blocking Add Relative window to add parents, spouses, or children sequentially. Your genealogy chart updates live without sign-up or fees.",
+      },
+      {
+        question: "Can I create a family tree with multiple generations?",
+        answer:
+          "Yes. You can add parents above the starting ancestor as well as children, grandchildren, and further descendants below across multiple generations.",
+      },
+      {
+        question: "Can the tool automatically arrange family members?",
+        answer:
+          "Yes. Smart Auto evaluates branch widths, folds wide sibling rows when needed, and applies landscape orientation automatically for 10 or more planned members unless you lock your paper settings.",
+      },
+      {
+        question: "Can I move and resize family member boxes?",
+        answer:
+          "Yes. You can drag member boxes, resize them, snap to alignment guides, lock positions, and add independent text boxes while preserving relationship connectors.",
+      },
+      {
+        question: "Can I add custom text inside a member box?",
+        answer:
+          "Yes. In Object Properties you can set custom display names, custom relationship labels, multiline additional text, and toggle age, dates, gender, address, or remarks per member or globally.",
+      },
+      {
+        question: "Can I create a family tree in Bengali or Hindi?",
+        answer:
+          "Yes. Full localized document labels are included for English, Bengali, and Hindi, and Unicode fonts preserve user-entered names across supported scripts without automatic translation.",
+      },
+      {
+        question: "Does the tool support phonetic typing?",
+        answer:
+          "Yes. The built-in typing toolbar supports phonetic transliteration and direct keyboard input across supported languages so you can type names, labels, and notes naturally.",
+      },
+      {
+        question: "Can I download my family tree as a PDF?",
+        answer:
+          "Yes. Click PDF in the toolbar to download a single-page or multipage PDF matching your effective paper size, orientation, and margins.",
+      },
+      {
+        question: "Can I print a large family tree?",
+        answer:
+          "Yes. Large trees automatically adapt across flexible branches, landscape orientation, larger paper sizes (such as A3), or multipage pagination for direct browser printing or PDF export.",
+      },
+      {
+        question: "Can I save and edit my family tree later?",
+        answer:
+          "Yes. Use Save Project to download an unencrypted .project.json backup containing your members, relationships, manual positions, and formatting, then reload it anytime with Open Project.",
+      },
+      {
+        question: "Is my family information uploaded or stored?",
+        answer:
+          "No. All genealogy data, layout calculations, and PDF/PNG exports run locally in your browser memory with zero server uploads or automatic cloud storage.",
+      },
+      {
+        question: "Can I prepare a genealogy chart for office documentation?",
+        answer:
+          "Yes. The four monochrome templates support formal headings, address fields, member detail tables, declarations, and blank signature spaces for user-prepared supporting documentation.",
+      },
+      {
+        question: "Does the tool issue an official legal heir certificate?",
+        answer:
+          "No. This utility creates user-prepared genealogy documents only. It does not determine legal heirs, calculate inheritance entitlement, or issue government-certified documents.",
+      },
+    ],
+    relatedTools: [
+      {
+        toolId: "document-studio",
+        title: "Free Document Studio",
+        href: "/tools/document-studio",
+        description:
+          "Prepare Aadhaar, PAN, Voter ID, and Ration Card printouts locally.",
+      },
+      {
+        toolId: "resume-maker",
+        title: "Free Resume / CV Maker",
+        href: "/tools/resume-maker",
+        description:
+          "Create clean ATS-friendly resumes with browser vector PDF export.",
+      },
+      {
+        toolId: "question-paper-maker",
+        title: "Question Paper Maker",
+        href: "/question-paper-maker",
+        description:
+          "Create multilingual examination papers with print-ready PDF export.",
+      },
+      {
+        toolId: "raw-image-to-pdf",
+        title: "Free WhatsApp Image to Clean PDF",
+        href: "/tools/whatsapp-image-to-clean-pdf",
+        description:
+          "Convert smartphone document photos into clean printable A4 PDFs.",
+      },
+    ],
+  },
 };
 
 /**
