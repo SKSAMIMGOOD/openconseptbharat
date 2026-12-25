@@ -3,6 +3,7 @@ import { ToolMetadata } from "@/types/tools";
 import {
   BreadcrumbListSchema,
   getToolBreadcrumbListSchema,
+  isValidBreadcrumbListSchema,
   safeJsonLdStringify,
 } from "@/lib/seo/breadcrumbs";
 
@@ -18,7 +19,7 @@ export interface BreadcrumbJsonLdProps {
 export const BreadcrumbJsonLd: React.FC<BreadcrumbJsonLdProps> = ({ tool, schema }) => {
   const jsonLdData = schema || (tool ? getToolBreadcrumbListSchema(tool) : null);
 
-  if (!jsonLdData) {
+  if (!isValidBreadcrumbListSchema(jsonLdData)) {
     return null;
   }
 

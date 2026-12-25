@@ -13,9 +13,17 @@ import {
   getPrivacyBreadcrumbSchema,
   getTermsBreadcrumbSchema,
   getSettingsBreadcrumbSchema,
+  isValidBreadcrumbListSchema,
   safeJsonLdStringify,
   SITE_URL,
 } from "../src/lib/seo/breadcrumbs.ts";
+import {
+  buildStructuredDataGraph,
+  getFamilyTreeWebPageData,
+  getProjectCoverWebPageData,
+  getQuestionPaperWebPageData,
+  getToolSoftwareApplicationData,
+} from "../src/lib/seo/structured-data.ts";
 
 describe("SEO Breadcrumb Navigation & BreadcrumbList Structured Data", () => {
   const EXPECTED_HIERARCHIES = [
@@ -266,5 +274,125 @@ describe("SEO Breadcrumb Navigation & BreadcrumbList Structured Data", () => {
         });
       });
     }
+  });
+
+  describe("Project Cover Maker & Site-Wide Breadcrumb Validation", () => {
+    test("project-cover-maker BreadcrumbList @id matches WebPage breadcrumb @id", () => {
+      const tool = TOOLS.find((t) => t.id === "project-cover-maker");
+      assert.ok(tool, "project-cover-maker must exist in TOOLS");
+
+      const breadcrumbSchema = getToolBreadcrumbListSchema(tool);
+      const webPageSchema = getProjectCoverWebPageData();
+
+      assert.equal(
+        breadcrumbSchema["@id"],
+        "https://www.printreadydesigns.in/tools/project-cover-maker#breadcrumb"
+      );
+      assert.equal(breadcrumbSchema["@id"], webPageSchema.breadcrumb["@id"]);
+      assert.ok(isValidBreadcrumbListSchema(breadcrumbSchema));
+      assert.equal(breadcrumbSchema.itemListElement.length, 3);
+      assert.equal(breadcrumbSchema.itemListElement[1].name, "Design Studio");
+      assert.equal(
+        breadcrumbSchema.itemListElement[1].item,
+        "https://www.printreadydesigns.in/tools?category=design-studio"
+      );
+      assert.equal(breadcrumbSchema.itemListElement[2].name, "Project Cover Maker");
+      assert.equal(
+        breadcrumbSchema.itemListElement[2].item,
+        "https://www.printreadydesigns.in/tools/project-cover-maker"
+      );
+
+      const graph = buildStructuredDataGraph([
+        getToolSoftwareApplicationData(tool),
+        webPageSchema,
+        breadcrumbSchema,
+      ]);
+      assert.equal(graph["@context"], "https://schema.org");
+      assert.equal(graph["@graph"].length, 3);
+      const bcInGraph = graph["@graph"].find((n) => n["@type"] === "BreadcrumbList");
+      const wpInGraph = graph["@graph"].find((n) => n["@type"] === "WebPage");
+      assert.ok(bcInGraph && Array.isArray(bcInGraph.itemListElement) && bcInGraph.itemListElement.length === 3);
+      assert.equal(wpInGraph.breadcrumb["@id"], bcInGraph["@id"]);
+    });
+
+    test("question-paper-maker and family-tree-maker graphs resolve BreadcrumbList @id", () => {
+      const qpTool = TOOLS.find((t) => t.id === "question-paper-maker");
+      const ftTool = TOOLS.find((t) => t.id === "family-tree-maker");
+      assert.ok(qpTool && ftTool);
+
+      const qpBc = {
+        ...getBreadcrumbListSchema([{ name: "Question Paper Maker", path: "/question-paper-maker" }], SITE_URL),
+        "@id": `${SITE_URL}/question-paper-maker#breadcrumb`,
+      };
+      const qpGraph = buildStructuredDataGraph([
+        getToolSoftwareApplicationData(qpTool, SITE_URL),
+        getQuestionPaperWebPageData(SITE_URL),
+        qpBc,
+      ]);
+      assert.equal(qpGraph["@graph"].length, 3);
+      assert.ok(isValidBreadcrumbListSchema(qpBc));
+
+      const ftBc = {
+        ...getBreadcrumbListSchema(
+          [
+            { name: "All Tools", path: "/tools" },
+            { name: "Free Family Tree Maker", path: "/family-tree-maker" },
+          ],
+          SITE_URL
+        ),
+        "@id": `${SITE_URL}/family-tree-maker#breadcrumb`,
+      };
+      const ftGraph = buildStructuredDataGraph([
+        getToolSoftwareApplicationData(ftTool, SITE_URL),
+        getFamilyTreeWebPageData(SITE_URL),
+        ftBc,
+      ]);
+      assert.equal(ftGraph["@graph"].length, 3);
+      assert.ok(isValidBreadcrumbListSchema(ftBc));
+    });
+
+    test("every registered tool in TOOLS produces a valid BreadcrumbList schema", () => {
+      for (const tool of TOOLS) {
+        const schema = getToolBreadcrumbListSchema(tool);
+        assert.ok(
+          isValidBreadcrumbListSchema(schema),
+          `Tool ${tool.id} must produce a valid BreadcrumbList schema`
+        );
+      }
+    });
+
+    test("isValidBreadcrumbListSchema rejects incomplete or malformed schemas", () => {
+      assert.equal(isValidBreadcrumbListSchema(null), false);
+      assert.equal(isValidBreadcrumbListSchema({ "@context": "https://schema.org", "@type": "BreadcrumbList" }), false);
+      assert.equal(
+        isValidBreadcrumbListSchema({
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          itemListElement: [],
+        }),
+        false
+      );
+      assert.equal(
+        isValidBreadcrumbListSchema({
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Home", item: "https://www.printreadydesigns.in" },
+          ],
+        }),
+        false
+      );
+      assert.equal(
+        isValidBreadcrumbListSchema({
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Home", item: "/relative" },
+            { "@type": "ListItem", position: 2, name: "Tools", item: "https://www.printreadydesigns.in/tools" },
+          ],
+        }),
+        false
+      );
+    });
   });
 });

@@ -36,6 +36,7 @@ export interface BreadcrumbListItemSchema {
 export interface BreadcrumbListSchema {
   "@context": "https://schema.org";
   "@type": "BreadcrumbList";
+  "@id"?: string;
   itemListElement: BreadcrumbListItemSchema[];
 }
 
@@ -111,10 +112,12 @@ export function getToolBreadcrumbListSchema(
   const category = getToolCategoryBreadcrumb(tool);
   const toolName = getToolBreadcrumbName(tool);
   const toolRoute = tool.route.startsWith("/") ? tool.route : `/${tool.route}`;
+  const pageUrl = `${cleanBase}${toolRoute}`;
 
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
+    "@id": `${pageUrl}#breadcrumb`,
     itemListElement: [
       {
         "@type": "ListItem",
@@ -132,7 +135,7 @@ export function getToolBreadcrumbListSchema(
         "@type": "ListItem",
         position: 3,
         name: toolName,
-        item: `${cleanBase}${toolRoute}`,
+        item: pageUrl,
       },
     ],
   };
@@ -274,6 +277,34 @@ export function getSettingsBreadcrumbSchema(baseUrl: string = SITE_URL): Breadcr
     ],
     baseUrl
   );
+}
+
+/**
+ * Validates that a BreadcrumbList schema satisfies Google's required fields
+ * before emitting JSON-LD into the DOM.
+ */
+export function isValidBreadcrumbListSchema(
+  schema: unknown
+): schema is BreadcrumbListSchema {
+  if (!schema || typeof schema !== "object") return false;
+  const candidate = schema as Partial<BreadcrumbListSchema>;
+  if (candidate["@context"] !== "https://schema.org") return false;
+  if (candidate["@type"] !== "BreadcrumbList") return false;
+  if (!Array.isArray(candidate.itemListElement) || candidate.itemListElement.length < 2) {
+    return false;
+  }
+
+  return candidate.itemListElement.every((entry, idx) => {
+    if (!entry || typeof entry !== "object") return false;
+    return (
+      entry["@type"] === "ListItem" &&
+      entry.position === idx + 1 &&
+      typeof entry.name === "string" &&
+      entry.name.trim().length > 0 &&
+      typeof entry.item === "string" &&
+      /^https?:\/\//.test(entry.item)
+    );
+  });
 }
 
 /**

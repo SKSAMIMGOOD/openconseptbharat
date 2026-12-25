@@ -17,10 +17,16 @@ import { getToolSeoData } from "@/constants/tool-seo";
 import { PROJECT_COVER_TEMPLATES } from "@/lib/design-studio/template-registry";
 import { LANGUAGE_REGISTRY } from "@/lib/question-paper-maker/constants/languages";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
-import { BreadcrumbJsonLd } from "@/components/seo/BreadcrumbJsonLd";
-import { getToolVisualBreadcrumbs } from "@/lib/seo/breadcrumbs";
 import {
+  getToolBreadcrumbListSchema,
+  getToolVisualBreadcrumbs,
+  isValidBreadcrumbListSchema,
+  safeJsonLdStringify,
+} from "@/lib/seo/breadcrumbs";
+import {
+  buildStructuredDataGraph,
   getProjectCoverWebPageData,
+  getToolFaqStructuredData,
   getToolSoftwareApplicationData,
 } from "@/lib/seo/structured-data";
 
@@ -31,18 +37,21 @@ export default function ProjectCoverMakerLandingPage() {
 
   const softwareJsonLd = getToolSoftwareApplicationData(tool);
   const webPageJsonLd = getProjectCoverWebPageData();
+  const breadcrumbJsonLd = getToolBreadcrumbListSchema(tool);
+  const faqJsonLd = getToolFaqStructuredData("project-cover-maker");
+  const structuredDataGraph = buildStructuredDataGraph([
+    softwareJsonLd,
+    webPageJsonLd,
+    isValidBreadcrumbListSchema(breadcrumbJsonLd) ? breadcrumbJsonLd : null,
+    faqJsonLd,
+  ]);
 
   return (
     <div className="min-h-screen bg-surface-50 dark:bg-surface-950 text-surface-900 dark:text-surface-100">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(structuredDataGraph) }}
       />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(webPageJsonLd) }}
-      />
-      <BreadcrumbJsonLd tool={tool} />
 
       {/* Top Breadcrumb Bar */}
       <div className="bg-white dark:bg-surface-900 border-b border-surface-200 dark:border-surface-800 py-4">

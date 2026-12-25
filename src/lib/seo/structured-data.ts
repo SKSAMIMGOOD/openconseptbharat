@@ -45,10 +45,11 @@ export function getWebsiteStructuredData(baseUrl = SITE_URL) {
 export function getToolSoftwareApplicationData(tool: ToolMetadata, baseUrl = SITE_URL) {
   const isQuestionPaperMaker = tool.id === "question-paper-maker";
   const isProjectCoverMaker = tool.id === "project-cover-maker";
+  const isFamilyTreeMaker = tool.id === "family-tree-maker";
   return {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    ...(isQuestionPaperMaker || isProjectCoverMaker
+    ...(isQuestionPaperMaker || isProjectCoverMaker || isFamilyTreeMaker
       ? { "@id": `${baseUrl}${tool.route}#software` }
       : {}),
     "name": tool.name,
@@ -121,9 +122,9 @@ export function getQuestionPaperWebPageData(baseUrl = SITE_URL) {
     "@type": "WebPage",
     "@id": `${pageUrl}#webpage`,
     "url": pageUrl,
-    "name": "Free Question Paper Maker Online | PDF & 15 Languages",
+    "name": "Free Question Paper Maker Online – Create Exam & Test Papers",
     "description":
-      "Create question papers online for schools and universities. Customize exam templates, type in regional languages, generate answer keys and download print-ready PDFs.",
+      "Create, type and design question papers online. Free exam paper maker for teachers with multilingual typing, math equations, templates and PDF download.",
     "inLanguage": "en-IN",
     "isPartOf": {
       "@id": `${cleanBase}/#website`,
@@ -148,9 +149,9 @@ export function getFamilyTreeWebPageData(baseUrl = SITE_URL) {
     "@type": "WebPage",
     "@id": `${pageUrl}#webpage`,
     "url": pageUrl,
-    "name": "Free Family Tree Maker Online – Printable Genealogy PDF",
+    "name": "Free Family Tree Maker Online – Create Family Charts",
     "description":
-      "Create family genealogy charts with smart layouts, editable member boxes and multilingual typing. Download print-ready PDF or PNG for free. No uploads.",
+      "Create personalized family genealogy charts with smart automatic layouts, manual editing and multilingual typing online for free.",
     "inLanguage": "en-IN",
     "isPartOf": {
       "@id": `${cleanBase}/#website`,
@@ -161,6 +162,31 @@ export function getFamilyTreeWebPageData(baseUrl = SITE_URL) {
     "breadcrumb": {
       "@id": `${pageUrl}#breadcrumb`,
     },
+    "mainEntity": {
+      "@id": `${pageUrl}#software`,
+    },
+  };
+}
+
+/**
+ * Combines multiple Schema.org objects into a single @graph document so that
+ * cross-entity @id references (such as WebPage.breadcrumb -> BreadcrumbList.@id)
+ * resolve unambiguously within one JSON-LD script block.
+ */
+export function buildStructuredDataGraph(
+  nodes: Array<object | null | undefined>
+) {
+  const graph = nodes
+    .filter((node): node is Record<string, unknown> => Boolean(node && typeof node === "object"))
+    .map((node) => {
+      const rest = { ...node };
+      delete rest["@context"];
+      return rest;
+    });
+
+  return {
+    "@context": "https://schema.org",
+    "@graph": graph,
   };
 }
 

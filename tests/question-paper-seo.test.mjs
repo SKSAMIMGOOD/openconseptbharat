@@ -32,7 +32,7 @@ test("metadata & SEO config provide canonical URL, OG, Twitter, and no fabricate
   assert.equal(seo.h1, "Free Online Question Paper Maker");
   assert.equal(
     seo.seoTitle,
-    "Free Question Paper Maker Online | PDF & 15 Languages"
+    "Free Question Paper Maker Online – Create Exam & Test Papers"
   );
   assert.equal(seo.faqs.length, 12);
 

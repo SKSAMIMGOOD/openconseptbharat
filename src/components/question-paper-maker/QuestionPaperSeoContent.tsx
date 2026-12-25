@@ -311,6 +311,37 @@ export const QuestionPaperSeoContent: React.FC = () => {
           </article>
         </div>
 
+        {/* Hindi Guide Section (Phase 6: Regional Language SEO) */}
+        <article
+          lang="hi-IN"
+          className="bg-white dark:bg-surface-900 border border-surface-200/80 dark:border-surface-800 rounded-2xl p-6 shadow-xs space-y-4"
+        >
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-orange-50 dark:bg-orange-950/60 flex items-center justify-center text-orange-600 dark:text-orange-400 border border-orange-200/60 dark:border-orange-800/60">
+              <Globe2 className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-lg sm:text-xl font-bold text-surface-900 dark:text-surface-100">
+                ऑनलाइन प्रश्न पत्र कैसे बनाएं? (शिक्षकों के लिए सरल गाइड)
+              </h2>
+              <p className="text-xs text-surface-500 dark:text-surface-400">
+                बिना लॉगिन के स्कूल, कॉलेज और कोचिंग के लिए प्रिंट-रेडी परीक्षा पेपर तैयार करें
+              </p>
+            </div>
+          </div>
+          <p className="text-xs sm:text-sm text-surface-600 dark:text-surface-300 leading-relaxed">
+            इस फ्री ऑनलाइन क्वेश्चन पेपर मेकर की मदद से शिक्षक अपने ब्राउज़र में ही हिंदी, अंग्रेजी या
+            अन्य भारतीय भाषाओं में परीक्षा और टेस्ट पेपर बना सकते हैं। सामान्य इंग्लिश कीबोर्ड से ही
+            फोनेटिक टाइपिंग द्वारा हिंदी में प्रश्न लिखना संभव है।
+          </p>
+          <ol className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-xs sm:text-sm text-surface-600 dark:text-surface-300 list-decimal list-inside">
+            <li>स्कूल या संस्थान का नाम, कक्षा, विषय, समय और कुल अंक दर्ज करें।</li>
+            <li>भाषा सेटिंग में टाइपिंग भाषा हिंदी चुनें और इंग्लिश कीबोर्ड से हिंदी टाइप करें।</li>
+            <li>MCQ, रिक्त स्थान, सही/गलत, मिलान और गणितीय समीकरण वाले प्रश्न जोड़ें।</li>
+            <li>6 में से उपयुक्त टेम्पलेट चुनें, लाइव प्रीव्यू जांचें और PDF डाउनलोड करें।</li>
+          </ol>
+        </article>
+
         {/* Privacy Note */}
         <article className="bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-900/60 rounded-2xl p-5 flex items-start gap-3">
           <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />

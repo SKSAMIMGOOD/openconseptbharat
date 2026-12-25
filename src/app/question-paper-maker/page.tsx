@@ -2,12 +2,17 @@ import React from "react";
 import { QuestionPaperWorkspace } from "@/components/question-paper-maker";
 import { QuestionPaperSeoContent } from "@/components/question-paper-maker/QuestionPaperSeoContent";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
-import { BreadcrumbJsonLd } from "@/components/seo/BreadcrumbJsonLd";
 import { TOOLS } from "@/constants/tools";
 import { getToolSeoData } from "@/constants/tool-seo";
-import { getBreadcrumbListSchema, safeJsonLdStringify } from "@/lib/seo/breadcrumbs";
 import {
+  getBreadcrumbListSchema,
+  isValidBreadcrumbListSchema,
+  safeJsonLdStringify,
+} from "@/lib/seo/breadcrumbs";
+import {
+  buildStructuredDataGraph,
   getQuestionPaperWebPageData,
+  getToolFaqStructuredData,
   getToolSoftwareApplicationData,
   SITE_URL,
 } from "@/lib/seo/structured-data";
@@ -26,20 +31,20 @@ export default function QuestionPaperMakerPage() {
 
   const softwareAppSchema = getToolSoftwareApplicationData(tool, SITE_URL);
   const webPageSchema = getQuestionPaperWebPageData(SITE_URL);
+  const faqSchema = getToolFaqStructuredData("question-paper-maker");
+  const structuredDataGraph = buildStructuredDataGraph([
+    softwareAppSchema,
+    webPageSchema,
+    isValidBreadcrumbListSchema(breadcrumbSchema) ? breadcrumbSchema : null,
+    faqSchema,
+  ]);
 
   return (
     <div className="min-h-[calc(100vh-4rem)] flex flex-col bg-surface-50 dark:bg-surface-950">
-      <BreadcrumbJsonLd schema={breadcrumbSchema} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: safeJsonLdStringify(softwareAppSchema),
-        }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: safeJsonLdStringify(webPageSchema),
+          __html: safeJsonLdStringify(structuredDataGraph),
         }}
       />
 

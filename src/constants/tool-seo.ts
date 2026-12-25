@@ -1002,25 +1002,25 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
   "raw-image-to-pdf": {
     toolId: "raw-image-to-pdf",
     canonicalPath: "/tools/whatsapp-image-to-clean-pdf",
-    h1: "Free WhatsApp Image to Clean PDF Converter",
-    seoTitle: "Free WhatsApp Image to Clean PDF Converter Online",
+    h1: "Free WhatsApp Image to PDF Converter",
+    seoTitle: "WhatsApp Image to PDF Converter – Clean, Scan & Print Free",
     metaDescription:
-      "Convert WhatsApp document photos into clean, print-ready PDFs for free. Crop, straighten and enhance up to 20 images online. No software required.",
+      "Convert WhatsApp images, document photos and handwritten notes into clear, printable PDFs. Crop, straighten and enhance multiple images for free.",
     primaryKeyword: "whatsapp image to pdf converter",
     keywords: [
       "whatsapp image to pdf",
+      "whatsapp photo to pdf",
+      "whatsapp image to pdf converter",
+      "whatsapp image clear print",
+      "whatsapp image convert to pdf",
       "whatsapp image to clean pdf",
-      "convert whatsapp image to pdf",
-      "whatsapp document photo to pdf",
-      "image to PDF converter",
-      "clean document PDF online",
+      "handwritten notes to pdf",
       "straighten document photo to pdf",
-      "raw image to clean pdf",
       "mobile photo to pdf converter",
       "JPG to PDF converter free",
     ],
     intro:
-      "Convert WhatsApp document photos and smartphone images into clean, professional, print-ready PDFs. Easily crop, straighten and enhance document images directly in your browser for free—whether they come from WhatsApp downloads, your phone gallery, or raw camera captures.",
+      "Convert WhatsApp images, document photos, and handwritten notes into clear, printable PDFs directly in your browser. Unlike an ordinary image-to-PDF converter that simply places tilted or shadowy photos onto a page, this tool lets you crop perspective, straighten angled sheets, enhance text contrast, and combine up to 20 images into one clean A4 PDF.",
     howToUse: [
       {
         step: 1,
@@ -1086,7 +1086,35 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
       {
         question: "How many images can I convert at once?",
         answer:
-          "You can upload and combine up to 20 images per PDF (up to 5 MB per image file) in a single multi-page document.",
+          "You can upload and combine up to 20 images per PDF (up to 20 MB per image file in JPG, PNG, or WebP format) in a single multi-page document.",
+      },
+      {
+        question: "Can I capture document photos directly with my camera?",
+        answer:
+          "Yes. You can upload saved photos from WhatsApp or your gallery, or capture pages directly using your mobile camera or supported desktop webcam.",
+      },
+    ],
+    categoryHighlights: [
+      {
+        title: "Not Just an Ordinary Image-to-PDF Converter",
+        subtitle: "Perspective & Print Cleanup",
+        dimensions: "4-Corner Warp",
+        description:
+          "Ordinary converters paste skewed, shadowy photos directly into a PDF. Here you can straighten tilted edges, remove background shadows, boost contrast for clearer printing, and annotate pages before exporting.",
+      },
+      {
+        title: "Multiple WhatsApp Photos & Handwritten Notes",
+        subtitle: "Up to 20 Images per PDF",
+        dimensions: "A4 Multi-Page",
+        description:
+          "Combine up to 20 WhatsApp document images, handwritten notes, bills, or receipts (JPG, PNG, or WebP up to 20 MB each) into one ordered, print-ready A4 PDF.",
+      },
+      {
+        title: "Mobile & Desktop Camera + Local Privacy",
+        subtitle: "Zero Chat Access",
+        dimensions: "100% Browser",
+        description:
+          "Upload saved files or capture pages via mobile/desktop camera. Everything runs locally in browser memory—this tool never connects to WhatsApp or accesses your chats.",
       },
     ],
     relatedTools: [
@@ -1131,17 +1159,19 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
     keywords: [
       "free online design studio",
       "online design studio",
+      "design maker online",
+      "design creator online",
+      "online print editor",
+      "web to print editor",
+      "online custom print studio",
+      "design your own sheet",
       "visiting card maker",
       "wedding invitation maker",
       "id card maker",
       "project cover page designer",
-      "business card maker free",
-      "wedding card maker online",
-      "id card maker online",
-      "project cover page maker",
     ],
     intro:
-      "Create high-resolution, print-ready visiting cards, traditional and modern wedding invitations, academic project covers, and identity badges right inside your browser. Enjoy full creative control with a vector-backed canvas, customizable shapes, rich typography, photo uploads, cutting bleed guides, and multi-copy A4 print sheet generation—all completely private with zero server uploads.",
+      "Use our free online print editor and design maker to create high-resolution, custom printable visiting cards, wedding invitations, academic project covers, and identity badges right inside your browser. Enjoy full creative control with a vector-backed canvas, customizable shapes, rich typography, photo uploads, cutting bleed guides, and multi-copy A4 print sheets—all completely private with zero server uploads.",
     howToUse: [
       {
         step: 1,
@@ -1378,24 +1408,24 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
     toolId: "question-paper-maker",
     canonicalPath: "/question-paper-maker",
     h1: "Free Online Question Paper Maker",
-    seoTitle: "Free Question Paper Maker Online | PDF & 15 Languages",
+    seoTitle: "Free Question Paper Maker Online – Create Exam & Test Papers",
     metaDescription:
-      "Create question papers online for schools and universities. Customize exam templates, type in regional languages, generate answer keys and download print-ready PDFs.",
+      "Create, type and design question papers online. Free exam paper maker for teachers with multilingual typing, math equations, templates and PDF download.",
     primaryKeyword: "Free Question Paper Maker",
     keywords: [
       "Free Question Paper Maker",
-      "Online Question Paper Maker",
+      "Create question paper online",
+      "Make test paper online",
+      "Question paper typing app",
+      "Exam paper making app",
+      "Paper setter",
+      "Question paper kaise banaye",
+      "Test paper design",
       "Question Paper Maker PDF",
       "School Question Paper Maker",
-      "Examination Paper Maker",
-      "Question Paper Maker Without Login",
       "Bengali Question Paper Maker",
       "Hindi Question Paper Maker",
-      "MCQ Question Paper Maker",
       "Maths Question Paper Maker",
-      "Question Paper Maker with Answer Key",
-      "University Question Paper Maker",
-      "Kids Worksheet Maker",
     ],
     intro:
       "Create professional school, college and university examination papers with customizable templates, multilingual typing, automatic marks calculation and print-ready downloads.",
@@ -1527,11 +1557,11 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
   "image-resizer-compressor": {
     toolId: "image-resizer-compressor",
     canonicalPath: "/tools/image-resizer-compressor",
-    h1: "Free Image Resizer & Compressor",
+    h1: "Free Online Image Resizer & Compressor",
     seoTitle:
-      "Free Image Resizer & Compressor Online – Exact KB Size | Print Ready Designs",
+      "Free Image Resizer & Compressor – Resize in KB, PX & CM",
     metaDescription:
-      "Crop, resize and compress images to exact pixel dimensions or KB limits. Resize photos and signatures in px, cm, mm or inches privately in your browser.",
+      "Resize and compress images to custom dimensions or KB limits. Crop photos, adjust DPI and prepare images or signatures for online application forms.",
     primaryKeyword: "free image resizer and compressor",
     keywords: [
       "image resizer",
@@ -1649,9 +1679,9 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
   "bulk-id-card-maker": {
     toolId: "bulk-id-card-maker",
     h1: "Free Bulk ID Card Maker",
-    seoTitle: "Free Bulk ID Card Maker from Excel & CSV | Print Ready Designs",
+    seoTitle: "Free Bulk ID Card Maker from Excel & CSV with Photos",
     metaDescription:
-      "Create student and employee ID cards in bulk from Excel or CSV with automatic photo matching. Download printable PDFs or high-resolution PNG ZIP files.",
+      "Create student, employee and event ID cards in bulk using Excel or CSV data. Match photos automatically and download print-ready PDF or PNG ZIP files.",
     primaryKeyword: "bulk id card maker",
     canonicalPath: "/tools/bulk-id-card-maker",
     keywords: [
@@ -2016,10 +2046,10 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
   "family-tree-maker": {
     toolId: "family-tree-maker",
     canonicalPath: "/family-tree-maker",
-    h1: "Free Family Tree Maker",
-    seoTitle: "Free Family Tree Maker Online – Printable Genealogy PDF",
+    h1: "Free Online Family Tree Maker",
+    seoTitle: "Free Family Tree Maker Online – Create Family Charts",
     metaDescription:
-      "Create family genealogy charts with smart layouts, editable member boxes and multilingual typing. Download print-ready PDF or PNG for free. No uploads.",
+      "Create personalized family genealogy charts with smart automatic layouts, manual editing and multilingual typing online for free.",
     primaryKeyword: "Free Family Tree Maker",
     keywords: [
       "Free Family Tree Maker",

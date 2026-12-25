@@ -56,7 +56,7 @@ test("Phase 7: Centralized registration, counts, theme, search, homepage, SEO, a
   assert.equal(seo.canonicalPath, "/family-tree-maker");
   assert.equal(
     seo.seoTitle,
-    "Free Family Tree Maker Online – Printable Genealogy PDF"
+    "Free Family Tree Maker Online – Create Family Charts"
   );
   assert.equal(seo.faqs.length, 14);
 

@@ -86,11 +86,11 @@ describe("Phase 2: Individual Tool-Page SEO Optimization Test Suite", () => {
     {
       id: "raw-image-to-pdf",
       expectedSlug: "whatsapp-image-to-clean-pdf",
-      expectedFaqCount: 8,
+      expectedFaqCount: 9,
       expectedH1:
-        "Free WhatsApp Image to Clean PDF Converter",
+        "Free WhatsApp Image to PDF Converter",
       expectedTitle:
-        "Free WhatsApp Image to Clean PDF Converter Online",
+        "WhatsApp Image to PDF Converter – Clean, Scan & Print Free",
       primaryKeyword: "whatsapp image to pdf converter",
     },
     {

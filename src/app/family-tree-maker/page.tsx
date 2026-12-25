@@ -1,6 +1,5 @@
 import React from "react";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
-import { BreadcrumbJsonLd } from "@/components/seo/BreadcrumbJsonLd";
 import {
   FamilyTreeSeoContent,
   FamilyTreeWorkspace,
@@ -9,9 +8,11 @@ import { TOOLS } from "@/constants/tools";
 import { getToolSeoData } from "@/constants/tool-seo";
 import {
   getBreadcrumbListSchema,
+  isValidBreadcrumbListSchema,
   safeJsonLdStringify,
 } from "@/lib/seo/breadcrumbs";
 import {
+  buildStructuredDataGraph,
   getFamilyTreeWebPageData,
   getToolFaqStructuredData,
   getToolSoftwareApplicationData,
@@ -36,30 +37,21 @@ export default function FamilyTreeMakerPage() {
   const softwareAppSchema = getToolSoftwareApplicationData(tool, SITE_URL);
   const webPageSchema = getFamilyTreeWebPageData(SITE_URL);
   const faqSchema = getToolFaqStructuredData("family-tree-maker");
+  const structuredDataGraph = buildStructuredDataGraph([
+    softwareAppSchema,
+    webPageSchema,
+    isValidBreadcrumbListSchema(breadcrumbSchema) ? breadcrumbSchema : null,
+    faqSchema,
+  ]);
 
   return (
     <div className="min-h-[calc(100vh-4rem)] flex flex-col bg-surface-50 dark:bg-surface-950">
-      <BreadcrumbJsonLd schema={breadcrumbSchema} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: safeJsonLdStringify(softwareAppSchema),
+          __html: safeJsonLdStringify(structuredDataGraph),
         }}
       />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: safeJsonLdStringify(webPageSchema),
-        }}
-      />
-      {faqSchema && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: safeJsonLdStringify(faqSchema),
-          }}
-        />
-      )}
 
       {/* Server-rendered Breadcrumb & Primary H1 Header */}
       <div className="bg-white dark:bg-surface-900 border-b border-surface-200/90 dark:border-surface-800 py-3">
