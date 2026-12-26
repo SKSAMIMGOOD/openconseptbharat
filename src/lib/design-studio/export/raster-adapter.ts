@@ -32,20 +32,64 @@ import {
 import { drawStyledTextOnCanvas2D } from "../text-effects.ts";
 
 /**
- * Loads an HTMLImageElement from a URL safely.
+ * Converts a Blob to a base64 Data URL as a resilient fallback for blob: URLs.
  */
-function loadImageElement(url: string): Promise<HTMLImageElement | null> {
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(new Error("Failed to read image blob"));
+    reader.readAsDataURL(blob);
+  });
+}
+
+function loadImageDirect(url: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     if (typeof window === "undefined") {
       resolve(null);
       return;
     }
     const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => resolve(img);
+    if (url.startsWith("http://") || url.startsWith("https://")) {
+      img.crossOrigin = "anonymous";
+    }
+    img.onload = async () => {
+      try {
+        if (typeof img.decode === "function") {
+          await img.decode();
+        }
+      } catch {
+        // Some SVG/data URLs may reject decode() despite being ready after onload
+      }
+      resolve(img);
+    };
     img.onerror = () => resolve(null);
     img.src = url;
   });
+}
+
+/**
+ * Loads and decodes an HTMLImageElement from a URL safely, with a fetch/DataURL
+ * fallback for local blob: URLs.
+ */
+async function loadImageElement(url: string): Promise<HTMLImageElement | null> {
+  if (!url) return null;
+  const direct = await loadImageDirect(url);
+  if (direct) return direct;
+
+  if (typeof window !== "undefined" && (url.startsWith("blob:") || url.startsWith("/"))) {
+    try {
+      const res = await fetch(url);
+      if (res.ok) {
+        const blob = await res.blob();
+        const dataUrl = await blobToDataUrl(blob);
+        return await loadImageDirect(dataUrl);
+      }
+    } catch {
+      // Fall through to null
+    }
+  }
+  return null;
 }
 
 /**
@@ -287,27 +331,16 @@ async function renderImage(
 
   const asset = doc.assets[el.assetId];
   if (!asset?.url) {
-    // Render placeholder frame if missing
-    ctx.save();
-    ctx.fillStyle = "#f1f5f9";
-    ctx.strokeStyle = "#cbd5e1";
-    ctx.lineWidth = 1;
-    ctx.fillRect(x, y, w, h);
-    ctx.strokeRect(x, y, w, h);
-    ctx.restore();
-    return;
+    throw new Error(
+      `Missing image asset "${el.name || el.assetId}" during raster export.`
+    );
   }
 
   const img = await loadImageElement(asset.url);
   if (!img) {
-    ctx.save();
-    ctx.fillStyle = "#f1f5f9";
-    ctx.strokeStyle = "#cbd5e1";
-    ctx.lineWidth = 1;
-    ctx.fillRect(x, y, w, h);
-    ctx.strokeRect(x, y, w, h);
-    ctx.restore();
-    return;
+    throw new Error(
+      `Unable to load image "${asset.name || el.name || el.assetId}" for raster export.`
+    );
   }
 
   const effectiveShape = resolveEffectiveImageShape(el);

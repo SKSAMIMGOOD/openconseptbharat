@@ -238,7 +238,7 @@ export async function renderDocumentToPdf(
       const opacity = Math.min(1, Math.max(0, el.opacity ?? 1));
 
       if (el.type === "shape") {
-        renderPdfShape(pdfPage, el, pdfX, pdfY, elWidth, elHeight, opacity);
+        renderPdfShape(pdfPage, el, t.x, t.y, pageHeightPt, pdfX, pdfY, elWidth, elHeight, opacity);
       } else if (el.type === "text") {
         if (
           (/[^\x00-\xFF]/.test(el.text || "") || hasAdvancedTextStyling(el)) &&
@@ -280,12 +280,45 @@ export async function renderDocumentToPdf(
   return await pdfDoc.save();
 }
 
+function rotatePoint2D(
+  px: number,
+  py: number,
+  cx: number,
+  cy: number,
+  rotationDeg: number
+): [number, number] {
+  if (!rotationDeg) return [px, py];
+  const rad = (rotationDeg * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  const dx = px - cx;
+  const dy = py - cy;
+  return [cx + dx * cos - dy * sin, cy + dx * sin + dy * cos];
+}
+
+function buildClosedPolygonSvgPath(
+  points: Array<[number, number]>,
+  cx: number,
+  cy: number,
+  rotationDeg: number
+): string {
+  const rotated = points.map(([px, py]) => rotatePoint2D(px, py, cx, cy, rotationDeg));
+  return (
+    rotated
+      .map(([rx, ry], idx) => `${idx === 0 ? "M" : "L"} ${rx.toFixed(3)} ${ry.toFixed(3)}`)
+      .join(" ") + " Z"
+  );
+}
+
 /**
- * Draws vector shape on PDF page.
+ * Draws vector shape on PDF page, preserving geometry and rotation.
  */
 function renderPdfShape(
   page: PDFPage,
   el: ShapeDesignElement,
+  canvasX: number,
+  canvasY: number,
+  pageHeightPt: number,
   x: number,
   y: number,
   w: number,
@@ -300,44 +333,141 @@ function renderPdfShape(
   const fillColor = hasFill ? hexToPdfRgb(el.fill) : undefined;
   const strokeColor = hasStroke ? hexToPdfRgb(el.stroke) : undefined;
   const borderWidth = hasStroke ? el.strokeWidth : undefined;
+  const rotation = el.transform.rotation || 0;
+  const cx = canvasX + w / 2;
+  const cy = canvasY + h / 2;
 
   switch (el.shapeType) {
-    case "rect":
-    case "triangle":
-    case "star": {
-      page.drawRectangle({
-        x,
-        y,
-        width: w,
-        height: h,
+    case "triangle": {
+      const svgPath = buildClosedPolygonSvgPath(
+        [
+          [canvasX + w / 2, canvasY],
+          [canvasX + w, canvasY + h],
+          [canvasX, canvasY + h],
+        ],
+        cx,
+        cy,
+        rotation
+      );
+      page.drawSvgPath(svgPath, {
+        x: 0,
+        y: pageHeightPt,
         color: fillColor,
         borderColor: strokeColor,
         borderWidth,
         opacity,
+        borderOpacity: opacity,
       });
+      break;
+    }
+    case "star": {
+      const outerR = Math.min(w, h) / 2;
+      const innerR = outerR * 0.45;
+      const pts: Array<[number, number]> = [];
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 === 0 ? outerR : innerR;
+        const angle = (i * Math.PI) / 5 - Math.PI / 2;
+        pts.push([cx + Math.cos(angle) * r, cy + Math.sin(angle) * r]);
+      }
+      const svgPath = buildClosedPolygonSvgPath(pts, cx, cy, rotation);
+      page.drawSvgPath(svgPath, {
+        x: 0,
+        y: pageHeightPt,
+        color: fillColor,
+        borderColor: strokeColor,
+        borderWidth,
+        opacity,
+        borderOpacity: opacity,
+      });
+      break;
+    }
+    case "rect": {
+      if (rotation !== 0) {
+        const svgPath = buildClosedPolygonSvgPath(
+          [
+            [canvasX, canvasY],
+            [canvasX + w, canvasY],
+            [canvasX + w, canvasY + h],
+            [canvasX, canvasY + h],
+          ],
+          cx,
+          cy,
+          rotation
+        );
+        page.drawSvgPath(svgPath, {
+          x: 0,
+          y: pageHeightPt,
+          color: fillColor,
+          borderColor: strokeColor,
+          borderWidth,
+          opacity,
+          borderOpacity: opacity,
+        });
+      } else {
+        page.drawRectangle({
+          x,
+          y,
+          width: w,
+          height: h,
+          color: fillColor,
+          borderColor: strokeColor,
+          borderWidth,
+          opacity,
+        });
+      }
       break;
     }
     case "circle":
     case "ellipse": {
-      const xRadius = w / 2;
-      const yRadius = h / 2;
-      page.drawEllipse({
-        x: x + xRadius,
-        y: y + yRadius,
-        xScale: xRadius,
-        yScale: yRadius,
-        color: fillColor,
-        borderColor: strokeColor,
-        borderWidth,
-        opacity,
-      });
+      if (rotation !== 0 && el.shapeType === "ellipse" && Math.abs(w - h) > 0.5) {
+        const rx = w / 2;
+        const ry = h / 2;
+        const k = 0.5522847498;
+        const p0 = rotatePoint2D(cx, cy - ry, cx, cy, rotation);
+        const c1 = rotatePoint2D(cx + rx * k, cy - ry, cx, cy, rotation);
+        const c2 = rotatePoint2D(cx + rx, cy - ry * k, cx, cy, rotation);
+        const p1 = rotatePoint2D(cx + rx, cy, cx, cy, rotation);
+        const c3 = rotatePoint2D(cx + rx, cy + ry * k, cx, cy, rotation);
+        const c4 = rotatePoint2D(cx + rx * k, cy + ry, cx, cy, rotation);
+        const p2 = rotatePoint2D(cx, cy + ry, cx, cy, rotation);
+        const c5 = rotatePoint2D(cx - rx * k, cy + ry, cx, cy, rotation);
+        const c6 = rotatePoint2D(cx - rx, cy + ry * k, cx, cy, rotation);
+        const p3 = rotatePoint2D(cx - rx, cy, cx, cy, rotation);
+        const c7 = rotatePoint2D(cx - rx, cy - ry * k, cx, cy, rotation);
+        const c8 = rotatePoint2D(cx - rx * k, cy - ry, cx, cy, rotation);
+        const svgPath = `M ${p0[0].toFixed(3)} ${p0[1].toFixed(3)} C ${c1[0].toFixed(3)} ${c1[1].toFixed(3)}, ${c2[0].toFixed(3)} ${c2[1].toFixed(3)}, ${p1[0].toFixed(3)} ${p1[1].toFixed(3)} C ${c3[0].toFixed(3)} ${c3[1].toFixed(3)}, ${c4[0].toFixed(3)} ${c4[1].toFixed(3)}, ${p2[0].toFixed(3)} ${p2[1].toFixed(3)} C ${c5[0].toFixed(3)} ${c5[1].toFixed(3)}, ${c6[0].toFixed(3)} ${c6[1].toFixed(3)}, ${p3[0].toFixed(3)} ${p3[1].toFixed(3)} C ${c7[0].toFixed(3)} ${c7[1].toFixed(3)}, ${c8[0].toFixed(3)} ${c8[1].toFixed(3)}, ${p0[0].toFixed(3)} ${p0[1].toFixed(3)} Z`;
+        page.drawSvgPath(svgPath, {
+          x: 0,
+          y: pageHeightPt,
+          color: fillColor,
+          borderColor: strokeColor,
+          borderWidth,
+          opacity,
+          borderOpacity: opacity,
+        });
+      } else {
+        const xRadius = w / 2;
+        const yRadius = h / 2;
+        page.drawEllipse({
+          x: x + xRadius,
+          y: y + yRadius,
+          xScale: xRadius,
+          yScale: yRadius,
+          color: fillColor,
+          borderColor: strokeColor,
+          borderWidth,
+          opacity,
+        });
+      }
       break;
     }
     case "line":
     case "divider": {
+      const [sx, sy] = rotatePoint2D(canvasX, cy, cx, cy, rotation);
+      const [ex, ey] = rotatePoint2D(canvasX + w, cy, cx, cy, rotation);
       page.drawLine({
-        start: { x, y: y + h / 2 },
-        end: { x: x + w, y: y + h / 2 },
+        start: { x: sx, y: pageHeightPt - sy },
+        end: { x: ex, y: pageHeightPt - ey },
         color: strokeColor || fillColor,
         thickness: borderWidth || 1,
         opacity,
@@ -503,7 +633,9 @@ async function renderPdfImage(
   const isSvgOrFlipped =
     asset.type === "svg" ||
     asset.mimeType === "image/svg+xml" ||
+    asset.mimeType === "image/webp" ||
     asset.url.startsWith("data:image/svg+xml") ||
+    asset.url.startsWith("data:image/webp") ||
     Boolean(el.flipX || el.flipY);
 
   // For SVG vector elements, flipped ornaments, or masked/rounded/bordered/zoomed images,

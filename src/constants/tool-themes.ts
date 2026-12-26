@@ -254,6 +254,7 @@ export const TOOL_ID_THEME_MAP: Record<string, ToolThemeColor> = {
   "raw-image-to-pdf": "green",
   "design-studio": "rose",
   "project-cover-maker": "purple",
+  "letterhead-maker": "blue",
   "bulk-id-card-maker": "indigo",
   "bulk-card-crop": "purple",
   "question-paper-maker": "yellow",

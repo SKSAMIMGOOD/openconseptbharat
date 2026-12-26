@@ -108,6 +108,26 @@ export const DESIGN_CATEGORIES: readonly DesignCategoryConfig[] = [
       "Front and Back side dual verification layout",
     ],
   },
+  {
+    id: "letterhead",
+    name: "Free Letterhead Maker",
+    shortName: "Letterheads",
+    tagline: "Professional A4 business, school & personal letterheads",
+    description:
+      "Create professional A4 letterheads for businesses, schools, organizations and personal use with fully editable designs.",
+    iconName: "FileText",
+    defaultPageCount: 1,
+    supportsDualSide: false,
+    defaultOrientation: "portrait",
+    defaultPageNames: ["Letterhead"],
+    route: "/tools/design-studio?category=letterhead",
+    features: [
+      "Standard ISO A4 (210 × 297 mm) portrait format",
+      "Recommended 10 mm safe content margin for clean printing",
+      "Editable organization header, logo, reference/date, and footer",
+      "High-resolution 300 DPI (2480 × 3508 px) & vector PDF export",
+    ],
+  },
 ] as const;
 
 /**

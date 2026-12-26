@@ -265,12 +265,72 @@ export const ID_CARD_PRESETS: readonly DimensionPreset[] = [
   },
 ] as const;
 
+/**
+ * Standard Letterhead Dimension Presets.
+ * Governed by ISO 216 A4 portrait standard.
+ */
+export const LETTERHEAD_PRESETS: readonly DimensionPreset[] = [
+  {
+    id: "letterhead-a4",
+    name: "Standard A4 Letterhead (210 × 297 mm)",
+    category: "letterhead",
+    widthMm: 210.0,
+    heightMm: 297.0,
+    bleedMm: 0,
+    safeMarginMm: 10.0,
+    targetDpi: 300,
+    defaultOrientation: "portrait",
+    isStandardDefault: true,
+    description: "Standard ISO A4 portrait letterhead format (210 × 297 mm, 10 mm safe margin).",
+  },
+  {
+    id: "letterhead-letter",
+    name: "US Letter (8.5 × 11 in)",
+    category: "letterhead",
+    widthMm: 215.9,
+    heightMm: 279.4,
+    bleedMm: 0,
+    safeMarginMm: 10.0,
+    targetDpi: 300,
+    defaultOrientation: "portrait",
+    isStandardDefault: false,
+    description: "Standard US Letter letterhead format (215.9 × 279.4 mm).",
+  },
+  {
+    id: "letterhead-a5",
+    name: "ISO A5 (148 × 210 mm)",
+    category: "letterhead",
+    widthMm: 148.0,
+    heightMm: 210.0,
+    bleedMm: 0,
+    safeMarginMm: 10.0,
+    targetDpi: 300,
+    defaultOrientation: "portrait",
+    isStandardDefault: false,
+    description: "Compact ISO A5 memo & notehead format (148 × 210 mm).",
+  },
+  {
+    id: "letterhead-8x10",
+    name: "Executive 8 × 10 in (203.2 × 254 mm)",
+    category: "letterhead",
+    widthMm: 203.2,
+    heightMm: 254.0,
+    bleedMm: 0,
+    safeMarginMm: 10.0,
+    targetDpi: 300,
+    defaultOrientation: "portrait",
+    isStandardDefault: false,
+    description: "Executive 8 × 10 inch stationery format (203.2 × 254 mm).",
+  },
+] as const;
+
 /** All dimension presets across all categories */
 export const ALL_DESIGN_DIMENSION_PRESETS: readonly DimensionPreset[] = [
   ...VISITING_CARD_PRESETS,
   ...WEDDING_CARD_PRESETS,
   ...PROJECT_COVER_PRESETS,
   ...ID_CARD_PRESETS,
+  ...LETTERHEAD_PRESETS,
 ] as const;
 
 /**

@@ -233,6 +233,7 @@ export function validateDesignDocument(input: unknown): {
     "wedding-card",
     "project-cover",
     "id-card",
+    "letterhead",
   ];
   if (!doc.category || !validCategories.includes(doc.category)) {
     errors.push(`Invalid category: expected one of ${validCategories.join(", ")}`);

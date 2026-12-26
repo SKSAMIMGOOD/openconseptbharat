@@ -20,7 +20,8 @@ export type DesignCategory =
   | "visiting-card"
   | "wedding-card"
   | "project-cover"
-  | "id-card";
+  | "id-card"
+  | "letterhead";
 
 /** Wedding template subcategory identifiers */
 export type WeddingSubCategory =

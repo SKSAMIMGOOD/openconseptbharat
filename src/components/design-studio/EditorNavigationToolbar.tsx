@@ -95,6 +95,8 @@ export interface EditorNavigationToolbarProps {
   onSelectLeftTab?: (tab: "objects" | "borders" | "elements") => void;
   /** Active editor mode ("quick" | "advanced") */
   editorMode?: "quick" | "advanced";
+  /** Optional label override for quick edit mode button */
+  quickEditLabel?: string;
   /** Callback to switch editor mode */
   onChangeEditorMode?: (mode: "quick" | "advanced") => void;
   /** Optional container class name */
@@ -141,6 +143,7 @@ export const EditorNavigationToolbar: React.FC<EditorNavigationToolbarProps> = (
   activeLeftTab = "objects",
   onSelectLeftTab,
   editorMode = "advanced",
+  quickEditLabel = "Quick Edit",
   onChangeEditorMode,
   className = "",
 }) => {
@@ -259,7 +262,7 @@ export const EditorNavigationToolbar: React.FC<EditorNavigationToolbarProps> = (
               }`}
               data-testid="mode-quick-edit-btn"
             >
-              Quick Edit
+              {quickEditLabel}
             </button>
             <button
               type="button"

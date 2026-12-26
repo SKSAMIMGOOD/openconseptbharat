@@ -89,13 +89,14 @@ describe("Design Studio Foundation — Unit & Contract Tests", () => {
   });
 
   describe("2. Category Configuration & Discovery", () => {
-    test("contains all 4 required design categories", () => {
+    test("contains all 5 required design categories", () => {
       const categories = DESIGN_CATEGORIES.map((c) => c.id);
       assert.deepEqual(categories, [
         "visiting-card",
         "wedding-card",
         "project-cover",
         "id-card",
+        "letterhead",
       ]);
     });
 

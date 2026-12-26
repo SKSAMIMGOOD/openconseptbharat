@@ -35,6 +35,7 @@ import { ObjectInsertionToolbar } from "./ObjectInsertionToolbar";
 import { BordersPanel } from "./BordersPanel";
 import { ElementsPanel } from "./ElementsPanel";
 import { QuickCustomizePanel } from "./QuickCustomizePanel";
+import { LetterheadOrganizationPanel } from "./LetterheadOrganizationPanel";
 import { PropertiesPanel } from "./PropertiesPanel";
 import { extractSmartFields } from "@/lib/design-studio/smart-fields";
 import {
@@ -56,6 +57,13 @@ import {
   type WeddingPageSetupState,
 } from "@/lib/design-studio/wedding-sizing";
 import { resizeWeddingDocument } from "@/lib/design-studio/wedding-layout-adapter";
+import { LETTERHEAD_PRESETS } from "@/constants/design-dimensions";
+import {
+  createCustomLetterheadPhysicalDimensions,
+  getLetterheadShortPresetLabel,
+  matchLetterheadPresetId,
+} from "@/lib/design-studio/letterhead-sizing";
+import { resizeLetterheadDocument } from "@/lib/design-studio/letterhead-layout-adapter";
 
 export interface DesignEditorLayoutProps {
   /** The design document state */
@@ -164,7 +172,8 @@ export const DesignEditorLayout: React.FC<DesignEditorLayoutProps> = ({
   const [showTypingToolbar, setShowTypingToolbar] = useState<boolean>(false);
   const [leftSidebarTab, setLeftSidebarTab] = useState<"objects" | "borders" | "elements">("objects");
   const [editorMode, setEditorMode] = useState<"quick" | "advanced">(() =>
-    initialDocument.category === "project-cover" &&
+    (initialDocument.category === "project-cover" ||
+      initialDocument.category === "letterhead") &&
     extractSmartFields(initialDocument).length > 0
       ? "quick"
       : "advanced"
@@ -186,6 +195,8 @@ export const DesignEditorLayout: React.FC<DesignEditorLayoutProps> = ({
   }, [doc, designLanguage]);
 
   const isProjectCover = doc.category === "project-cover";
+  const isLetterhead = doc.category === "letterhead";
+  const isFullPageDocument = isProjectCover || isLetterhead;
 
   const computeFitZoom = useCallback(
     (bounds: { width: number; height: number }) => {
@@ -222,10 +233,10 @@ export const DesignEditorLayout: React.FC<DesignEditorLayoutProps> = ({
   }, [viewportBounds, computeFitZoom]);
 
   useEffect(() => {
-    if (openPrintSheetSignal > 0 && !hideExportActions && !isProjectCover) {
+    if (openPrintSheetSignal > 0 && !hideExportActions && !isFullPageDocument) {
       setShowPrintSheetModal(true);
     }
-  }, [openPrintSheetSignal, hideExportActions, isProjectCover]);
+  }, [openPrintSheetSignal, hideExportActions, isFullPageDocument]);
 
   // Sync undo/redo availability state
   const syncHistoryState = useCallback(() => {
@@ -589,14 +600,17 @@ export const DesignEditorLayout: React.FC<DesignEditorLayoutProps> = ({
         onBackToGallery={onBackToGallery}
         backToGalleryLabel={backToGalleryLabel}
         onResizeDesign={
-          doc.category === "wedding-card"
+          doc.category === "wedding-card" || doc.category === "letterhead"
             ? () => {
                 setResizeDraft({
-                  presetId: matchWeddingPresetId(doc.dimensions),
+                  presetId:
+                    doc.category === "letterhead"
+                      ? matchLetterheadPresetId(doc.dimensions)
+                      : matchWeddingPresetId(doc.dimensions),
                   dimensions: { ...doc.dimensions },
                   orientation: doc.orientation,
                   pageCount: doc.pages.length > 1 ? 2 : 1,
-                  displayUnit: "in",
+                  displayUnit: doc.category === "letterhead" ? "mm" : "in",
                 });
                 setIsResizeValid(true);
                 setShowResizeModal(true);
@@ -634,7 +648,7 @@ export const DesignEditorLayout: React.FC<DesignEditorLayoutProps> = ({
               }
         }
         onPrintMultiple={
-          hideExportActions || isProjectCover ? undefined : () => setShowPrintSheetModal(true)
+          hideExportActions || isFullPageDocument ? undefined : () => setShowPrintSheetModal(true)
         }
         printButtonLabel={doc.category === "wedding-card" ? "Print Setup" : undefined}
         printButtonTitle={
@@ -643,7 +657,7 @@ export const DesignEditorLayout: React.FC<DesignEditorLayoutProps> = ({
             : undefined
         }
         onDownloadPdf={
-          hideExportActions || !isProjectCover
+          hideExportActions || !isFullPageDocument
             ? undefined
             : () => {
                 setExportInitialFormat("pdf");
@@ -661,6 +675,7 @@ export const DesignEditorLayout: React.FC<DesignEditorLayoutProps> = ({
           setLeftSidebarTab(tab);
         }}
         editorMode={editorMode}
+        quickEditLabel={isLetterhead ? "Organization Details" : undefined}
         onChangeEditorMode={setEditorMode}
       />
 
@@ -701,16 +716,29 @@ export const DesignEditorLayout: React.FC<DesignEditorLayoutProps> = ({
         {/* LEFT SIDEBAR: Quick Edit OR Advanced Tools, Borders, Elements & Layers */}
         <aside className="w-full lg:w-80 flex-shrink-0 flex flex-col gap-3 p-3 bg-white dark:bg-surface-900 border-b lg:border-b-0 lg:border-r border-surface-200 dark:border-surface-800 overflow-y-auto max-h-[420px] lg:max-h-full">
           {editorMode === "quick" ? (
-            <QuickCustomizePanel
-              document={doc}
-              onLiveDocumentChange={(nextDoc) => {
-                setDoc(nextDoc);
-                onDocumentChange?.(nextDoc);
-              }}
-              onCommitDocumentChange={commitDocChange}
-              onReplaceImageElement={handleReplaceImage}
-              onSwitchToAdvanced={() => setEditorMode("advanced")}
-            />
+            isLetterhead ? (
+              <LetterheadOrganizationPanel
+                document={doc}
+                assetManager={assetManager}
+                onLiveDocumentChange={(nextDoc) => {
+                  setDoc(nextDoc);
+                  onDocumentChange?.(nextDoc);
+                }}
+                onCommitDocumentChange={commitDocChange}
+                onSwitchToAdvanced={() => setEditorMode("advanced")}
+              />
+            ) : (
+              <QuickCustomizePanel
+                document={doc}
+                onLiveDocumentChange={(nextDoc) => {
+                  setDoc(nextDoc);
+                  onDocumentChange?.(nextDoc);
+                }}
+                onCommitDocumentChange={commitDocChange}
+                onReplaceImageElement={handleReplaceImage}
+                onSwitchToAdvanced={() => setEditorMode("advanced")}
+              />
+            )
           ) : (
             <>
               {/* Sidebar Mode Tabs */}
@@ -914,8 +942,9 @@ export const DesignEditorLayout: React.FC<DesignEditorLayoutProps> = ({
         />
       )}
 
-      {/* 6. WEDDING CARD RESIZE DESIGN MODAL */}
-      {showResizeModal && doc.category === "wedding-card" && (() => {
+      {/* 6. WEDDING CARD & LETTERHEAD RESIZE DESIGN MODAL */}
+      {showResizeModal && (doc.category === "wedding-card" || doc.category === "letterhead") && (() => {
+        const isLetterheadResize = doc.category === "letterhead";
         const currentOriented = resolveOrientedDimensionsMm(doc.dimensions, doc.orientation);
         const proposedOriented = resolveOrientedDimensionsMm(
           resizeDraft.dimensions,
@@ -944,7 +973,7 @@ export const DesignEditorLayout: React.FC<DesignEditorLayoutProps> = ({
                     id="wedding-resize-modal-title"
                     className="text-base font-bold text-surface-900 dark:text-white"
                   >
-                    Resize Wedding Card Design
+                    {isLetterheadResize ? "Resize Letterhead Design" : "Resize Wedding Card Design"}
                   </h2>
                   <p className="text-xs text-surface-500 dark:text-surface-400">
                     Choose a standard or custom page size and orientation. All your text, images, and layers are preserved.
@@ -965,6 +994,15 @@ export const DesignEditorLayout: React.FC<DesignEditorLayoutProps> = ({
                 showPageCount={false}
                 heading="Proposed Page Size & Orientation"
                 onValidityChange={setIsResizeValid}
+                presets={isLetterheadResize ? LETTERHEAD_PRESETS : undefined}
+                createCustomDimensions={
+                  isLetterheadResize ? createCustomLetterheadPhysicalDimensions : undefined
+                }
+                getPresetLabel={
+                  isLetterheadResize
+                    ? (p) => getLetterheadShortPresetLabel(p.id, p.name)
+                    : undefined
+                }
               />
 
               {/* Current vs Proposed Dimension Comparison */}
@@ -1018,11 +1056,17 @@ export const DesignEditorLayout: React.FC<DesignEditorLayoutProps> = ({
                   disabled={!isResizeValid}
                   onClick={() => {
                     if (!isResizeValid) return;
-                    const { document: resizedDoc } = resizeWeddingDocument(
-                      doc,
-                      resizeDraft.dimensions,
-                      resizeDraft.orientation
-                    );
+                    const { document: resizedDoc } = isLetterheadResize
+                      ? resizeLetterheadDocument(
+                          doc,
+                          resizeDraft.dimensions,
+                          resizeDraft.orientation
+                        )
+                      : resizeWeddingDocument(
+                          doc,
+                          resizeDraft.dimensions,
+                          resizeDraft.orientation
+                        );
                     commitDocChange(resizedDoc);
                     setShowResizeModal(false);
                   }}

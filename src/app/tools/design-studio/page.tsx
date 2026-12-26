@@ -100,7 +100,8 @@ export default function DesignStudioPage() {
       cat === "visiting-card" ||
       cat === "wedding-card" ||
       cat === "project-cover" ||
-      cat === "id-card"
+      cat === "id-card" ||
+      cat === "letterhead"
     ) {
       setGalleryInitialCategory(cat);
     }

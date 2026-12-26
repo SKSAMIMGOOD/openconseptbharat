@@ -9,6 +9,7 @@ import {
   Heart,
   BookOpen,
   UserCheck,
+  FileText,
   Eye,
   Check,
   X,
@@ -27,6 +28,7 @@ import {
 } from "@/lib/design-studio/template-registry";
 import { createEmptyDesignDocument } from "@/lib/design-studio/template-foundation";
 import {
+  LETTERHEAD_PRESETS,
   getDefaultDimensionsForCategory,
   getDimensionPresetsByCategory,
 } from "@/constants/design-dimensions";
@@ -50,6 +52,11 @@ import {
   matchesWeddingTemplateSearch,
   type WeddingFilterId,
 } from "@/lib/design-studio/wedding-gallery-helpers";
+import {
+  createCustomLetterheadPhysicalDimensions,
+  createDefaultLetterheadPageSetup,
+  getLetterheadShortPresetLabel,
+} from "@/lib/design-studio/letterhead-sizing";
 import { STUDIO_FOCUS_RING } from "@/lib/design-studio/action-colors";
 import { CanvasStage } from "./CanvasStage";
 import { WeddingPageSetupControls } from "./WeddingPageSetupControls";
@@ -102,6 +109,13 @@ const CATEGORY_TABS: Array<{
     icon: UserCheck,
     tagline: "Standard CR80 85.6×54 mm staff, student, and event badges",
   },
+  {
+    id: "letterhead",
+    label: "Letterheads",
+    icon: FileText,
+    tagline:
+      "Create professional A4 letterheads for businesses, schools, organizations and personal use with fully editable designs.",
+  },
 ];
 
 export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
@@ -144,6 +158,11 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
   const [weddingSetup, setWeddingSetup] = useState<WeddingPageSetupState>(() =>
     createDefaultWeddingPageSetup()
   );
+  // Letterhead pre-design page setup state (defaults to A4 Portrait)
+  const [letterheadSetup, setLetterheadSetup] = useState<WeddingPageSetupState>(() =>
+    createDefaultLetterheadPageSetup()
+  );
+  const [isLetterheadSetupValid, setIsLetterheadSetupValid] = useState<boolean>(true);
   const [weddingSubFilter, setWeddingSubFilter] = useState<WeddingFilterId>("all");
   const [previewPageIndex, setPreviewPageIndex] = useState<number>(0);
   const [isWeddingSetupValid, setIsWeddingSetupValid] = useState<boolean>(true);
@@ -187,10 +206,20 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
       return map;
     }
     for (const tpl of filteredTemplates) {
-      map.set(tpl.id, tpl.createDocument());
+      if (activeCategory === "letterhead" && tpl.createAdaptiveDocument) {
+        map.set(
+          tpl.id,
+          tpl.createAdaptiveDocument({
+            dimensions: letterheadSetup.dimensions,
+            orientation: letterheadSetup.orientation,
+          })
+        );
+      } else {
+        map.set(tpl.id, tpl.createDocument());
+      }
     }
     return map;
-  }, [activeCategory, filteredTemplates]);
+  }, [activeCategory, filteredTemplates, letterheadSetup.dimensions, letterheadSetup.orientation]);
 
   // On-demand adaptive preview document for the expanded Preview Modal
   const expandedPreviewDoc = useMemo(() => {
@@ -202,8 +231,14 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
         pageCount: weddingSetup.pageCount,
       });
     }
+    if (previewTemplate.category === "letterhead" && previewTemplate.createAdaptiveDocument) {
+      return previewTemplate.createAdaptiveDocument({
+        dimensions: letterheadSetup.dimensions,
+        orientation: letterheadSetup.orientation,
+      });
+    }
     return templatePreviews.get(previewTemplate.id) || previewTemplate.createDocument();
-  }, [previewTemplate, templatePreviews, weddingSetup.dimensions, weddingSetup.orientation, weddingSetup.pageCount]);
+  }, [previewTemplate, templatePreviews, weddingSetup.dimensions, weddingSetup.orientation, weddingSetup.pageCount, letterheadSetup.dimensions, letterheadSetup.orientation]);
 
   useEffect(() => {
     setPreviewPageIndex(0);
@@ -237,12 +272,33 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
       return;
     }
 
+    if (template.category === "letterhead") {
+      if (!isLetterheadSetupValid) return;
+      const instantiated = instantiateTemplate(template, {
+        dimensions: letterheadSetup.dimensions,
+        orientation: letterheadSetup.orientation,
+      });
+      onOpenDocument(instantiated);
+      return;
+    }
+
     const instantiated = instantiateTemplate(template);
     onOpenDocument(instantiated);
   };
 
   // Open Blank Canvas Action
   const handleOpenBlankDefault = () => {
+    if (activeCategory === "letterhead") {
+      if (!isLetterheadSetupValid) return;
+      const emptyDoc = createEmptyDesignDocument(
+        "letterhead",
+        undefined,
+        letterheadSetup.orientation,
+        letterheadSetup.dimensions
+      );
+      onOpenDocument(emptyDoc);
+      return;
+    }
     if (activeCategory === "wedding-card") {
       if (!isWeddingSetupValid) {
         setWeddingTemplateWarning("Please enter valid dimensions (20–1000 mm) before creating a blank canvas.");
@@ -278,6 +334,26 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
         weddingSetup.pageCount
       );
       setWeddingSetup((prev) => ({
+        ...prev,
+        presetId: "custom",
+        dimensions,
+        orientation,
+      }));
+      onOpenDocument(emptyDoc);
+      setShowBlankCustomModal(false);
+      return;
+    }
+
+    if (activeCategory === "letterhead") {
+      const dimensions = createCustomLetterheadPhysicalDimensions(validW, validH);
+      const orientation = validW > validH ? "landscape" : "portrait";
+      const emptyDoc = createEmptyDesignDocument(
+        "letterhead",
+        "Custom Letterhead",
+        orientation,
+        dimensions
+      );
+      setLetterheadSetup((prev) => ({
         ...prev,
         presetId: "custom",
         dimensions,
@@ -375,6 +451,22 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
         {activeCategoryMeta && (
           <div className="text-xs text-surface-500 dark:text-surface-400 pb-2">
             {activeCategoryMeta.tagline}
+          </div>
+        )}
+
+        {/* Letterhead Pre-Design Page Size & Orientation Setup */}
+        {activeCategory === "letterhead" && (
+          <div className="mt-3">
+            <WeddingPageSetupControls
+              value={letterheadSetup}
+              onChange={setLetterheadSetup}
+              showPageCount={false}
+              heading="Letterhead Paper Size & Orientation"
+              onValidityChange={setIsLetterheadSetupValid}
+              presets={LETTERHEAD_PRESETS}
+              createCustomDimensions={createCustomLetterheadPhysicalDimensions}
+              getPresetLabel={(p) => getLetterheadShortPresetLabel(p.id, p.name)}
+            />
           </div>
         )}
 
@@ -478,7 +570,9 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
           <p className="text-xs text-surface-500 dark:text-surface-400 max-w-[200px] mb-6">
             {activeCategory === "wedding-card"
               ? `Create a blank ${formatMmDisplay(resolveOrientedDimensionsMm(weddingSetup.dimensions, weddingSetup.orientation).widthMm)} × ${formatMmDisplay(resolveOrientedDimensionsMm(weddingSetup.dimensions, weddingSetup.orientation).heightMm)} mm (${weddingSetup.pageCount} page${weddingSetup.pageCount > 1 ? "s" : ""}) canvas.`
-              : "Create a custom layout using standard category dimensions."}
+              : activeCategory === "letterhead"
+                ? `Create a blank ${formatMmDisplay(resolveOrientedDimensionsMm(letterheadSetup.dimensions, letterheadSetup.orientation).widthMm)} × ${formatMmDisplay(resolveOrientedDimensionsMm(letterheadSetup.dimensions, letterheadSetup.orientation).heightMm)} mm (${letterheadSetup.orientation}) letterhead.`
+                : "Create a custom layout using standard category dimensions."}
           </p>
 
           <div className="flex flex-col gap-2 w-full max-w-[200px]">
@@ -488,7 +582,9 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
               className="w-full py-2 px-3 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-xs font-semibold transition-colors shadow-xs"
               data-testid="blank-default-btn"
             >
-              {activeCategory === "wedding-card" ? "Create Blank Canvas" : "Standard Size"}
+              {activeCategory === "wedding-card" || activeCategory === "letterhead"
+                ? "Create Blank Canvas"
+                : "Standard Size"}
             </button>
             <button
               type="button"
@@ -497,6 +593,13 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
                   const oriented = resolveOrientedDimensionsMm(
                     weddingSetup.dimensions,
                     weddingSetup.orientation
+                  );
+                  setCustomWidthMm(oriented.widthMm);
+                  setCustomHeightMm(oriented.heightMm);
+                } else if (activeCategory === "letterhead") {
+                  const oriented = resolveOrientedDimensionsMm(
+                    letterheadSetup.dimensions,
+                    letterheadSetup.orientation
                   );
                   setCustomWidthMm(oriented.widthMm);
                   setCustomHeightMm(oriented.heightMm);
@@ -550,6 +653,34 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
                 Reset Filters
               </button>
             </div>
+          </div>
+        )}
+
+        {/* Empty Search / Filter State (Other Categories) */}
+        {activeCategory !== "wedding-card" && filteredTemplates.length === 0 && (
+          <div
+            className="sm:col-span-1 lg:col-span-2 xl:col-span-3 flex flex-col items-center justify-center p-10 rounded-xl border border-surface-200 dark:border-surface-800 bg-white dark:bg-surface-900 text-center space-y-3"
+            data-testid="category-empty-state"
+          >
+            <p className="text-sm font-bold text-surface-900 dark:text-white">
+              {searchQuery.trim()
+                ? "No templates match your search."
+                : "No templates available in this category yet."}
+            </p>
+            <p className="text-xs text-surface-500 dark:text-surface-400 max-w-md">
+              {searchQuery.trim()
+                ? "Try another keyword or clear your search filter, or start from a blank canvas."
+                : "You can start designing right away using the Start Blank Canvas card."}
+            </p>
+            {searchQuery.trim() && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-surface-100 dark:bg-surface-800 text-surface-700 dark:text-surface-200 hover:bg-surface-200 dark:hover:bg-surface-700 ${STUDIO_FOCUS_RING}`}
+              >
+                Clear Search
+              </button>
+            )}
           </div>
         )}
 

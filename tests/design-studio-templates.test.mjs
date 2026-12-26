@@ -13,8 +13,8 @@ import {
 } from "../src/lib/design-studio/template-registry.ts";
 import { validateDesignDocument } from "../src/lib/design-studio/template-foundation.ts";
 
-test("Design Studio Templates — All 4 categories provide expected templates (58 total, 30 wedding cards, 16 project covers, 8 ID cards)", () => {
-  assert.equal(ALL_DESIGN_TEMPLATES.length, 58);
+test("Design Studio Templates — All 5 categories provide expected templates (66 total, 30 wedding cards, 16 project covers, 8 ID cards, 8 letterheads)", () => {
+  assert.equal(ALL_DESIGN_TEMPLATES.length, 66);
   assert.equal(VISITING_CARD_TEMPLATES.length, 4);
   assert.equal(WEDDING_CARD_TEMPLATES.length, 30);
   assert.equal(PROJECT_COVER_TEMPLATES.length, 16);
@@ -24,6 +24,7 @@ test("Design Studio Templates — All 4 categories provide expected templates (5
   assert.equal(getTemplatesByCategory("wedding-card").length, 30);
   assert.equal(getTemplatesByCategory("project-cover").length, 16);
   assert.equal(getTemplatesByCategory("id-card").length, 8);
+  assert.equal(getTemplatesByCategory("letterhead").length, 8);
 });
 
 test("Design Studio Templates — Every template produces a valid, compliant DesignDocument", () => {

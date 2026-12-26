@@ -1222,6 +1222,13 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
     ],
     relatedTools: [
       {
+        toolId: "letterhead-maker",
+        title: "Free Letterhead Maker",
+        href: "/tools/letterhead-maker",
+        description:
+          "Create professional company, school, and organization letterheads with 8 templates, custom logos, and PDF/PNG export.",
+      },
+      {
         toolId: "project-cover-maker",
         title: "Free School/College Project Cover Maker",
         href: "/tools/project-cover-maker",
@@ -1360,6 +1367,13 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
       },
     ],
     relatedTools: [
+      {
+        toolId: "letterhead-maker",
+        title: "Free Letterhead Maker",
+        href: "/tools/letterhead-maker",
+        description:
+          "Create professional company, school, and organization letterheads with 8 templates, custom logos, and PDF/PNG export.",
+      },
       {
         toolId: "project-cover-maker",
         title: "Free School/College Project Cover Maker",
@@ -2212,6 +2226,161 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
         href: "/tools/whatsapp-image-to-clean-pdf",
         description:
           "Convert smartphone document photos into clean printable A4 PDFs.",
+      },
+    ],
+  },
+  "letterhead-maker": {
+    toolId: "letterhead-maker",
+    canonicalPath: "/tools/letterhead-maker",
+    h1: "Free Online Letterhead Maker",
+    seoTitle: "Free Letterhead Maker Online – PDF & PNG Download",
+    metaDescription:
+      "Create professional letterheads with free editable templates, custom logos, brand colors and flexible paper sizes. Customize, download PDF or PNG, and print online.",
+    primaryKeyword: "Free Letterhead Maker",
+    keywords: [
+      "Free Letterhead Maker",
+      "Online Letterhead Maker",
+      "Free Letterhead Templates",
+      "Company Letterhead Maker",
+      "Business Letterhead Design Online",
+      "Printable Letterhead Maker",
+      "Letterhead Maker PDF Download",
+      "A4 Letterhead Maker",
+      "School Letterhead Maker",
+      "Custom Letterhead Maker",
+      "Letterhead Maker With Logo",
+      "Professional Letterhead Templates",
+    ],
+    intro:
+      "Create professional letterheads for companies, shops, schools, organizations, and personal correspondence using editable templates, custom logos, brand colors, and flexible paper sizes — 100% in your browser.",
+    howToUse: [
+      {
+        step: 1,
+        title: "Select a Template or Start Blank",
+        description:
+          "Choose from 8 professional letterhead templates—including Corporate Blue, Emerald Wave, Royal Navy & Gold, Minimal Professional, Crimson Executive, Academic Classic, Modern Geometric, and Green Institutional—or start with a blank canvas.",
+      },
+      {
+        step: 2,
+        title: "Choose Paper Size & Orientation",
+        description:
+          "Keep the default ISO A4 portrait format or switch to US Letter (8.5 × 11 in), ISO A5, Executive 8 × 10 in, Landscape orientation, or custom dimensions.",
+      },
+      {
+        step: 3,
+        title: "Enter Organization Details",
+        description:
+          "Use the Organization Details panel to enter your company or institution name, tagline, address, phone, email, website, reference number, date, registration number, and GSTIN with real-time canvas sync.",
+      },
+      {
+        step: 4,
+        title: "Upload Logo & Customize Brand Colors",
+        description:
+          "Upload your PNG, JPG, WebP, or SVG logo and adjust primary and secondary brand colors to match your identity.",
+      },
+      {
+        step: 5,
+        title: "Fine-Tune in Advanced Design",
+        description:
+          "Switch to Advanced Design anytime to adjust fonts, move or resize elements, toggle layer visibility, or add custom shapes and text.",
+      },
+      {
+        step: 6,
+        title: "Download PDF, PNG or Print",
+        description:
+          "Export a full-page PDF, download a high-resolution PNG (such as 300 DPI), or print directly from your browser.",
+      },
+    ],
+    faqs: [
+      {
+        question: "Is the Letterhead Maker free?",
+        answer:
+          "Yes. All 8 letterhead templates, blank canvas mode, Organization Details editing, logo uploads, brand color customization, and PDF/PNG downloads are free to use with no watermarks.",
+      },
+      {
+        question: "How do I create a company letterhead online?",
+        answer:
+          "Click Start Designing, choose a letterhead template or blank canvas, enter your company name, tagline, address, and contact details in the Organization Details panel, upload your logo, and download your PDF or PNG.",
+      },
+      {
+        question: "Can I upload my own company logo?",
+        answer:
+          "Yes. You can upload PNG, JPG, WebP, or SVG logos directly in your browser. Uploading a logo replaces the template placeholder cleanly so placeholder borders and sample text are not exported.",
+      },
+      {
+        question: "Can I download my letterhead as a PDF?",
+        answer:
+          "Yes. The Export dialog lets you download a full-page PDF matching your selected paper size and orientation.",
+      },
+      {
+        question: "Can I download a high-resolution PNG?",
+        answer:
+          "Yes. You can export your letterhead as a PNG (with 300 DPI as the default letterhead resolution, as well as 72, 150, and 600 DPI presets) or JPEG. Final sharpness also depends on the resolution of any uploaded logo image.",
+      },
+      {
+        question: "Does the tool support paper sizes other than A4?",
+        answer:
+          "Yes. While ISO A4 (210 × 297 mm) portrait is the default, you can also select US Letter (8.5 × 11 in), ISO A5 (148 × 210 mm), Executive 8 × 10 in, or custom dimensions between 20 mm and 1000 mm.",
+      },
+      {
+        question: "Can I create landscape letterheads?",
+        answer:
+          "Yes. You can switch between Portrait and Landscape orientation both before opening a template and while editing via the Resize option.",
+      },
+      {
+        question: "Can I customize the template colors and text?",
+        answer:
+          "Yes. You can change primary and secondary brand colors in the Organization Details panel, edit all text fields directly on the canvas or in the panel, and switch to Advanced Design for full font, shape, and layer control.",
+      },
+      {
+        question: "Can I create a school or organization letterhead?",
+        answer:
+          "Yes. Templates such as Academic Classic and Green Institutional are tailored for schools, colleges, NGOs, and institutions, and any template can be customized for educational or organizational correspondence.",
+      },
+      {
+        question: "Can I print the letterhead directly?",
+        answer:
+          "Yes. The Export dialog includes a Print button that sends a full-page print layout at your selected paper size and orientation to your browser print dialog. Actual printable margins depend on your printer hardware and driver settings.",
+      },
+      {
+        question: "Are my uploaded logos and design details stored on a server?",
+        answer:
+          "No. Your uploaded logos, organization details, and canvas edits are processed locally in your browser memory and are not uploaded to a server for design rendering or storage.",
+      },
+      {
+        question: "Can I create a letterhead from a blank canvas?",
+        answer:
+          "Yes. Choose Start Blank Canvas in the Letterheads gallery to start with a clean page at your selected standard or custom paper size and build your layout from scratch.",
+      },
+    ],
+    relatedTools: [
+      {
+        toolId: "design-studio",
+        title: "Free Design Studio",
+        href: "/tools/design-studio",
+        description:
+          "Design visiting cards, wedding invitations, project covers, ID cards, and letterheads in one editor.",
+      },
+      {
+        toolId: "project-cover-maker",
+        title: "Free School/College Project Cover Maker",
+        href: "/tools/project-cover-maker",
+        description:
+          "Create A4 school and college project front pages and assignment covers with 16 templates.",
+      },
+      {
+        toolId: "resume-maker",
+        title: "Free Resume / CV Maker",
+        href: "/tools/resume-maker",
+        description:
+          "Build clean, ATS-friendly resumes and CVs with browser-based PDF export.",
+      },
+      {
+        toolId: "document-studio",
+        title: "Free Document Studio",
+        href: "/tools/document-studio",
+        description:
+          "Crop ID cards, certificates, and official documents to print-ready dimensions.",
       },
     ],
   },

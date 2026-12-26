@@ -45,18 +45,19 @@ export function getWebsiteStructuredData(baseUrl = SITE_URL) {
 export function getToolSoftwareApplicationData(tool: ToolMetadata, baseUrl = SITE_URL) {
   const isQuestionPaperMaker = tool.id === "question-paper-maker";
   const isProjectCoverMaker = tool.id === "project-cover-maker";
+  const isLetterheadMaker = tool.id === "letterhead-maker";
   const isFamilyTreeMaker = tool.id === "family-tree-maker";
   return {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    ...(isQuestionPaperMaker || isProjectCoverMaker || isFamilyTreeMaker
+    ...(isQuestionPaperMaker || isProjectCoverMaker || isLetterheadMaker || isFamilyTreeMaker
       ? { "@id": `${baseUrl}${tool.route}#software` }
       : {}),
     "name": tool.name,
     "operatingSystem": "All modern web browsers (Chrome, Edge, Firefox, Safari)",
     "applicationCategory": isQuestionPaperMaker
       ? "EducationalApplication"
-      : isProjectCoverMaker
+      : isProjectCoverMaker || isLetterheadMaker
         ? "DesignApplication"
         : tool.category === "utilities"
           ? "BusinessApplication"
@@ -65,7 +66,7 @@ export function getToolSoftwareApplicationData(tool: ToolMetadata, baseUrl = SIT
     "offers": {
       "@type": "Offer",
       "price": "0",
-      "priceCurrency": isQuestionPaperMaker || isProjectCoverMaker ? "INR" : "USD",
+      "priceCurrency": isQuestionPaperMaker || isProjectCoverMaker || isLetterheadMaker ? "INR" : "USD",
     },
     "description": tool.description,
     "featureList": tool.features,
@@ -84,6 +85,33 @@ export function getToolSoftwareApplicationData(tool: ToolMetadata, baseUrl = SIT
             "screenshot": `${baseUrl}/tools/project-cover-maker/opengraph-image`,
           }
         : {}),
+  };
+}
+
+export function getLetterheadMakerWebPageData(baseUrl = SITE_URL) {
+  const cleanBase = (baseUrl || SITE_URL).replace(/\/+$/, "");
+  const pageUrl = `${cleanBase}/tools/letterhead-maker`;
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "@id": `${pageUrl}#webpage`,
+    "url": pageUrl,
+    "name": "Free Letterhead Maker Online – PDF & PNG Download",
+    "description":
+      "Create professional letterheads with free editable templates, custom logos, brand colors and flexible paper sizes. Customize, download PDF or PNG, and print online.",
+    "inLanguage": "en-IN",
+    "isPartOf": {
+      "@id": `${cleanBase}/#website`,
+    },
+    "publisher": {
+      "@id": `${cleanBase}/#organization`,
+    },
+    "breadcrumb": {
+      "@id": `${pageUrl}#breadcrumb`,
+    },
+    "mainEntity": {
+      "@id": `${pageUrl}#software`,
+    },
   };
 }
 

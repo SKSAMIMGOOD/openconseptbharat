@@ -12,6 +12,7 @@ import {
   Loader2,
   Layers,
   Sparkles,
+  Printer,
 } from "lucide-react";
 import type { DesignDocument } from "@/types/design-studio";
 import type {
@@ -26,6 +27,7 @@ import { renderPageToCanvas } from "@/lib/design-studio/export/raster-adapter";
 import { mmToPixels } from "@/constants/design-dimensions";
 import { downloadImageBlob } from "@/lib/image/exporter";
 import { releaseCanvasBuffer } from "@/lib/utils/memory";
+import { findElementBySmartKey } from "@/lib/design-studio/letterhead-organization";
 
 export interface ExportPreviewModalProps {
   isOpen: boolean;
@@ -71,6 +73,21 @@ export const ExportPreviewModal: React.FC<ExportPreviewModalProps> = ({
   const heightInches = (heightMm / 25.4).toFixed(2);
   const widthPx = mmToPixels(widthMm, dpi);
   const heightPx = mmToPixels(heightMm, dpi);
+  const isOversizedRaster =
+    format !== "pdf" &&
+    (widthPx > 8192 || heightPx > 8192 || widthPx * heightPx > 48_000_000);
+
+  const resolvedBaseFileName = useMemo(() => {
+    if (document.category === "letterhead") {
+      const orgEl = findElementBySmartKey(document, "organizationName");
+      const orgText = orgEl?.type === "text" ? orgEl.text.trim() : "";
+      if (orgText && orgText.toUpperCase() !== "YOUR COMPANY NAME") {
+        return `${orgText} Letterhead`;
+      }
+      return document.metadata.title || "Letterhead";
+    }
+    return document.metadata.title;
+  }, [document]);
 
   // Generate lightweight preview on modal open or page scope change
   useEffect(() => {
@@ -127,7 +144,7 @@ export const ExportPreviewModal: React.FC<ExportPreviewModalProps> = ({
         transparentBackground: format === "png" && transparentBg,
         backgroundColor: format === "jpeg" ? backgroundColor : undefined,
         pageScope,
-        baseFileName: document.metadata.title,
+        baseFileName: resolvedBaseFileName,
       };
 
       const result = await designExportManager.export(document, options, (event) => {
@@ -145,6 +162,61 @@ export const ExportPreviewModal: React.FC<ExportPreviewModalProps> = ({
     } finally {
       setIsExporting(false);
       setProgress(null);
+    }
+  };
+
+  // Direct Full-Page Print Action (Letterhead)
+  const handleDirectPrint = async () => {
+    try {
+      setIsExporting(true);
+      setError(null);
+      const targetPage =
+        pageScope === "all"
+          ? document.pages[0]
+          : document.pages.find((p) => p.id === pageScope) || document.pages[0];
+      const printDpi = Math.min(300, dpi);
+      const canvas = await renderPageToCanvas(document, targetPage, printDpi, {
+        transparentBackground: false,
+        backgroundColor: "#ffffff",
+      });
+      const dataUrl = canvas.toDataURL("image/png");
+      releaseCanvasBuffer(canvas);
+
+      const iframe = window.document.createElement("iframe");
+      iframe.style.position = "fixed";
+      iframe.style.right = "0";
+      iframe.style.bottom = "0";
+      iframe.style.width = "0";
+      iframe.style.height = "0";
+      iframe.style.border = "0";
+      window.document.body.appendChild(iframe);
+
+      const docWin = iframe.contentWindow;
+      const docRef = iframe.contentDocument || docWin?.document;
+      if (!docRef || !docWin) {
+        iframe.remove();
+        throw new Error("Unable to initialize browser print frame.");
+      }
+
+      docRef.open();
+      docRef.write(`<!DOCTYPE html><html><head><title>${resolvedBaseFileName}</title><style>@page { size: ${widthMm}mm ${heightMm}mm; margin: 0; } html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #ffffff; } img { display: block; width: ${widthMm}mm; height: ${heightMm}mm; object-fit: contain; }</style></head><body><img src="${dataUrl}" /></body></html>`);
+      docRef.close();
+
+      const img = docRef.querySelector("img");
+      const triggerPrint = () => {
+        docWin.focus();
+        docWin.print();
+        window.setTimeout(() => iframe.remove(), 1500);
+      };
+      if (img && !img.complete) {
+        img.onload = triggerPrint;
+      } else {
+        triggerPrint();
+      }
+    } catch (err: any) {
+      setError(err.message || "Failed to prepare print view.");
+    } finally {
+      setIsExporting(false);
     }
   };
 
@@ -253,7 +325,7 @@ export const ExportPreviewModal: React.FC<ExportPreviewModalProps> = ({
               <Sparkles className="w-4 h-4 shrink-0 mt-0.5 text-[#166534]" />
               <span>
                 {format === "pdf"
-                  ? document.category === "project-cover"
+                  ? document.category === "project-cover" || document.category === "letterhead"
                     ? `Exports a full-page PDF at exact ${widthMm} × ${heightMm} mm dimensions (0 mm added margins, 1:1 scale). Physical printer margins and borderless output depend on your printer driver settings.`
                     : "Exports print-ready multi-page PDF preserving true vector text, shapes, and embedded assets."
                   : `High-resolution ${format.toUpperCase()} export rendered strictly at ${dpi} DPI.`}
@@ -439,6 +511,19 @@ export const ExportPreviewModal: React.FC<ExportPreviewModalProps> = ({
               )}
             </div>
 
+            {/* Oversized Raster Dimension Warning */}
+            {isOversizedRaster && (
+              <div
+                className="p-3 bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 rounded-xl flex items-start gap-2 text-xs text-amber-900 dark:text-amber-100"
+                role="alert"
+              >
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+                <span>
+                  Output size ({widthPx} × {heightPx} px) is very large and may exceed browser canvas memory. Consider 150 DPI or Vector PDF export.
+                </span>
+              </div>
+            )}
+
             {/* Error Display */}
             {error && (
               <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 rounded-xl flex items-center gap-2 text-xs text-red-700 dark:text-red-300">
@@ -456,7 +541,7 @@ export const ExportPreviewModal: React.FC<ExportPreviewModalProps> = ({
             )}
 
             {/* Action Footer */}
-            <div className="pt-4 border-t border-surface-200 dark:border-surface-800 flex items-center justify-end gap-3">
+            <div className="pt-4 border-t border-surface-200 dark:border-surface-800 flex flex-wrap items-center justify-end gap-2.5">
               <button
                 type="button"
                 onClick={onClose}
@@ -465,6 +550,18 @@ export const ExportPreviewModal: React.FC<ExportPreviewModalProps> = ({
               >
                 Cancel
               </button>
+              {document.category === "letterhead" && (
+                <button
+                  type="button"
+                  onClick={handleDirectPrint}
+                  disabled={isExporting}
+                  data-testid="letterhead-direct-print-btn"
+                  className="px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-indigo-700 hover:bg-indigo-600 active:bg-indigo-800 shadow-md flex items-center gap-1.5 transition-all disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A5B4FC]"
+                >
+                  <Printer className="w-4 h-4" />
+                  <span>Print</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={handleExport}

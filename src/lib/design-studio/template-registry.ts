@@ -21,6 +21,7 @@ import type {
 import { EXTRA_ID_CARD_TEMPLATES } from "./id-card-templates-extra.ts";
 import { SCHOOL_PROJECT_COVER_TEMPLATES } from "./project-cover-templates.ts";
 import { NEW_WEDDING_CARD_TEMPLATES } from "./wedding-templates/index.ts";
+import { LETTERHEAD_TEMPLATES } from "./letterhead-templates.ts";
 import {
   getDefaultDimensionsForCategory,
 } from "../../constants/design-dimensions.ts";
@@ -2513,6 +2514,7 @@ export const ALL_DESIGN_TEMPLATES: readonly DesignTemplateDefinition[] = [
   ...WEDDING_CARD_TEMPLATES,
   ...PROJECT_COVER_TEMPLATES,
   ...ID_CARD_TEMPLATES,
+  ...LETTERHEAD_TEMPLATES,
 ];
 
 /**

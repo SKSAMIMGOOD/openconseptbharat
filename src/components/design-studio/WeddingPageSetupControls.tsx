@@ -12,7 +12,7 @@ import {
   WEDDING_CARD_PRESETS,
   type DimensionPreset,
 } from "@/constants/design-dimensions";
-import type { DesignOrientation } from "@/types/design-studio";
+import type { DesignOrientation, PhysicalDimensions } from "@/types/design-studio";
 import {
   type WeddingPageSetupState,
   type WeddingSizeUnit,
@@ -33,6 +33,12 @@ export interface WeddingPageSetupControlsProps {
   heading?: string;
   /** Optional callback to report custom input validity */
   onValidityChange?: (isValid: boolean) => void;
+  /** Optional preset list override (defaults to WEDDING_CARD_PRESETS) */
+  presets?: readonly DimensionPreset[];
+  /** Optional custom PhysicalDimensions factory override */
+  createCustomDimensions?: (widthMm: number, heightMm: number) => PhysicalDimensions;
+  /** Optional short label formatter for presets */
+  getPresetLabel?: (preset: DimensionPreset) => string;
   className?: string;
 }
 
@@ -63,6 +69,9 @@ export const WeddingPageSetupControls: React.FC<WeddingPageSetupControlsProps> =
   showPageCount = true,
   heading = "Wedding Card Page Setup",
   onValidityChange,
+  presets = WEDDING_CARD_PRESETS,
+  createCustomDimensions = createCustomWeddingPhysicalDimensions,
+  getPresetLabel,
   className = "",
 }) => {
   const isCustom = value.presetId === "custom";
@@ -166,7 +175,7 @@ export const WeddingPageSetupControls: React.FC<WeddingPageSetupControlsProps> =
       onChange({
         ...value,
         presetId: "custom",
-        dimensions: createCustomWeddingPhysicalDimensions(wResult.valueMm, hResult.valueMm),
+        dimensions: createCustomDimensions(wResult.valueMm, hResult.valueMm),
         orientation: nextOrientation,
       });
     }
@@ -204,7 +213,7 @@ export const WeddingPageSetupControls: React.FC<WeddingPageSetupControlsProps> =
         <div className="flex-1 space-y-3">
           {/* Standard Size Presets + Custom Button */}
           <div className="flex flex-wrap items-center gap-1.5">
-            {WEDDING_CARD_PRESETS.map((preset) => {
+            {presets.map((preset) => {
               const active = value.presetId === preset.id;
               return (
                 <button
@@ -220,7 +229,7 @@ export const WeddingPageSetupControls: React.FC<WeddingPageSetupControlsProps> =
                       : "bg-surface-50 dark:bg-surface-800 text-surface-700 dark:text-surface-200 border-surface-200 dark:border-surface-700 hover:border-brand-400 dark:hover:border-brand-500"
                   }`}
                 >
-                  {getShortPresetLabel(preset)}
+                  {getPresetLabel ? getPresetLabel(preset) : getShortPresetLabel(preset)}
                 </button>
               );
             })}
