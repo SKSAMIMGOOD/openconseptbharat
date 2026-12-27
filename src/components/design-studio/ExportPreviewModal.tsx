@@ -199,7 +199,7 @@ export const ExportPreviewModal: React.FC<ExportPreviewModalProps> = ({
       }
 
       docRef.open();
-      docRef.write(`<!DOCTYPE html><html><head><title>${resolvedBaseFileName}</title><style>@page { size: ${widthMm}mm ${heightMm}mm; margin: 0; } html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #ffffff; } img { display: block; width: ${widthMm}mm; height: ${heightMm}mm; object-fit: contain; }</style></head><body><img src="${dataUrl}" /></body></html>`);
+      docRef.write(`<!DOCTYPE html><html><head><title>${resolvedBaseFileName}</title><style>@page { size: ${widthMm}mm ${heightMm}mm; margin: 0; } html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #ffffff; } img { display: block; width: ${widthMm}mm; height: ${heightMm}mm; object-fit: contain; }</style></head><body><img src="${dataUrl}" alt="" /></body></html>`);
       docRef.close();
 
       const img = docRef.querySelector("img");

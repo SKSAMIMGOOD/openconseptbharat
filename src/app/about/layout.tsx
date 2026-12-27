@@ -1,24 +1,26 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "About Us",
+  title: "About Print Ready Designs – Browser-Based Document & Photo Tools",
   description:
-    "Learn about Print Ready Designs, our zero-upload privacy architecture, and our mission to provide free client-side document cropping and photo printing tools.",
+    "Learn how Print Ready Designs delivers free passport photo, ID card cropping, PDF, and design tools directly in your browser without uploading your files.",
   alternates: {
     canonical: "/about",
   },
   openGraph: {
-    title: "About Us | Print Ready Designs",
+    title: "About Print Ready Designs – Browser-Based Document & Photo Tools",
     description:
-      "Learn about Print Ready Designs, our zero-upload privacy architecture, and our mission to provide free client-side document cropping and photo printing tools.",
+      "Learn how Print Ready Designs delivers free passport photo, ID card cropping, PDF, and design tools directly in your browser without uploading your files.",
     url: "/about",
     siteName: "Print Ready Designs",
+    images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "About Print Ready Designs" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "About Us | Print Ready Designs",
+    title: "About Print Ready Designs – Browser-Based Document & Photo Tools",
     description:
-      "Learn about Print Ready Designs, our zero-upload privacy architecture, and our mission to provide free client-side document cropping and photo printing tools.",
+      "Learn how Print Ready Designs delivers free passport photo, ID card cropping, PDF, and design tools directly in your browser without uploading your files.",
+    images: ["/og-image.png"],
   },
 };
 

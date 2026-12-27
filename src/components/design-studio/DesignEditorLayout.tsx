@@ -29,6 +29,7 @@ import {
 import { TransliterationProvider } from "@/components/question-paper-maker/transliteration/TransliterationProvider";
 import { LanguageInputToolbar } from "@/components/question-paper-maker/transliteration/LanguageInputToolbar";
 import { HistoryManager } from "@/lib/design-studio/history-manager";
+import { ensureEditorFontsLoaded } from "@/lib/utils/editor-fonts";
 import type { InMemoryAssetManager } from "@/lib/design-studio/asset-manager";
 import { CanvasViewport } from "./CanvasViewport";
 import { ObjectInsertionToolbar } from "./ObjectInsertionToolbar";
@@ -137,6 +138,10 @@ export const DesignEditorLayout: React.FC<DesignEditorLayoutProps> = ({
   openPrintSheetSignal = 0,
   className = "",
 }) => {
+  useEffect(() => {
+    ensureEditorFontsLoaded();
+  }, []);
+
   // 1. History Manager instance ref
   const historyRef = useRef<HistoryManager>(
     new HistoryManager(initialDocument, maxHistoryLimit)

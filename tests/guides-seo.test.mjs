@@ -30,11 +30,16 @@ describe("Phase 3: Helpful Content & SEO Guides Test Suite", () => {
     "create-bengali-question-paper-english-keyboard",
     "make-maths-question-paper-with-equations",
     "create-question-papers-with-answer-keys-multiple-sets",
+    "create-bulk-id-cards-from-excel",
+    "resize-compress-photos-signatures-online",
+    "create-company-school-letterhead-online",
+    "design-school-college-project-front-page",
+    "create-print-family-tree-chart-online",
   ];
 
   describe("1. Guide Registry & Content Quality", () => {
-    test("defines all 10 educational guides", () => {
-      assert.equal(GUIDES.length, 10);
+    test("defines all 15 educational guides", () => {
+      assert.equal(GUIDES.length, 15);
       const slugs = GUIDES.map((g) => g.slug);
       assert.deepEqual(slugs, expectedSlugs);
     });
@@ -122,7 +127,7 @@ describe("Phase 3: Helpful Content & SEO Guides Test Suite", () => {
 
     test("getGuidesByCategory retrieves matching items", () => {
       const idCardGuides = getGuidesByCategory("ID Card Printing");
-      assert.equal(idCardGuides.length, 2);
+      assert.equal(idCardGuides.length, 3);
       assert.ok(idCardGuides.some((g) => g.slug === "crop-aadhaar-card-pvc-printing"));
       assert.ok(idCardGuides.some((g) => g.slug === "crop-pan-card-pvc-printing"));
     });

@@ -1,24 +1,26 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Privacy Guarantee & Zero-Upload Verification",
+  title: "Privacy Policy & Zero-Upload File Architecture",
   description:
-    "Read our strict zero-upload privacy policy and step-by-step instructions for independently verifying in your browser DevTools that zero bytes leave your device.",
+    "Read how Print Ready Designs processes uploaded documents and photos locally in browser memory, alongside our third-party hosting, font, and AdSense disclosures.",
   alternates: {
     canonical: "/privacy",
   },
   openGraph: {
-    title: "Privacy Guarantee & Verification | Print Ready Designs",
+    title: "Privacy Policy & Zero-Upload File Architecture | Print Ready Designs",
     description:
-      "Strict zero-upload privacy architecture. Verify client-side data isolation directly in your browser network tab.",
+      "Read how Print Ready Designs processes uploaded documents and photos locally in browser memory, alongside our third-party hosting, font, and AdSense disclosures.",
     url: "/privacy",
     siteName: "Print Ready Designs",
+    images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "Privacy Policy | Print Ready Designs" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Privacy Guarantee & Verification | Print Ready Designs",
+    title: "Privacy Policy & Zero-Upload File Architecture | Print Ready Designs",
     description:
-      "Strict zero-upload privacy architecture. Verify client-side data isolation directly in your browser network tab.",
+      "Read how Print Ready Designs processes uploaded documents and photos locally in browser memory, alongside our third-party hosting, font, and AdSense disclosures.",
+    images: ["/og-image.png"],
   },
 };
 

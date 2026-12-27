@@ -18,7 +18,7 @@ describe("Phase 1: Homepage SEO Optimization — Print Ready Designs", () => {
 
     test("layout metadata configures exact requested SEO title", () => {
       assert.ok(
-        layoutContent.includes("Print Ready Designs – Free Aadhaar/PAN Card Cropper, Passport Photo & Resume Maker"),
+        layoutContent.includes("Print Ready Designs – Free Passport Photo, ID Card Crop & Design Tools"),
         "layout metadata must contain the exact SEO title"
       );
     });
@@ -26,7 +26,7 @@ describe("Phase 1: Homepage SEO Optimization — Print Ready Designs", () => {
     test("layout metadata configures exact requested meta description", () => {
       assert.ok(
         layoutContent.includes(
-          "Crop e-Aadhaar, PAN, and Ration cards to PVC print size, create 35×45mm Indian passport photos, straighten crooked documents, and build ATS resumes. 100% browser-based with zero file uploads."
+          "Free browser-based tools for passport photos, Aadhaar & PAN card cropping, image resizing, document straightening, resumes, and printable designs. Zero file uploads."
         ),
         "layout metadata must contain the exact meta description"
       );
@@ -47,13 +47,13 @@ describe("Phase 1: Homepage SEO Optimization — Print Ready Designs", () => {
       assert.equal(h1Matches.length, 1, "Homepage must have strictly one H1");
     });
 
-    test("H1 contains the target text: Free Online Document Cropper, Passport Photo & Resume Maker", () => {
+    test("H1 contains the target text: Free Browser Tools for Photos, Documents & Printable Designs", () => {
       const h1Match = pageContent.match(/<h1[\s\S]*?<\/h1>/i);
       assert.ok(h1Match, "H1 tag must exist");
       const h1Text = h1Match[0].replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
       assert.equal(
         h1Text,
-        "Free Online Document Cropper, Passport Photo & Resume Maker",
+        "Free Browser Tools for Photos, Documents & Printable Designs",
         "H1 content must match the requested headline"
       );
     });
@@ -62,7 +62,7 @@ describe("Phase 1: Homepage SEO Optimization — Print Ready Designs", () => {
   describe("3. Homepage Introductory Content & Brand Identity", () => {
     test("homepage contains the exact requested introductory paragraph near hero", () => {
       const expectedIntro =
-        "Print Ready Designs offers fast, privacy-focused browser tools to crop ID cards, create passport photos, arrange photos on A4 and 4×6 sheets, remove image backgrounds, straighten documents and generate print-ready PDFs — without uploading your files to a server.";
+        "Print Ready Designs offers fast, browser-based tools to create passport photos, crop ID cards, resize and compress images, straighten documents, build resumes, design letterheads and question papers, and export print-ready PDFs — without uploading your files to a server.";
       assert.ok(
         pageContent.includes(expectedIntro),
         "Homepage must contain the exact introductory paragraph"
@@ -80,7 +80,7 @@ describe("Phase 1: Homepage SEO Optimization — Print Ready Designs", () => {
       assert.equal(website.name, "Print Ready Designs");
       assert.equal(website.url, "https://www.printreadydesigns.in");
       assert.ok(
-        website.description.includes("Crop e-Aadhaar, PAN, and Ration cards to PVC print size")
+        website.description.includes("Free browser-based tools for passport photos")
       );
 
       assert.ok(org, "Organization schema entity must be present");

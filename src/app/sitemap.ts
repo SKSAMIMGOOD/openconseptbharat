@@ -51,12 +51,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly",
       priority: 0.5,
     },
-    {
-      url: `${baseUrl}/settings`,
-      lastModified: defaultLastModified,
-      changeFrequency: "monthly",
-      priority: 0.5,
-    },
   ];
 
   const toolRoutes: MetadataRoute.Sitemap = TOOLS.map((tool) => ({
@@ -66,6 +60,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.9,
   }));
 
+  const dedicatedLandingRoutes: MetadataRoute.Sitemap = [
+    "/tools/voter-id-card-crop",
+    "/tools/wedding-card-maker",
+    "/tools/visiting-card-maker",
+  ].map((route) => ({
+    url: `${baseUrl}${route}`,
+    lastModified: defaultLastModified,
+    changeFrequency: "weekly",
+    priority: 0.8,
+  }));
+
   const guideRoutes: MetadataRoute.Sitemap = GUIDES.map((guide) => ({
     url: `${baseUrl}/guides/${guide.slug}`,
     lastModified: new Date(guide.updatedAt),
@@ -73,5 +78,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.8,
   }));
 
-  return [...coreRoutes, ...toolRoutes, ...guideRoutes];
+  return [...coreRoutes, ...toolRoutes, ...dedicatedLandingRoutes, ...guideRoutes];
 }

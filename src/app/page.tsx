@@ -131,12 +131,12 @@ export default function HomePage() {
 
             {/* Headline */}
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-surface-900 tracking-tight leading-[1.15]">
-              Free Online Document Cropper, <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-600 via-indigo-600 to-teal-600">Passport Photo &amp; Resume Maker</span>
+              Free Browser Tools for <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-600 via-indigo-600 to-teal-600">Photos, Documents &amp; Printable Designs</span>
             </h1>
 
             {/* Introductory Paragraph */}
             <p className="mt-5 text-base sm:text-lg text-surface-600 leading-relaxed max-w-2xl mx-auto">
-              Print Ready Designs offers fast, privacy-focused browser tools to crop ID cards, create passport photos, arrange photos on A4 and 4×6 sheets, remove image backgrounds, straighten documents and generate print-ready PDFs — without uploading your files to a server.
+              Print Ready Designs offers fast, browser-based tools to create passport photos, crop ID cards, resize and compress images, straighten documents, build resumes, design letterheads and question papers, and export print-ready PDFs — without uploading your files to a server.
             </p>
 
             {/* Actions: Primary Explore Tools & Secondary Privacy Information */}

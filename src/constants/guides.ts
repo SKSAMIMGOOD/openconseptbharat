@@ -403,7 +403,7 @@ export const GUIDES: GuideItem[] = [
       {
         question: "How do I compress the photo under 50 KB for online government portals?",
         answer:
-          "You can pass your cropped photo to our Free Advanced Photo Editor, set the target file size to 50 KB, and download an optimized JPEG that satisfies strict upload limits without visible blur.",
+          "You can pass your cropped photo to our Free Image Resizer & Compressor, set the target file size to 50 KB, and download an optimized JPEG that satisfies strict upload limits without visible blur.",
       },
     ],
     relatedTool: {
@@ -1417,6 +1417,373 @@ export const GUIDES: GuideItem[] = [
     relatedGuides: [
       "crop-aadhaar-card-pvc-printing",
       "indian-passport-size-photo-guide",
+    ],
+  },
+  {
+    slug: "resize-compress-photos-signatures-online",
+    title: "How to Resize & Compress Photos and Signatures for Online Forms",
+    seoTitle: "Resize & Compress Photos and Signatures to Exact KB | Print Ready Designs",
+    metaDescription:
+      "Learn how to crop, resize in px, cm, or mm, and compress passport photos and signatures to exact KB limits for online application forms directly in your browser.",
+    primaryKeyword: "resize and compress photo signature to kb online",
+    category: "Passport Photos",
+    readTime: "5 min read",
+    publishedAt: "2026-12-27",
+    updatedAt: "2026-12-27",
+    author: "Print Ready Designs Editorial Team",
+    summary:
+      "Step-by-step workflow to crop signatures, convert cm/mm dimensions into exact pixels using DPI, and compress JPEG or WebP files to fit strict online form KB limits.",
+    introduction:
+      "Online job, university, and passport portals frequently reject photo and signature uploads due to strict pixel dimensions or file-size thresholds (such as 20 KB to 50 KB). Always check the latest official instructions on the portal you are applying to, then use a single-pass browser resizer to hit those exact specifications without sending personal images to a remote server.",
+    keySpecs: [
+      { label: "Dimension Units", value: "Pixels (px), Millimeters (mm), Centimeters (cm), Inches" },
+      { label: "DPI Presets", value: "72, 150, 200, 300, 600, or custom DPI" },
+      { label: "Compression Modes", value: "Maximum KB limit or Min–Max KB range" },
+      { label: "Output Formats", value: "JPEG, PNG (lossless), WebP" },
+    ],
+    steps: [
+      {
+        stepNumber: 1,
+        title: "Check the Portal's Official Specifications",
+        description:
+          "Note the required width, height, unit (px or cm/mm), DPI, file format (usually JPG/JPEG), and minimum/maximum KB range from your application instructions.",
+      },
+      {
+        stepNumber: 2,
+        title: "Crop Tightly Around Your Photo or Signature",
+        description:
+          "Open the Free Image Resizer & Compressor, upload your image, and enable Crop with 8 adjustable handles to trim excess white space around a scanned signature or portrait.",
+        tip: "Cropping margins first prevents small text or signature strokes from shrinking unnecessarily when resized.",
+      },
+      {
+        stepNumber: 3,
+        title: "Set Exact Dimensions & DPI",
+        description:
+          "Enable Resize, select px, cm, mm, or inch, choose your DPI (e.g., 300 DPI for physical units), and enter the exact Width and Height.",
+      },
+      {
+        stepNumber: 4,
+        title: "Compress to Target KB & Inspect Clarity",
+        description:
+          "Choose JPEG or WebP, enter your maximum KB or KB range, and inspect the output preview and validation summary before downloading.",
+        tip: "If a PNG exceeds your KB limit, switch to JPEG because PNG is lossless and ignores quality sliders.",
+      },
+    ],
+    commonMistakes: [
+      {
+        mistake: "Trying to compress a PNG to 20 KB",
+        fix: "PNG uses lossless encoding. Switch the output format to JPEG or WebP when a strict KB limit is required.",
+      },
+      {
+        mistake: "Re-compressing an already compressed thumbnail",
+        fix: "Always upload your original high-resolution photo or scan; the tool renders in a single pass from the original source.",
+      },
+      {
+        mistake: "Locking aspect ratio when a form requires exact non-proportional pixels",
+        fix: "If a portal mandates exact pixel width and height that differ slightly from your photo's ratio, crop to that target ratio first before resizing.",
+      },
+    ],
+    faqs: [
+      {
+        question: "How are cm or mm converted to pixels?",
+        answer:
+          "Pixels = (millimeters / 25.4) × DPI. For example, 3.5 × 4.5 cm at 300 DPI equals 413 × 531 pixels.",
+      },
+      {
+        question: "Can compressing to a very small KB limit reduce sharpness?",
+        answer:
+          "Yes. Extreme KB limits require stronger JPEG/WebP compression. Always zoom in on the processed preview to verify that your face or signature remains clear.",
+      },
+      {
+        question: "Are my photos or signatures uploaded to any server during resizing?",
+        answer:
+          "No. Cropping, pixel resizing, and KB compression execute strictly in your browser memory with zero file uploads.",
+      },
+    ],
+    relatedTool: {
+      id: "image-resizer-compressor",
+      name: "Free Image Resizer & Compressor",
+      route: "/tools/image-resizer-compressor",
+      description: "Crop, resize in px/cm/mm, and compress images to exact KB limits in browser memory.",
+      badge: "Universal",
+    },
+    relatedGuides: [
+      "indian-passport-size-photo-guide",
+      "print-multiple-passport-photos-a4",
+    ],
+  },
+  {
+    slug: "create-company-school-letterhead-online",
+    title: "How to Create a Company or School Letterhead with Your Logo",
+    seoTitle: "How to Create a Letterhead Online with Logo (A4 & Letter PDF) | Print Ready Designs",
+    metaDescription:
+      "Step-by-step guide to designing a business, school, or organization letterhead online with 8 editable templates, custom logos, brand colors, and PDF or PNG export.",
+    primaryKeyword: "how to create company letterhead online",
+    category: "Document Processing",
+    readTime: "4 min read",
+    publishedAt: "2026-12-27",
+    updatedAt: "2026-12-27",
+    author: "Print Ready Designs Editorial Team",
+    summary:
+      "Design professional business, shop, school, and organization letterheads across A4, US Letter, A5, or custom sizes with real-time Organization Details sync and logo uploads.",
+    introduction:
+      "Official correspondence for businesses, clinics, schools, and NGOs looks far more credible on a clean, consistent letterhead. Instead of wrestling with word-processor margins, you can pick an editable template, enter your organization details once, upload your logo, and export a full-page PDF or 300 DPI PNG directly in your browser.",
+    keySpecs: [
+      { label: "Paper Sizes", value: "ISO A4 (210 × 297 mm), US Letter, ISO A5, 8×10 in, Custom" },
+      { label: "Orientations", value: "Portrait & Landscape" },
+      { label: "Logo Formats", value: "PNG, JPG, WebP, SVG" },
+      { label: "Export Options", value: "Full-page PDF, 72/150/300/600 DPI PNG & JPEG, Direct Print" },
+    ],
+    steps: [
+      {
+        stepNumber: 1,
+        title: "Open Letterhead Maker & Pick a Template",
+        description:
+          "Launch the Free Letterhead Maker and choose from 8 templates (Corporate Blue, Emerald Wave, Royal Navy & Gold, Minimal Professional, Crimson Executive, Academic Classic, Modern Geometric, Green Institutional) or start from a blank canvas.",
+      },
+      {
+        stepNumber: 2,
+        title: "Select Paper Size & Orientation",
+        description:
+          "Keep ISO A4 Portrait or switch to US Letter, A5, Executive 8×10 in, Landscape, or custom millimeter dimensions.",
+      },
+      {
+        stepNumber: 3,
+        title: "Fill Organization Details & Upload Logo",
+        description:
+          "Enter your organization name, tagline, address, phone, email, website, reference/date labels, and GSTIN/registration number, then upload your logo.",
+        tip: "Use a transparent PNG or crisp SVG logo for the cleanest header integration.",
+      },
+      {
+        stepNumber: 4,
+        title: "Customize Brand Colors & Export PDF or PNG",
+        description:
+          "Adjust primary and secondary brand colors, optionally fine-tune layers in Advanced Design, and download your full-page PDF or 300 DPI PNG.",
+      },
+    ],
+    commonMistakes: [
+      {
+        mistake: "Using a low-resolution screenshot as a company logo",
+        fix: "Upload a high-resolution PNG or vector SVG so the logo stays sharp in 300 DPI prints and PDFs.",
+      },
+      {
+        mistake: "Choosing US Letter when your office printer uses A4 paper",
+        fix: "Match the paper size selector (ISO A4, US Letter, or A5) to the physical sheets loaded in your printer tray.",
+      },
+      {
+        mistake: "Placing body contact details too close to the outer page edge",
+        fix: "Keep header and footer text within the safe margin guides so desktop inkjet and laser printers do not clip lines.",
+      },
+    ],
+    faqs: [
+      {
+        question: "Are my uploaded logos and organization details sent to a server?",
+        answer:
+          "No. All logo uploads, canvas edits, and PDF/PNG exports run locally in your browser memory.",
+      },
+      {
+        question: "Can I download my letterhead in formats other than A4?",
+        answer:
+          "Yes. In addition to ISO A4, you can choose US Letter, ISO A5, Executive 8×10 in, Landscape orientation, or custom millimeter sizes.",
+      },
+      {
+        question: "Can I edit the template colors and fonts after filling Organization Details?",
+        answer:
+          "Yes. You can adjust primary and secondary brand colors in the Organization Details panel or switch to Advanced Design for full layer and font control.",
+      },
+    ],
+    relatedTool: {
+      id: "letterhead-maker",
+      name: "Free Letterhead Maker",
+      route: "/tools/letterhead-maker",
+      description: "Create customizable business and school letterheads with PDF and PNG download.",
+      badge: "PDF & PNG",
+    },
+    relatedGuides: [
+      "design-school-college-project-front-page",
+      "create-ats-friendly-resume",
+    ],
+  },
+  {
+    slug: "design-school-college-project-front-page",
+    title: "How to Design a School or College Project Cover Page (A4)",
+    seoTitle: "How to Design a School & College Project Cover Page (A4 PDF) | Print Ready Designs",
+    metaDescription:
+      "Create A4 school project front pages, college assignment covers, and practical file title sheets in 15 languages with Quick Edit, borders, logos, and PDF download.",
+    primaryKeyword: "how to design school project cover page",
+    category: "Education Tools",
+    readTime: "4 min read",
+    publishedAt: "2026-12-27",
+    updatedAt: "2026-12-27",
+    author: "Print Ready Designs Editorial Team",
+    summary:
+      "Build clean A4 project front pages and practical file covers with 16 templates, 15-language typing, Quick Edit form sync, Ink Saver Mode, and 1:1 A4 PDF export.",
+    introduction:
+      "Whether you are submitting a school science project, a college practical file, or a university assignment, a neat A4 front page sets the tone for your report. With Quick Edit and 16 ready-made templates, you can format your institution header, topic, and student details in minutes without losing text when switching styles.",
+    keySpecs: [
+      { label: "Standard Size", value: "ISO A4 Portrait (210 × 297 mm) with safe binding margins" },
+      { label: "Templates", value: "16 editable A4 templates across school & college themes" },
+      { label: "Languages", value: "15 languages with offline phonetic typing" },
+      { label: "Print Modes", value: "Full-color or Ink Saver Mode + 1:1 A4 PDF" },
+    ],
+    steps: [
+      {
+        stepNumber: 1,
+        title: "Choose a Project Cover Template",
+        description:
+          "Open Project Cover Maker and pick one of 16 A4 templates suited for school, science, mathematics, geography, computer science, or formal university submissions.",
+      },
+      {
+        stepNumber: 2,
+        title: "Fill Quick Edit Details",
+        description:
+          "Enter your school or college name, academic session, subject, project topic, student name, class, roll number, and teacher submission details.",
+      },
+      {
+        stepNumber: 3,
+        title: "Add Logo, Photo & Language Styling",
+        description:
+          "Upload your school emblem or student photo into the placeholders, switch among 15 supported languages if needed, or customize curved headings and borders in Advanced Design.",
+      },
+      {
+        stepNumber: 4,
+        title: "Export 1:1 A4 PDF or PNG",
+        description:
+          "Optionally toggle Ink Saver Mode for black-and-white printing, then download an exact 210 × 297 mm A4 PDF or high-resolution PNG.",
+      },
+    ],
+    commonMistakes: [
+      {
+        mistake: "Printing with Shrink-to-Fit enabled",
+        fix: "Select Actual Size / 100% Scale when printing the A4 PDF so binding margins remain accurate.",
+      },
+      {
+        mistake: "Printing heavy dark backgrounds on black-and-white printers",
+        fix: "Toggle Ink Saver Mode before exporting if you plan to print on a monochrome or economy inkjet printer.",
+      },
+      {
+        mistake: "Ignoring the left-side binding margin for spiral or stick files",
+        fix: "Keep decorative borders and text inside the template's calibrated safe area so hole-punching or binding does not cover your title.",
+      },
+    ],
+    faqs: [
+      {
+        question: "Will switching templates erase my student details?",
+        answer:
+          "No. Quick Edit preserves your institution, subject, topic, student details, and uploaded images when switching templates.",
+      },
+      {
+        question: "Can I create project covers in Bengali, Hindi, or other Indian languages?",
+        answer:
+          "Yes. Both Design Language and Typing Language support 15 languages with offline phonetic typing.",
+      },
+      {
+        question: "What paper size do Project Cover Maker exports use?",
+        answer:
+          "All 16 project cover templates are calibrated to standard ISO A4 portrait dimensions (210 × 297 mm) with 1:1 PDF scaling.",
+      },
+    ],
+    relatedTool: {
+      id: "project-cover-maker",
+      name: "Free School & College Project Cover Maker",
+      route: "/tools/project-cover-maker",
+      description: "Design A4 school and college project covers in 15 languages with PDF/PNG export.",
+      badge: "A4 Print Ready",
+    },
+    relatedGuides: [
+      "how-to-make-question-paper-online-free",
+      "create-company-school-letterhead-online",
+    ],
+  },
+  {
+    slug: "create-print-family-tree-chart-online",
+    title: "How to Create and Print a Multi-Generation Family Tree (Vanshavali)",
+    seoTitle: "How to Create and Print a Family Tree Chart Online | Print Ready Designs",
+    metaDescription:
+      "Step-by-step guide to creating multi-generation family genealogy charts (Vanshavali) with Smart Auto layouts, manual box editing, Bengali/Hindi typing, and PDF export.",
+    primaryKeyword: "how to create and print a family tree chart",
+    category: "Document Processing",
+    readTime: "5 min read",
+    publishedAt: "2026-12-27",
+    updatedAt: "2026-12-27",
+    author: "Print Ready Designs Editorial Team",
+    summary:
+      "Build clear, multi-generation family genealogy charts (Vanshavali / বংশলতিকা / वंशावली) with Smart Auto landscape layout, Bengali/Hindi phonetic typing, and A4/A3 PDF export.",
+    introduction:
+      "Preparing a multi-generation family genealogy chart for family records or administrative documentation can quickly become messy in manual drawing apps. Using a structured family tree workspace with Smart Auto branch arrangement lets you focus on accurate names and relationships while keeping connectors clean and printable.",
+    keySpecs: [
+      { label: "Paper Sizes", value: "A4, A3, Legal, Custom (Portrait & Landscape)" },
+      { label: "Layout Engine", value: "Smart Auto branch folding + manual drag/resize" },
+      { label: "Languages", value: "English, Bengali, Hindi UI + Unicode phonetic typing" },
+      { label: "Backups & Exports", value: "PDF, 150/300/600 DPI PNG/ZIP, .project.json" },
+    ],
+    steps: [
+      {
+        stepNumber: 1,
+        title: "Add the Starting Ancestor",
+        description:
+          "Open Free Family Tree Maker, optionally estimate family size in Plan Your Family Tree, and enter the starting ancestor's name and optional dates or remarks.",
+      },
+      {
+        stepNumber: 2,
+        title: "Add Relatives Sequentially",
+        description:
+          "Use the Add Relative window to add parents, spouses, sons, daughters, and siblings while watching the live tree update.",
+      },
+      {
+        stepNumber: 3,
+        title: "Adjust Paper, Template & Language",
+        description:
+          "Let Smart Auto select Landscape for 10+ planned members or choose A4/A3 paper, formal monochrome templates, address blocks, and English, Bengali, or Hindi labels.",
+      },
+      {
+        stepNumber: 4,
+        title: "Export Printable PDF or Save Project Backup",
+        description:
+          "Download a single-page or multipage PDF or high-DPI PNG, and save a .project.json backup if you plan to edit the tree later.",
+      },
+    ],
+    commonMistakes: [
+      {
+        mistake: "Squeezing 20+ members onto Portrait A4",
+        fix: "Use Landscape orientation or A3 paper size (or multipage pagination) so member boxes remain readable when printed.",
+      },
+      {
+        mistake: "Forgetting to save an editable project backup before closing the tab",
+        fix: "Click Save Project to download a .project.json file if you expect to add relatives or update dates later.",
+      },
+      {
+        mistake: "Using a genealogy chart as a substitute for a government-issued certificate",
+        fix: "Use the chart strictly for personal records or user-prepared supporting documentation alongside official applications.",
+      },
+    ],
+    faqs: [
+      {
+        question: "Does this tool issue an official legal heir certificate?",
+        answer:
+          "No. It creates user-prepared family genealogy charts for personal or supporting documentation only and does not determine legal heirs or issue government-certified documents.",
+      },
+      {
+        question: "Can I create a family tree in Bengali or Hindi?",
+        answer:
+          "Yes. Full localized labels are available for English, Bengali, and Hindi, with built-in phonetic typing for names and notes.",
+      },
+      {
+        question: "Is my family tree data uploaded or stored on a server?",
+        answer:
+          "No. All genealogy members, relationships, and PDF/PNG exports run strictly in browser memory with zero server uploads.",
+      },
+    ],
+    relatedTool: {
+      id: "family-tree-maker",
+      name: "Free Family Tree Maker",
+      route: "/family-tree-maker",
+      description: "Create printable multi-generation family genealogy charts locally in your browser.",
+      badge: "Free",
+    },
+    relatedGuides: [
+      "crop-aadhaar-card-pvc-printing",
+      "create-company-school-letterhead-online",
     ],
   },
 ];

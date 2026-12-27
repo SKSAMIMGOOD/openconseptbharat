@@ -13,17 +13,9 @@ export function getWebsiteStructuredData(baseUrl = SITE_URL) {
         "url": baseUrl,
         "name": "Print Ready Designs",
         "description":
-          "Crop e-Aadhaar, PAN, and Ration cards to PVC print size, create 35×45mm Indian passport photos, straighten crooked documents, and build ATS resumes. 100% browser-based with zero file uploads.",
+          "Free browser-based tools for passport photos, Aadhaar & PAN card cropping, image resizing, document straightening, resumes, and printable designs. Zero file uploads.",
         "publisher": {
           "@id": `${baseUrl}/#organization`,
-        },
-        "potentialAction": {
-          "@type": "SearchAction",
-          "target": {
-            "@type": "EntryPoint",
-            "urlTemplate": `${baseUrl}/tools?q={search_term_string}`,
-          },
-          "query-input": "required name=search_term_string",
         },
       },
       {
@@ -37,6 +29,11 @@ export function getWebsiteStructuredData(baseUrl = SITE_URL) {
           "width": 50,
           "height": 50,
         },
+        "contactPoint": {
+          "@type": "ContactPoint",
+          "email": "socialmediasamim@gmail.com",
+          "contactType": "customer support",
+        },
       },
     ],
   };
@@ -47,6 +44,11 @@ export function getToolSoftwareApplicationData(tool: ToolMetadata, baseUrl = SIT
   const isProjectCoverMaker = tool.id === "project-cover-maker";
   const isLetterheadMaker = tool.id === "letterhead-maker";
   const isFamilyTreeMaker = tool.id === "family-tree-maker";
+  const isDesignApp =
+    isProjectCoverMaker ||
+    isLetterheadMaker ||
+    tool.id === "design-studio" ||
+    tool.id === "bulk-id-card-maker";
   return {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
@@ -57,7 +59,7 @@ export function getToolSoftwareApplicationData(tool: ToolMetadata, baseUrl = SIT
     "operatingSystem": "All modern web browsers (Chrome, Edge, Firefox, Safari)",
     "applicationCategory": isQuestionPaperMaker
       ? "EducationalApplication"
-      : isProjectCoverMaker || isLetterheadMaker
+      : isDesignApp
         ? "DesignApplication"
         : tool.category === "utilities"
           ? "BusinessApplication"
@@ -96,9 +98,9 @@ export function getLetterheadMakerWebPageData(baseUrl = SITE_URL) {
     "@type": "WebPage",
     "@id": `${pageUrl}#webpage`,
     "url": pageUrl,
-    "name": "Free Letterhead Maker Online – PDF & PNG Download",
+    "name": "Free Letterhead Maker – Printable Templates",
     "description":
-      "Create professional letterheads with free editable templates, custom logos, brand colors and flexible paper sizes. Customize, download PDF or PNG, and print online.",
+      "Create business, school, and organization letterheads with 8 editable templates, custom logos, brand colors, and A4, Letter, A5, or custom sizes. Download PDF or PNG free.",
     "inLanguage": "en-IN",
     "isPartOf": {
       "@id": `${cleanBase}/#website`,
@@ -123,9 +125,9 @@ export function getProjectCoverWebPageData(baseUrl = SITE_URL) {
     "@type": "WebPage",
     "@id": `${pageUrl}#webpage`,
     "url": pageUrl,
-    "name": "Free School & College Project Cover Maker Online",
+    "name": "Free School & College Project Cover Maker",
     "description":
-      "Create school project front pages, college assignment covers and practical file covers online. Customize A4 templates and download print-ready PDF or PNG files for free.",
+      "Create A4 school project front pages, college assignment covers, and practical file title sheets. Customize 16 templates in 15 languages and download print-ready PDF or PNG.",
     "inLanguage": "en-IN",
     "isPartOf": {
       "@id": `${cleanBase}/#website`,
@@ -150,9 +152,9 @@ export function getQuestionPaperWebPageData(baseUrl = SITE_URL) {
     "@type": "WebPage",
     "@id": `${pageUrl}#webpage`,
     "url": pageUrl,
-    "name": "Free Question Paper Maker Online – Create Exam & Test Papers",
+    "name": "Free Online Question Paper Maker – PDF Export",
     "description":
-      "Create, type and design question papers online. Free exam paper maker for teachers with multilingual typing, math equations, templates and PDF download.",
+      "Create school, college, and university exam papers with 16 question types, 6 templates, 15 languages, math equations, answer keys, and print-ready PDF, PNG, or ZIP export.",
     "inLanguage": "en-IN",
     "isPartOf": {
       "@id": `${cleanBase}/#website`,
@@ -177,9 +179,40 @@ export function getFamilyTreeWebPageData(baseUrl = SITE_URL) {
     "@type": "WebPage",
     "@id": `${pageUrl}#webpage`,
     "url": pageUrl,
-    "name": "Free Family Tree Maker Online – Create Family Charts",
+    "name": "Free Family Tree Maker – Printable Templates",
     "description":
-      "Create personalized family genealogy charts with smart automatic layouts, manual editing and multilingual typing online for free.",
+      "Create multi-generation family genealogy charts with smart automatic layouts, manual box editing, multilingual phonetic typing, and print-ready A4/A3 PDF or PNG export.",
+    "inLanguage": "en-IN",
+    "isPartOf": {
+      "@id": `${cleanBase}/#website`,
+    },
+    "publisher": {
+      "@id": `${cleanBase}/#organization`,
+    },
+    "breadcrumb": {
+      "@id": `${pageUrl}#breadcrumb`,
+    },
+    "mainEntity": {
+      "@id": `${pageUrl}#software`,
+    },
+  };
+}
+
+export function getLandingPageWebPageData(options: {
+  path: string;
+  name: string;
+  description: string;
+  baseUrl?: string;
+}) {
+  const cleanBase = (options.baseUrl || SITE_URL).replace(/\/+$/, "");
+  const pageUrl = `${cleanBase}${options.path}`;
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "@id": `${pageUrl}#webpage`,
+    "url": pageUrl,
+    "name": options.name,
+    "description": options.description,
     "inLanguage": "en-IN",
     "isPartOf": {
       "@id": `${cleanBase}/#website`,

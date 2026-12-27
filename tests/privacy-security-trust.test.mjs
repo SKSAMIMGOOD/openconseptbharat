@@ -74,13 +74,13 @@ describe("Phase 5: Privacy, Security & Trust Optimization Test Suite", () => {
       assert.ok(titles.some((t) => t.includes("Zero Document Uploads")));
       assert.ok(titles.some((t) => t.includes("No Cloud Storage")));
       assert.ok(titles.some((t) => t.includes("Ephemeral Document Memory")));
-      assert.ok(titles.some((t) => t.includes("Zero Behavioral Trackers")));
+      assert.ok(titles.some((t) => t.includes("Zero Document Profiling")));
       assert.ok(titles.some((t) => t.includes("Client-Side WebAssembly")));
       assert.ok(titles.some((t) => t.includes("Transparent Local Storage")));
     });
 
-    test("TOOL_PRIVACY_MATRIX covers all 10 tools with zero upload verification", () => {
-      assert.strictEqual(TOOL_PRIVACY_MATRIX.length, 10);
+    test("TOOL_PRIVACY_MATRIX covers all 19 tools with zero upload verification", () => {
+      assert.strictEqual(TOOL_PRIVACY_MATRIX.length, 19);
       const expectedIds = [
         "aadhaar-card-crop",
         "pan-card-crop",

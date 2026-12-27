@@ -58,9 +58,9 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
   "aadhaar-card-crop": {
     toolId: "aadhaar-card-crop",
     h1: "Free Online e-Aadhaar Card Cropper – PVC Card Print Size",
-    seoTitle: "Free e-Aadhaar Card Cropper Online – PVC Print Size PDF Tool | Print Ready Designs",
+    seoTitle: "Free Aadhaar Card Cropper – Print Ready PVC PDF | Print Ready Designs",
     metaDescription:
-      "Crop e-Aadhaar PDF letters into standard PVC wallet card size (85.6 × 53.98 mm). Local password unlock, front & back separation, 300 DPI A4 print PDF export with zero server uploads.",
+      "Crop UIDAI e-Aadhaar PDFs and scans to standard PVC wallet card size (85.6 × 53.98 mm). Local password unlock, front/back alignment, and 300 DPI A4 print PDF export.",
     primaryKeyword: "e-Aadhaar card cropper online",
     keywords: [
       "e-Aadhaar card cropper online",
@@ -152,9 +152,9 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
   "pan-card-crop": {
     toolId: "pan-card-crop",
     h1: "Free Online PAN Card Crop Tool – NSDL & UTI Card Size",
-    seoTitle: "Free PAN Card Crop Tool Online – NSDL & UTI PVC Print Size | Print Ready Designs",
+    seoTitle: "Free PAN Card Cropper Online – NSDL & UTI PVC Size | Print Ready Designs",
     metaDescription:
-      "Crop NSDL and UTIITSL e-PAN cards or scanned photos to standard ISO ID-1 PVC wallet card size (85.6 × 53.98 mm). Local password unlock, signature clarity boost, and 300 DPI print-ready PDF export.",
+      "Crop NSDL and UTIITSL e-PAN PDFs or scanned cards to standard ISO ID-1 card size (85.6 × 53.98 mm). Local DOB unlock, signature clarity boost, and A4 print PDF export.",
     primaryKeyword: "PAN card crop tool online",
     keywords: [
       "PAN card crop tool online",
@@ -217,6 +217,12 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
     ],
     relatedTools: [
       {
+        toolId: "voter-id-card-crop",
+        title: "Free Voter ID Card Cropper",
+        href: "/tools/voter-id-card-crop",
+        description: "Dedicated e-EPIC Voter ID cropper for standard ISO ID-1 PVC card printing.",
+      },
+      {
         toolId: "aadhaar-card-crop",
         title: "Free Aadhaar Card Crop Tool",
         href: "/tools/aadhaar-card-crop",
@@ -246,9 +252,9 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
   "ration-card-crop": {
     toolId: "ration-card-crop",
     h1: "Free Online Digital Ration Card Crop Tool",
-    seoTitle: "Free Digital Ration Card Cropper Online – PVC & Lamination Print Size | Print Ready Designs",
+    seoTitle: "Ration Card Cropper & Print Layout Maker | Print Ready Designs",
     metaDescription:
-      "Crop digital Ration Card PDFs and slips into standard pocket or wallet card print layouts. Contrast enhancement for thermal text, barcode retention, and direct A4 print PDF export.",
+      "Crop digital Ration Card PDFs and slips into clean wallet or folding pocket layouts. Contrast enhancement for faded thermal text and direct A4 print PDF export.",
     primaryKeyword: "digital ration card PVC print",
     keywords: [
       "digital ration card PVC print",
@@ -310,6 +316,12 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
     ],
     relatedTools: [
       {
+        toolId: "voter-id-card-crop",
+        title: "Free Voter ID Card Cropper",
+        href: "/tools/voter-id-card-crop",
+        description: "Dedicated e-EPIC Voter ID cropper for standard ISO ID-1 PVC card printing.",
+      },
+      {
         toolId: "aadhaar-card-crop",
         title: "Free Aadhaar Card Crop Tool",
         href: "/tools/aadhaar-card-crop",
@@ -339,9 +351,9 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
   "photo-studio": {
     toolId: "photo-studio",
     h1: "Free Indian Passport Size Photo Maker – 35×45mm",
-    seoTitle: "Indian Passport Photo Maker (35×45mm) & A4 Print Sheet | Print Ready Designs",
+    seoTitle: "Free Passport Size Photo Maker Online (35×45mm) | Print Ready Designs",
     metaDescription:
-      "Create official Indian passport photos (35×45mm), visa portraits, and stamp-size prints online for free. Custom backdrops, 70-80% face framing, Name & Date imprint, and 300 DPI print sheets.",
+      "Create 35×45mm Indian passport photos, visa portraits, and stamp-size prints in your browser. Biometric framing guides, solid backdrops, and optional Name & Date imprint.",
     primaryKeyword: "Indian passport size photo maker 35x45mm",
     keywords: [
       "Indian passport size photo maker 35x45mm",
@@ -433,9 +445,9 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
   "multiple-photo-maker": {
     toolId: "multiple-photo-maker",
     h1: "Free Multiple Passport Photo Maker – A4 & 4×6 Sheets",
-    seoTitle: "Free Passport Photo Sheet Maker – A4 & 4×6 Printing | Print Ready Designs",
+    seoTitle: "Passport Photo Sheet Maker – A4, 4×6 & 5×7 Sheets | Print Ready Designs",
     metaDescription:
-      "Arrange multiple passport photos on standard A4, 4×6, and 5×7 inch print sheets online for free. Custom spacing, cutting guide marks, true 1:1 scale calibration, and direct 300 DPI print export.",
+      "Arrange multiple passport photo copies on A4, 4×6, or 5×7 inch print sheets. Customize copy count, spacing, and cutting guide lines with 300 DPI print-ready export.",
     primaryKeyword: "passport photo sheet maker A4 4x6",
     keywords: [
       "passport photo sheet maker A4 4x6",
@@ -527,9 +539,9 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
   "document-straightener": {
     toolId: "document-straightener",
     h1: "Free Online Document Straightener – Perspective Correction Tool",
-    seoTitle: "Online Document Straightener – Fix Tilted Photos & Create PDF | Print Ready Designs",
+    seoTitle: "Free Document Straightener & Perspective Crop | Print Ready Designs",
     metaDescription:
-      "Straighten crooked, tilted, and perspective-distorted document photos online. Interactive 4-corner perspective correction, contrast enhancement, and PDF export.",
+      "Fix crooked, tilted, and perspective-distorted document photos using 4-corner homography and a 3× magnifier loupe. Export straightened PNG or print-ready A4 PDF.",
     primaryKeyword: "online document straightener",
     keywords: [
       "online document straightener",
@@ -628,9 +640,9 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
   "background-remover": {
     toolId: "background-remover",
     h1: "Free Online AI Background Remover",
-    seoTitle: "Free AI Image Background Remover Online – Print Ready Designs",
+    seoTitle: "Free Image Background Remover Online – Local AI | Print Ready Designs",
     metaDescription:
-      "Remove image backgrounds 100% free with local in-browser AI neural networks. Clean edge detection around hair & clothing, transparent PNG download, solid backdrops, and zero server uploads.",
+      "Remove image backgrounds in your browser using on-device AI neural networks. Export transparent PNGs or apply solid white and light blue backdrops with zero file uploads.",
     primaryKeyword: "free AI image background remover",
     keywords: [
       "free AI image background remover",
@@ -722,9 +734,9 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
   "resume-maker": {
     toolId: "resume-maker",
     h1: "Free ATS-Friendly Resume & CV Maker",
-    seoTitle: "Free ATS-Friendly Resume Maker Online India – PDF Builder | Print Ready Designs",
+    seoTitle: "Free Resume & CV Maker – Download Vector PDF | Print Ready Designs",
     metaDescription:
-      "Build clean, modern, ATS-friendly resumes online for free. Real-time preview, ATS-optimized layout templates, structured job sections, and instant client-side vector PDF generation.",
+      "Create clean, structured resumes and CVs online without sign-up. Live side-by-side preview, ATS-friendly linear layouts, local draft saving, and instant vector PDF download.",
     primaryKeyword: "free ATS-friendly resume maker online India",
     keywords: [
       "free ATS-friendly resume maker online India",
@@ -815,21 +827,21 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
 
   "photo-editor": {
     toolId: "photo-editor",
-    h1: "Free Online Advanced Photo Editor",
-    seoTitle: "Free Advanced Photo Editor Online – Crop, Adjust & Compress | Print Ready Designs",
+    h1: "Free Online Photo Editor – Crop, Adjust & Enhance",
+    seoTitle: "Free Online Photo Editor – Crop, Rotate & Enhance | Print Ready Designs",
     metaDescription:
-      "Free online photo editor for cropping, rotating, tone adjustments, and compressing pictures to exact file size limits (under 20KB, 50KB, 100KB) directly in browser memory.",
-    primaryKeyword: "free online photo editor crop compress",
+      "Crop, rotate, flip, and adjust brightness, contrast, saturation, and sharpness directly in browser memory. Export tuned JPEG, PNG, or WebP photos with zero uploads.",
+    primaryKeyword: "free online photo editor crop enhance",
     keywords: [
-      "free online photo editor crop compress",
-      "compress photo to 50kb online",
-      "crop photo for exam application",
+      "free online photo editor",
+      "crop and rotate photo online",
+      "adjust photo brightness contrast online",
       "online image tone adjustment",
-      "privacy photo editor browser memory",
-      "compress picture for government portal",
+      "photo sharpness and saturation editor",
+      "browser photo editor",
     ],
     intro:
-      "Crop, rotate, enhance tone, and compress photos to exact file size limits (e.g., under 20KB, 50KB, or 100KB for government job portals) directly in your web browser. Enjoy non-destructive adjustments, high-precision canvas rendering, and zero server uploads.",
+      "Crop, rotate, flip, and enhance photo brightness, contrast, saturation, and sharpness directly in your web browser. Enjoy non-destructive visual adjustments, aspect-ratio cropping, and instant JPEG, PNG, or WebP export with zero server uploads.",
     howToUse: [
       {
         step: 1,
@@ -851,16 +863,16 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
       },
       {
         step: 4,
-        title: "Compress to Exact KB Size",
+        title: "Choose Format, Quality & Download",
         description:
-          "Select a target file size (e.g., under 50KB for UPSC, SSC, or college admissions) and download your optimized image instantly.",
+          "Select JPEG, PNG, or WebP output, adjust visual quality, and download your edited photo directly from browser memory.",
       },
     ],
     faqs: [
       {
-        question: "Can I compress photos to meet government portal upload limits?",
+        question: "What visual edits can I make in the Online Photo Editor?",
         answer:
-          "Yes. Many government job portals (such as SSC, UPSC, State PSCs, and banking exams) mandate photos below 50 KB or 20 KB. Our built-in compressor allows you to hit exact target file size thresholds while preserving maximum clarity.",
+          "You can crop to freeform or fixed aspect ratios, rotate or flip orientation, and fine-tune brightness, contrast, saturation, and sharpness with live preview. If you need exact pixel/cm dimensions or a strict KB limit for an online application form, use our dedicated Image Resizer & Compressor.",
       },
       {
         question: "Are image adjustments non-destructive?",
@@ -880,6 +892,12 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
     ],
     relatedTools: [
       {
+        toolId: "image-resizer-compressor",
+        title: "Free Image Resizer & Compressor",
+        href: "/tools/image-resizer-compressor",
+        description: "Resize images in px, mm, cm, or inches and compress to exact KB limits for forms.",
+      },
+      {
         toolId: "photo-studio",
         title: "Free Passport Photo Studio",
         href: "/tools/photo-studio",
@@ -897,21 +915,15 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
         href: "/tools/multiple-photo-maker",
         description: "Tile multiple passport photo copies on A4 and 4×6 print sheets.",
       },
-      {
-        toolId: "document-straightener",
-        title: "Free Document Straightener",
-        href: "/tools/document-straightener",
-        description: "Fix tilted mobile camera snapshots of documents using 4-corner perspective unwarping.",
-      },
     ],
   },
 
   "document-studio": {
     toolId: "document-studio",
-    h1: "Free Online Document Studio – All-in-One ID & Certificate Cropper",
-    seoTitle: "Free Document Studio Online – Crop Voter ID, PAN, Aadhaar & Custom Docs | Print Ready Designs",
+    h1: "Online Document Cropper & Print Layout Tool",
+    seoTitle: "Online Document Cropper & Print Layout Tool | Print Ready Designs",
     metaDescription:
-      "All-in-one browser workspace for cropping and printing Voter ID (e-EPIC), PAN, Aadhaar, Ration cards, and custom ID certificates. Dual-side canvas, password unlock, and print-ready A4 PDF export.",
+      "Crop and prepare Voter ID (e-EPIC), Aadhaar, PAN, Ration cards, and custom documents in one dual-side workspace. Local PDF password unlock and 300 DPI A4 print export.",
     primaryKeyword: "document studio crop id cards online",
     keywords: [
       "document studio crop id cards online",
@@ -974,6 +986,12 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
     ],
     relatedTools: [
       {
+        toolId: "voter-id-card-crop",
+        title: "Free Voter ID Card Cropper",
+        href: "/tools/voter-id-card-crop",
+        description: "Dedicated e-EPIC Voter ID cropper for standard ISO ID-1 PVC card printing.",
+      },
+      {
         toolId: "aadhaar-card-crop",
         title: "Free Aadhaar Card Crop Tool",
         href: "/tools/aadhaar-card-crop",
@@ -1002,10 +1020,10 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
   "raw-image-to-pdf": {
     toolId: "raw-image-to-pdf",
     canonicalPath: "/tools/whatsapp-image-to-clean-pdf",
-    h1: "Free WhatsApp Image to PDF Converter",
-    seoTitle: "WhatsApp Image to PDF Converter – Clean, Scan & Print Free",
+    h1: "Free WhatsApp Image to Clean PDF Converter",
+    seoTitle: "WhatsApp Image to Clean PDF Converter Online | Print Ready Designs",
     metaDescription:
-      "Convert WhatsApp images, document photos and handwritten notes into clear, printable PDFs. Crop, straighten and enhance multiple images for free.",
+      "Convert up to 20 WhatsApp document photos, handwritten notes, or bills into one clean A4 PDF. Straighten crooked pages, enhance contrast, annotate, and reorder locally.",
     primaryKeyword: "whatsapp image to pdf converter",
     keywords: [
       "whatsapp image to pdf",
@@ -1150,11 +1168,10 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
   },
   "design-studio": {
     toolId: "design-studio",
-    h1: "Free Online Design Studio – Printable Cards, Invitations & Covers",
-    seoTitle:
-      "Free Online Design Studio – Visiting, Wedding, ID Card & Project Cover Maker | Print Ready Designs",
+    h1: "Free Online Printable Design Studio",
+    seoTitle: "Free Online Printable Design Studio | Print Ready Designs",
     metaDescription:
-      "Free online design studio to create visiting cards, wedding invitations, ID cards, and project cover pages. Edit templates in-browser and export print-ready PDFs with zero uploads.",
+      "Design visiting cards, wedding invitations, project covers, ID cards, and letterheads online. Edit templates on an interactive canvas and export 300 DPI PDFs or print sheets.",
     primaryKeyword: "online design studio",
     keywords: [
       "free online design studio",
@@ -1171,7 +1188,7 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
       "project cover page designer",
     ],
     intro:
-      "Use our free online print editor and design maker to create high-resolution, custom printable visiting cards, wedding invitations, academic project covers, and identity badges right inside your browser. Enjoy full creative control with a vector-backed canvas, customizable shapes, rich typography, photo uploads, cutting bleed guides, and multi-copy A4 print sheets—all completely private with zero server uploads.",
+      "Use our free online print editor and design maker to create high-resolution, custom printable visiting cards, wedding invitations, academic project covers, ID badges, and letterheads right inside your browser. Enjoy full creative control with a vector-backed canvas, customizable shapes, rich typography, photo uploads, cutting bleed guides, and multi-copy A4 print sheets—all completely private with zero server uploads.",
     howToUse: [
       {
         step: 1,
@@ -1202,7 +1219,7 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
       {
         question: "What design categories and dimensions are supported in the Design Studio?",
         answer:
-          "Design Studio supports 4 main categories: Standard Visiting Cards (3.5 × 2.0 in / 88.9 × 50.8 mm), Wedding & Ceremony Invitations (5.0 × 7.0 in / 127 × 177.8 mm), Academic Project Covers (A4 / 210 × 297 mm), and CR80 ID Badges (85.6 × 54.0 mm).",
+          "Design Studio supports 5 main categories: Standard Visiting Cards (3.5 × 2.0 in / 88.9 × 50.8 mm), Wedding & Ceremony Invitations (5×7, A4, A5, 4×6, 6×8, 8×10, 6×6 & custom sizes), Academic Project Covers (A4 / 210 × 297 mm), CR80 ID Badges (85.6 × 53.98 mm), and Professional Letterheads (A4, US Letter, A5, Executive 8×10 & custom sizes).",
       },
       {
         question: "Can I design double-sided cards with front and back layouts?",
@@ -1234,6 +1251,20 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
         href: "/tools/project-cover-maker",
         description:
           "Dedicated A4 school and college project cover maker with 16 templates, 15 languages, and Quick Edit.",
+      },
+      {
+        toolId: "wedding-card-maker",
+        title: "Free Wedding Card Maker",
+        href: "/tools/wedding-card-maker",
+        description:
+          "Create traditional and modern Indian wedding invitations with 30 templates and 15 languages.",
+      },
+      {
+        toolId: "visiting-card-maker",
+        title: "Free Visiting Card Maker",
+        href: "/tools/visiting-card-maker",
+        description:
+          "Design double-sided 3.5 × 2 inch business cards with logos and multi-copy A4 print sheets.",
       },
       {
         toolId: "bulk-id-card-maker",
@@ -1296,19 +1327,25 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
       {
         title: "Identity & Membership Cards",
         subtitle: "Standard CR80 Badges & Access Passes",
-        dimensions: "ISO CR80 (85.6 × 54.0 mm)",
+        dimensions: "ISO CR80 (85.6 × 53.98 mm)",
         description:
           "Produce crisp student IDs, corporate employee badges, and event entry passes featuring portrait photo placeholders, role badges, and barcode zones.",
+      },
+      {
+        title: "Business & School Letterheads",
+        subtitle: "Official Correspondence & Stationery",
+        dimensions: "A4, Letter, A5 & Custom",
+        description:
+          "Create editable company, shop, school, and organization letterheads with custom logos, brand colors, reference/date headers, and full-page PDF/PNG export.",
       },
     ],
   },
   "bulk-card-crop": {
     toolId: "bulk-card-crop",
     h1: "Free Bulk Card Crop – Batch ID & Document Studio",
-    seoTitle:
-      "Free Bulk Card Crop Online – Batch Aadhaar, PAN, Voter & Ration Card Tool | Print Ready Designs",
+    seoTitle: "Bulk ID Card Cropper – Batch Upload & Classify | Print Ready Designs",
     metaDescription:
-      "Upload multiple Aadhaar, UTIITSL PAN, NSDL PAN, Voter ID, Ration Card, and custom PDF or image documents together in browser memory with isolated per-file validation and password unlocking.",
+      "Upload and organize multiple Aadhaar, UTIITSL PAN, NSDL PAN, Voter ID, Ration Card, and custom PDFs or images in one browser batch with per-file validation and PDF unlock.",
     primaryKeyword: "bulk card crop online",
     keywords: [
       "bulk card crop online",
@@ -1382,6 +1419,20 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
           "Dedicated A4 school and college project cover maker with 16 templates, 15 languages, and Quick Edit.",
       },
       {
+        toolId: "wedding-card-maker",
+        title: "Free Wedding Card Maker",
+        href: "/tools/wedding-card-maker",
+        description:
+          "Create traditional and modern Indian wedding invitations with 30 templates and 15 languages.",
+      },
+      {
+        toolId: "visiting-card-maker",
+        title: "Free Visiting Card Maker",
+        href: "/tools/visiting-card-maker",
+        description:
+          "Design double-sided 3.5 × 2 inch business cards with logos and multi-copy A4 print sheets.",
+      },
+      {
         toolId: "bulk-id-card-maker",
         title: "Free Bulk ID Card Maker",
         href: "/tools/bulk-id-card-maker",
@@ -1422,9 +1473,9 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
     toolId: "question-paper-maker",
     canonicalPath: "/question-paper-maker",
     h1: "Free Online Question Paper Maker",
-    seoTitle: "Free Question Paper Maker Online – Create Exam & Test Papers",
+    seoTitle: "Free Online Question Paper Maker – PDF Export | Print Ready Designs",
     metaDescription:
-      "Create, type and design question papers online. Free exam paper maker for teachers with multilingual typing, math equations, templates and PDF download.",
+      "Create school, college, and university exam papers with 16 question types, 6 templates, 15 languages, math equations, answer keys, and print-ready PDF, PNG, or ZIP export.",
     primaryKeyword: "Free Question Paper Maker",
     keywords: [
       "Free Question Paper Maker",
@@ -1539,6 +1590,20 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
     ],
     relatedTools: [
       {
+        toolId: "project-cover-maker",
+        title: "Free School & College Project Cover Maker",
+        href: "/tools/project-cover-maker",
+        description:
+          "Create A4 school and college project front pages in 15 languages with PDF/PNG export.",
+      },
+      {
+        toolId: "letterhead-maker",
+        title: "Free Letterhead Maker",
+        href: "/tools/letterhead-maker",
+        description:
+          "Create school, college, and organization letterheads with custom logos and PDF export.",
+      },
+      {
         toolId: "design-studio",
         title: "Free Design Studio",
         href: "/tools/design-studio",
@@ -1546,25 +1611,11 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
           "Create school certificates, ID cards, project covers, and printable templates.",
       },
       {
-        toolId: "document-straightener",
-        title: "Free Document Straightener",
-        href: "/tools/document-straightener",
-        description:
-          "Straighten crooked mobile photos of handwritten notes or question sheets.",
-      },
-      {
         toolId: "whatsapp-image-to-clean-pdf",
         title: "WhatsApp Image to Clean PDF",
         href: "/tools/whatsapp-image-to-clean-pdf",
         description:
-          "Clean up and convert scanned worksheets or notes into sharp black-and-white PDFs.",
-      },
-      {
-        toolId: "resume-maker",
-        title: "Free Resume / CV Maker",
-        href: "/tools/resume-maker",
-        description:
-          "Build clean, ATS-friendly academic CVs and resumes with live PDF preview.",
+          "Clean up and convert scanned worksheets or notes into sharp printable PDFs.",
       },
     ],
   },
@@ -1572,10 +1623,9 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
     toolId: "image-resizer-compressor",
     canonicalPath: "/tools/image-resizer-compressor",
     h1: "Free Online Image Resizer & Compressor",
-    seoTitle:
-      "Free Image Resizer & Compressor – Resize in KB, PX & CM",
+    seoTitle: "Free Image Resizer & Compressor in KB, PX & CM | Print Ready Designs",
     metaDescription:
-      "Resize and compress images to custom dimensions or KB limits. Crop photos, adjust DPI and prepare images or signatures for online application forms.",
+      "Crop, resize, and compress JPG, PNG, and WebP images to exact px, mm, cm, or inch dimensions and target KB limits for online application forms—100% in your browser.",
     primaryKeyword: "free image resizer and compressor",
     keywords: [
       "image resizer",
@@ -1693,9 +1743,9 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
   "bulk-id-card-maker": {
     toolId: "bulk-id-card-maker",
     h1: "Free Bulk ID Card Maker",
-    seoTitle: "Free Bulk ID Card Maker from Excel & CSV with Photos",
+    seoTitle: "Bulk ID Card Maker – Excel to Printable ID Cards | Print Ready Designs",
     metaDescription:
-      "Create student, employee and event ID cards in bulk using Excel or CSV data. Match photos automatically and download print-ready PDF or PNG ZIP files.",
+      "Generate student, employee, and event ID cards in bulk from Excel or CSV rosters with automatic photo matching. Export A4/4×6 duplex print PDFs or PNG/PDF ZIP archives.",
     primaryKeyword: "bulk id card maker",
     canonicalPath: "/tools/bulk-id-card-maker",
     keywords: [
@@ -1876,7 +1926,14 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
         title: "Free Design Studio",
         href: "/tools/design-studio",
         description:
-          "Design single visiting cards, wedding invitations, project covers, and ID badges.",
+          "Design single visiting cards, wedding invitations, project covers, letterheads, and ID badges.",
+      },
+      {
+        toolId: "letterhead-maker",
+        title: "Free Letterhead Maker",
+        href: "/tools/letterhead-maker",
+        description:
+          "Create matching school, college, and corporate letterheads with custom logos.",
       },
       {
         toolId: "bulk-card-crop",
@@ -1892,22 +1949,15 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
         description:
           "Prepare uniform portrait headshots with standard dimensions before bulk matching.",
       },
-      {
-        toolId: "image-resizer-compressor",
-        title: "Free Image Resizer & Compressor",
-        href: "/tools/image-resizer-compressor",
-        description:
-          "Resize or optimize large portrait photos in-browser before importing.",
-      },
     ],
   },
   "project-cover-maker": {
     toolId: "project-cover-maker",
     canonicalPath: "/tools/project-cover-maker",
     h1: "Free School & College Project Cover Maker",
-    seoTitle: "Free School & College Project Cover Maker Online",
+    seoTitle: "Free School & College Project Cover Maker | Print Ready Designs",
     metaDescription:
-      "Create school project front pages, college assignment covers and practical file covers online. Customize A4 templates and download print-ready PDF or PNG files for free.",
+      "Create A4 school project front pages, college assignment covers, and practical file title sheets. Customize 16 templates in 15 languages and download print-ready PDF or PNG.",
     primaryKeyword: "Free Project Cover Maker",
     keywords: [
       "Free Project Cover Maker",
@@ -2061,9 +2111,9 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
     toolId: "family-tree-maker",
     canonicalPath: "/family-tree-maker",
     h1: "Free Online Family Tree Maker",
-    seoTitle: "Free Family Tree Maker Online – Create Family Charts",
+    seoTitle: "Free Family Tree Maker – Printable Templates | Print Ready Designs",
     metaDescription:
-      "Create personalized family genealogy charts with smart automatic layouts, manual editing and multilingual typing online for free.",
+      "Create multi-generation family genealogy charts with smart automatic layouts, manual box editing, multilingual phonetic typing, and print-ready A4/A3 PDF or PNG export.",
     primaryKeyword: "Free Family Tree Maker",
     keywords: [
       "Free Family Tree Maker",
@@ -2233,9 +2283,9 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
     toolId: "letterhead-maker",
     canonicalPath: "/tools/letterhead-maker",
     h1: "Free Online Letterhead Maker",
-    seoTitle: "Free Letterhead Maker Online – PDF & PNG Download",
+    seoTitle: "Free Letterhead Maker – Printable Templates | Print Ready Designs",
     metaDescription:
-      "Create professional letterheads with free editable templates, custom logos, brand colors and flexible paper sizes. Customize, download PDF or PNG, and print online.",
+      "Create business, school, and organization letterheads with 8 editable templates, custom logos, brand colors, and A4, Letter, A5, or custom sizes. Download PDF or PNG free.",
     primaryKeyword: "Free Letterhead Maker",
     keywords: [
       "Free Letterhead Maker",
@@ -2384,6 +2434,282 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
       },
     ],
   },
+  "voter-id-card-crop": {
+    toolId: "voter-id-card-crop",
+    canonicalPath: "/tools/voter-id-card-crop",
+    h1: "Free Voter ID (e-EPIC) Card Cropper Online",
+    seoTitle: "Free Voter ID Card Cropper – e-EPIC PVC Print Size | Print Ready Designs",
+    metaDescription:
+      "Crop Election Commission e-EPIC PDFs or scanned Voter ID cards to standard ISO ID-1 PVC wallet size (85.6 × 53.98 mm). Dual-side alignment and 300 DPI A4 print PDF export.",
+    primaryKeyword: "voter id card crop online",
+    keywords: [
+      "voter id card crop online",
+      "e-epic card cropper",
+      "voter id pvc print size",
+      "crop voter id front and back",
+      "e-epic pdf to pvc card a4",
+    ],
+    intro:
+      "Prepare your existing digital e-EPIC PDF or scanned Voter ID card for clean, wallet-sized PVC printing or lamination—100% locally in your browser with zero file uploads.",
+    howToUse: [
+      {
+        step: 1,
+        title: "Open Voter ID Preset in Document Studio",
+        description:
+          "Launch Document Studio with the Voter ID (e-EPIC) preset pre-selected and upload your e-EPIC PDF or scanned card image.",
+      },
+      {
+        step: 2,
+        title: "Align Front & Back Sides",
+        description:
+          "Use automatic detection or drag the ISO ID-1 (85.6 × 53.98 mm) crop boxes over the front and back card sections.",
+      },
+      {
+        step: 3,
+        title: "Enhance Text & EPIC Barcode",
+        description:
+          "Apply contrast and sharpening controls so the voter photograph, EPIC number, and QR barcode remain crisp.",
+      },
+      {
+        step: 4,
+        title: "Export 300 DPI A4 Print PDF",
+        description:
+          "Download a side-by-side A4 print sheet with cutting guides or individual high-resolution PNGs ready for lamination.",
+      },
+    ],
+    faqs: [
+      {
+        question: "What size does the Voter ID Card Cropper export?",
+        answer:
+          "It formats both front and back sides to standard ISO/IEC 7810 ID-1 (CR80) wallet dimensions: 85.60 × 53.98 mm at 300 DPI.",
+      },
+      {
+        question: "Can I crop a downloaded e-EPIC PDF?",
+        answer:
+          "Yes. Upload your e-EPIC PDF or image directly into the browser workspace, isolate front and back sides, and export a print-ready A4 PDF.",
+      },
+      {
+        question: "Is Print Ready Designs affiliated with the Election Commission of India?",
+        answer:
+          "No. Print Ready Designs is an independent client-side formatting tool for preparing existing user-owned documents for printing. It does not issue or verify official Voter IDs.",
+      },
+      {
+        question: "Are my Voter ID details uploaded to any server?",
+        answer:
+          "No. All PDF rendering, cropping, and print layout generation run strictly in your browser memory with zero server uploads.",
+      },
+    ],
+    relatedTools: [
+      {
+        toolId: "document-studio",
+        title: "Online Document Cropper",
+        href: "/tools/document-studio",
+        description: "Full dual-side workspace for Voter ID, Aadhaar, PAN, Ration, and custom documents.",
+      },
+      {
+        toolId: "aadhaar-card-crop",
+        title: "Free Aadhaar Card Cropper",
+        href: "/tools/aadhaar-card-crop",
+        description: "Crop UIDAI e-Aadhaar PDFs into standard PVC wallet card size.",
+      },
+      {
+        toolId: "pan-card-crop",
+        title: "Free PAN Card Cropper",
+        href: "/tools/pan-card-crop",
+        description: "Crop NSDL & UTIITSL e-PAN cards to exact CR80 dimensions.",
+      },
+      {
+        toolId: "bulk-card-crop",
+        title: "Bulk ID Card Cropper",
+        href: "/tools/bulk-card-crop",
+        description: "Upload and classify multiple identity card PDFs and images in one batch.",
+      },
+    ],
+  },
+  "wedding-card-maker": {
+    toolId: "wedding-card-maker",
+    canonicalPath: "/tools/wedding-card-maker",
+    h1: "Free Indian Wedding Invitation Card Maker Online",
+    seoTitle: "Free Wedding Card Maker – Printable Indian Invitation Templates | Print Ready Designs",
+    metaDescription:
+      "Design traditional and modern Indian wedding invitation cards with 30 editable templates, 15-language typing, ornamental motifs, and 5×7 or A4 print-ready PDF/PNG export.",
+    primaryKeyword: "wedding card maker online free",
+    keywords: [
+      "wedding card maker online free",
+      "indian wedding invitation maker",
+      "editable marriage invitation card pdf",
+      "bengali hindi wedding card maker",
+      "printable 5x7 wedding invite",
+    ],
+    intro:
+      "Create personalized traditional and modern Indian wedding invitations, save-the-date cards, and ceremony announcements with 30 editable templates, 15-language typing, and print-ready PDF or PNG export.",
+    howToUse: [
+      {
+        step: 1,
+        title: "Pick a Traditional or Modern Template",
+        description:
+          "Browse 30 templates across 6 styles—Royal, Floral, Traditional, Minimal, Modern, and Festive—or start with a blank canvas.",
+      },
+      {
+        step: 2,
+        title: "Select Paper Size & Language",
+        description:
+          "Choose 5×7, A4, A5, 4×6, 6×8, 8×10, Square 6×6, or custom sizes, and type in English, Bengali, Hindi, Urdu, Tamil, or 10 other scripts.",
+      },
+      {
+        step: 3,
+        title: "Customize Motifs, Photos & Ceremony Details",
+        description:
+          "Edit couple names, dates, venue, and RSVP details, and add decorative borders, vector motifs, or masked couple photos.",
+      },
+      {
+        step: 4,
+        title: "Export PDF, PNG or Multi-Copy Print Sheet",
+        description:
+          "Download high-resolution 300 DPI PNGs, full-page PDFs, or multi-copy A4 print sheets with cut marks.",
+      },
+    ],
+    faqs: [
+      {
+        question: "How many wedding card templates and sizes are included?",
+        answer:
+          "Design Studio includes 30 wedding invitation templates across 6 categories and supports 5×7, A4, A5, 4×6, 6×8, 8×10, Square 6×6, and custom dimensions.",
+      },
+      {
+        question: "Can I create wedding invitations in Bengali, Hindi, or other Indian languages?",
+        answer:
+          "Yes. The editor supports 15 languages with offline phonetic typing and regional typography rendering.",
+      },
+      {
+        question: "Can I print multiple invitation cards on one A4 sheet?",
+        answer:
+          "Yes. Export in Original Size, Fit-to-Paper, or Multi-Copy Print Sheet mode with optional crop marks.",
+      },
+      {
+        question: "Are my family names, photos, and venue details uploaded to a server?",
+        answer:
+          "No. All template editing, photo masking, and PDF/PNG generation run locally in your browser memory.",
+      },
+    ],
+    relatedTools: [
+      {
+        toolId: "design-studio",
+        title: "Free Online Design Studio",
+        href: "/tools/design-studio",
+        description: "Full 5-category design canvas for wedding cards, visiting cards, covers, IDs, and letterheads.",
+      },
+      {
+        toolId: "visiting-card-maker",
+        title: "Free Visiting Card Maker",
+        href: "/tools/visiting-card-maker",
+        description: "Design double-sided business cards with logos and multi-up A4 print sheets.",
+      },
+      {
+        toolId: "project-cover-maker",
+        title: "Free Project Cover Maker",
+        href: "/tools/project-cover-maker",
+        description: "Create A4 school and college project front pages in 15 languages.",
+      },
+      {
+        toolId: "letterhead-maker",
+        title: "Free Letterhead Maker",
+        href: "/tools/letterhead-maker",
+        description: "Design company and organization letterheads with custom logos.",
+      },
+    ],
+  },
+  "visiting-card-maker": {
+    toolId: "visiting-card-maker",
+    canonicalPath: "/tools/visiting-card-maker",
+    h1: "Free Visiting & Business Card Maker Online",
+    seoTitle: "Free Visiting Card Maker Online – Printable Business Cards | Print Ready Designs",
+    metaDescription:
+      "Design professional double-sided visiting cards (3.5 × 2 in) with custom logos, brand colors, bleed guides, and multi-copy A4 print sheets. Export 300 DPI PDF or PNG free.",
+    primaryKeyword: "visiting card maker online free",
+    keywords: [
+      "visiting card maker online free",
+      "business card maker printable pdf",
+      "double sided visiting card design",
+      "3.5 x 2 inch visiting card a4 sheet",
+      "shop visiting card maker with logo",
+    ],
+    intro:
+      "Create crisp, double-sided visiting and business cards (3.5 × 2 in / 88.9 × 50.8 mm) with custom logos, typography, bleed guides, and multi-copy A4 print sheets—100% locally in your browser.",
+    howToUse: [
+      {
+        step: 1,
+        title: "Choose a Visiting Card Template",
+        description:
+          "Open Design Studio with Visiting Cards selected, pick a professional template or blank canvas, and toggle Front & Back pages.",
+      },
+      {
+        step: 2,
+        title: "Add Business Details & Logo",
+        description:
+          "Enter your name, designation, phone, email, address, and upload your PNG, JPG, WebP, or SVG company logo.",
+      },
+      {
+        step: 3,
+        title: "Align Bleed & Safe Margins",
+        description:
+          "Use canvas alignment guides and bleed markers so critical contact text stays safely inside trimming boundaries.",
+      },
+      {
+        step: 4,
+        title: "Export Single Card or Multi-Up A4 Sheet",
+        description:
+          "Download 300 DPI vector/raster PDFs, standalone PNGs, or an A4 sheet tiled with multiple card copies and cut marks.",
+      },
+    ],
+    faqs: [
+      {
+        question: "What are the standard visiting card dimensions?",
+        answer:
+          "Standard visiting cards measure 3.5 × 2.0 inches (88.9 × 50.8 mm) in landscape or portrait orientation, exported at 300 DPI.",
+      },
+      {
+        question: "Can I design both the front and back of my visiting card?",
+        answer:
+          "Yes. Design Studio supports dual-side Front and Back pages so you can place your logo on one side and contact details on the other.",
+      },
+      {
+        question: "Can I tile multiple visiting cards onto an A4 sheet for printing?",
+        answer:
+          "Yes. Use the Multi-Copy Print Sheet export to arrange multiple cards per A4 page with precision cutting marks.",
+      },
+      {
+        question: "Are my logos and business details stored on a server?",
+        answer:
+          "No. Everything renders locally in browser memory via Konva and pdf-lib with zero file uploads.",
+      },
+    ],
+    relatedTools: [
+      {
+        toolId: "design-studio",
+        title: "Free Online Design Studio",
+        href: "/tools/design-studio",
+        description: "Full 5-category design canvas for cards, covers, ID badges, and letterheads.",
+      },
+      {
+        toolId: "letterhead-maker",
+        title: "Free Letterhead Maker",
+        href: "/tools/letterhead-maker",
+        description: "Create matching business and shop letterheads with your logo and brand colors.",
+      },
+      {
+        toolId: "bulk-id-card-maker",
+        title: "Free Bulk ID Card Maker",
+        href: "/tools/bulk-id-card-maker",
+        description: "Generate employee or event ID cards in bulk from Excel or CSV.",
+      },
+      {
+        toolId: "wedding-card-maker",
+        title: "Free Wedding Card Maker",
+        href: "/tools/wedding-card-maker",
+        description: "Design printable Indian wedding invitations in 15 languages.",
+      },
+    ],
+  },
 };
 
 /**
@@ -2422,6 +2748,10 @@ export function generateToolMetadata(toolId: string): Metadata {
     keywords: seo.keywords,
     alternates: {
       canonical: toolUrl,
+    },
+    robots: {
+      index: true,
+      follow: true,
     },
     openGraph: {
       title: seo.seoTitle,

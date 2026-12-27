@@ -33,6 +33,7 @@ import {
   getGuideHowToSchema,
   getGuideFaqSchema,
 } from "@/lib/seo/guide-structured-data";
+import { safeJsonLdStringify } from "@/lib/seo/breadcrumbs";
 
 export interface GuidePageProps {
   params: {
@@ -80,11 +81,20 @@ export function generateMetadata({ params }: GuidePageProps): Metadata {
       publishedTime: guide.publishedAt,
       modifiedTime: guide.updatedAt,
       authors: [guide.author],
+      images: [
+        {
+          url: "/og-image.png",
+          width: 1200,
+          height: 630,
+          alt: guide.seoTitle,
+        },
+      ],
     },
     twitter: {
       card: "summary_large_image",
       title: guide.seoTitle,
       description: guide.metaDescription,
+      images: ["/og-image.png"],
     },
   };
 }
@@ -111,26 +121,26 @@ export default function GuidePage({ params }: GuidePageProps) {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(breadcrumbSchema),
+          __html: safeJsonLdStringify(breadcrumbSchema),
         }}
       />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(articleSchema),
+          __html: safeJsonLdStringify(articleSchema),
         }}
       />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(howToSchema),
+          __html: safeJsonLdStringify(howToSchema),
         }}
       />
       {faqSchema && (
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(faqSchema),
+            __html: safeJsonLdStringify(faqSchema),
           }}
         />
       )}

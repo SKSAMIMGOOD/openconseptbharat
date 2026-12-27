@@ -15,13 +15,14 @@ import { GUIDES } from "@/constants/guides";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
 import { Badge } from "@/components/common/Badge";
 import { getGuidesIndexBreadcrumbSchema } from "@/lib/seo/guide-structured-data";
+import { safeJsonLdStringify } from "@/lib/seo/breadcrumbs";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "Guides & Tutorials – Document Cropping, Passport Photos & Resume Maker | Print Ready Designs",
+    absolute: "Printing & Document Guides – Step-by-Step Tutorials | Print Ready Designs",
   },
   description:
-    "Step-by-step guides for e-Aadhaar & PAN card PVC printing, Indian passport photo 35×45mm creation, photo sheet layout printing, document straightening, and ATS resumes.",
+    "Step-by-step tutorials for e-Aadhaar & PAN PVC printing, 35×45mm passport photos, A4 photo sheets, document straightening, ATS resumes, and question papers.",
   keywords: [
     "print ready designs guides",
     "how to crop eaadhaar card",
@@ -35,18 +36,27 @@ export const metadata: Metadata = {
     canonical: "/guides",
   },
   openGraph: {
-    title: "Guides & Tutorials – Document Cropping, Passport Photos & Resume Maker | Print Ready Designs",
+    title: "Printing & Document Guides – Step-by-Step Tutorials | Print Ready Designs",
     description:
-      "Step-by-step guides for e-Aadhaar & PAN card PVC printing, Indian passport photo 35×45mm creation, photo sheet layout printing, document straightening, and ATS resumes.",
+      "Step-by-step tutorials for e-Aadhaar & PAN PVC printing, 35×45mm passport photos, A4 photo sheets, document straightening, ATS resumes, and question papers.",
     url: "/guides",
     type: "website",
     siteName: "Print Ready Designs",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "Printing & Document Guides | Print Ready Designs",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Guides & Tutorials – Document Cropping, Passport Photos & Resume Maker | Print Ready Designs",
+    title: "Printing & Document Guides – Step-by-Step Tutorials | Print Ready Designs",
     description:
-      "Step-by-step guides for e-Aadhaar & PAN card PVC printing, Indian passport photo 35×45mm creation, photo sheet layout printing, document straightening, and ATS resumes.",
+      "Step-by-step tutorials for e-Aadhaar & PAN PVC printing, 35×45mm passport photos, A4 photo sheets, document straightening, ATS resumes, and question papers.",
+    images: ["/og-image.png"],
   },
 };
 
@@ -59,7 +69,7 @@ export default function GuidesIndexPage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(breadcrumbSchema),
+          __html: safeJsonLdStringify(breadcrumbSchema),
         }}
       />
 
@@ -155,7 +165,7 @@ export default function GuidesIndexPage() {
               Need to process your documents right now?
             </h3>
             <p className="mt-1.5 text-xs sm:text-sm text-surface-600 dark:text-surface-400 leading-relaxed">
-              Explore our full suite of free browser utilities for Aadhaar, PAN, and Ration card cropping, passport photo sheets, perspective correction, and ATS resumes. Zero uploads, zero tracking.
+              Explore our full suite of free browser utilities for Aadhaar, PAN, and Ration card cropping, passport photo sheets, perspective correction, and ATS resumes. Zero file uploads, 100% in-browser processing.
             </p>
           </div>
 

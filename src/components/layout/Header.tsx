@@ -49,6 +49,7 @@ const PRIMARY_NAV_LINKS: NavLinkItem[] = [
 
 const FEATURED_DRAWER_TOOLS = [
   { name: "Free Design Studio", route: "/tools/design-studio", icon: Palette },
+  { name: "Letterhead Maker", route: "/tools/letterhead-maker", icon: FileText },
   { name: "Project Cover Maker", route: "/tools/project-cover-maker", icon: BookOpen },
   { name: "Bulk ID Card Maker", route: "/tools/bulk-id-card-maker", icon: CreditCard },
   { name: "Question Paper Maker", route: "/question-paper-maker", icon: FileText },

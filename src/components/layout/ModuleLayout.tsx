@@ -14,6 +14,7 @@ import {
 import {
   getToolVisualBreadcrumbs,
   getToolCategoryBreadcrumb,
+  safeJsonLdStringify,
 } from "@/lib/seo/breadcrumbs";
 import { BreadcrumbJsonLd } from "@/components/seo/BreadcrumbJsonLd";
 import { getToolSeoData } from "@/constants/tool-seo";
@@ -51,7 +52,7 @@ export const ModuleLayout: React.FC<ModuleLayoutProps> = ({
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(getToolSoftwareApplicationData(tool)),
+          __html: safeJsonLdStringify(getToolSoftwareApplicationData(tool)),
         }}
       />
       {/* Tool FAQPage Structured Data */}
@@ -59,7 +60,7 @@ export const ModuleLayout: React.FC<ModuleLayoutProps> = ({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(faqJsonLd),
+            __html: safeJsonLdStringify(faqJsonLd),
           }}
         />
       )}

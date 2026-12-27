@@ -25,6 +25,7 @@ import { isValidBreadcrumbListSchema, safeJsonLdStringify, SITE_URL } from "@/li
 import {
   buildStructuredDataGraph,
   getLetterheadMakerWebPageData,
+  getToolFaqStructuredData,
   getToolSoftwareApplicationData,
 } from "@/lib/seo/structured-data";
 
@@ -272,10 +273,12 @@ export default function LetterheadMakerLandingPage() {
 
   const softwareJsonLd = getToolSoftwareApplicationData(tool);
   const webPageJsonLd = getLetterheadMakerWebPageData();
+  const faqJsonLd = getToolFaqStructuredData("letterhead-maker");
   const structuredDataGraph = buildStructuredDataGraph([
     softwareJsonLd,
     webPageJsonLd,
     isValidBreadcrumbListSchema(breadcrumbJsonLd) ? breadcrumbJsonLd : null,
+    faqJsonLd,
   ]);
 
   return (

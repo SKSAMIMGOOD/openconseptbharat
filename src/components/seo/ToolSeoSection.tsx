@@ -48,6 +48,22 @@ export const TOOL_TO_GUIDE_MAP: Record<string, { slug: string; title: string }> 
     slug: "how-to-make-question-paper-online-free",
     title: "How to Make a Question Paper Online for Free",
   },
+  "image-resizer-compressor": {
+    slug: "resize-compress-photos-signatures-online",
+    title: "How to Resize & Compress Photos and Signatures for Online Forms",
+  },
+  "letterhead-maker": {
+    slug: "create-company-school-letterhead-online",
+    title: "How to Create a Company or School Letterhead with Your Logo",
+  },
+  "project-cover-maker": {
+    slug: "design-school-college-project-front-page",
+    title: "How to Design a School or College Project Cover Page (A4)",
+  },
+  "family-tree-maker": {
+    slug: "create-print-family-tree-chart-online",
+    title: "How to Create and Print a Multi-Generation Family Tree (Vanshavali)",
+  },
 };
 
 export interface ToolSeoSectionProps {

@@ -7,6 +7,10 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/settings",
   },
+  robots: {
+    index: false,
+    follow: true,
+  },
   openGraph: {
     title: "Preferences & Settings | Print Ready Designs",
     description:

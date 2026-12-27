@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { ResumeData } from "@/types/resume";
+import { ensureEditorFontsLoaded } from "@/lib/utils/editor-fonts";
 import { ModernProfessionalTemplate } from "./templates/ModernProfessionalTemplate";
 import { MinimalAtsTemplate } from "./templates/MinimalAtsTemplate";
 import { ClassicCorporateTemplate } from "./templates/ClassicCorporateTemplate";
@@ -54,6 +55,10 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({ data, onNotify }) 
   const [zoomLevel, setZoomLevel] = useState<number>(100);
   const [isExporting, setIsExporting] = useState<boolean>(false);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    ensureEditorFontsLoaded();
+  }, []);
 
   const handleZoomIn = () => {
     setZoomLevel((prev) => Math.min(prev + 10, 150));

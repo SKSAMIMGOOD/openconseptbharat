@@ -1,12 +1,17 @@
 "use client";
 
 import React, { useState, useMemo, useEffect, useCallback } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowRight, Users, Printer, Layers, X } from "lucide-react";
 import type { DesignCategory, DesignDocument } from "@/types/design-studio";
 import type { ManualPrintCollectionState, ManualPrintItem } from "@/types/design-print-sheet";
 import { TemplateGallery } from "@/components/design-studio/TemplateGallery";
-import { DesignEditorLayout } from "@/components/design-studio/DesignEditorLayout";
+
+const DesignEditorLayout = dynamic(
+  () => import("@/components/design-studio/DesignEditorLayout").then((m) => m.DesignEditorLayout),
+  { ssr: false }
+);
 import { InMemoryAssetManager } from "@/lib/design-studio/asset-manager";
 import { cloneDesignDocument } from "@/lib/design-studio/template-foundation";
 import { getTemplateById, instantiateTemplate } from "@/lib/design-studio/template-registry";

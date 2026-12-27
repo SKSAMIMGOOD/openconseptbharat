@@ -41,11 +41,11 @@ export const TOOL_CATEGORIES: CategoryMetadata[] = [
   {
     id: "design-studio",
     title: "Design Studio",
-    subtitle: "Cards, project covers & certificates designer",
+    subtitle: "Cards, project covers, letterheads & bulk IDs",
     description:
-      "Create professional visiting cards, wedding invitations, project covers and ID cards using customizable templates.",
+      "Create professional visiting cards, wedding invitations, project covers, letterheads, and ID cards using customizable templates.",
     iconName: "Palette",
-    toolCount: 3,
+    toolCount: 4,
   },
 ];
 
@@ -320,15 +320,15 @@ export const TOOLS: ToolMetadata[] = [
     category: "design-studio",
     categories: ["design-studio", "document"],
     shortDescription:
-      "Create professional visiting cards, wedding invitations, project covers and ID cards using customizable templates.",
+      "Create professional visiting cards, wedding invitations, project covers, ID cards and letterheads using customizable templates.",
     description:
-      "Create professional visiting cards, wedding invitations, project covers and ID cards using customizable templates with vector PDF export, cut marks and multi-copy print sheet generation.",
+      "Create professional visiting cards, wedding invitations, project covers, ID cards and letterheads using customizable templates with vector PDF export, cut marks and multi-copy print sheet generation.",
     route: "/tools/design-studio",
     status: "ready",
     badge: "New",
     iconName: "Palette",
     features: [
-      "Visiting Cards, Wedding Cards, Project Covers & ID Cards",
+      "Visiting Cards, Wedding Cards, Project Covers, ID Cards & Letterheads",
       "Interactive Konva Canvas with Text, Shapes & Images",
       "100% In-Browser Privacy — 0 Bytes Uploaded",
       "Vector PDF, High-Res PNG & Multi-Copy A4 Print Sheets",

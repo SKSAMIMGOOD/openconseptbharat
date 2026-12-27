@@ -22,23 +22,7 @@ export const WelcomeSupportPopup: React.FC<WelcomeSupportPopupProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const [animateIn, setAnimateIn] = useState(false);
 
-  // Check localStorage on mount to determine if this is the first visit
-  useEffect(() => {
-    try {
-      const dismissed = typeof window !== "undefined" ? localStorage.getItem(storageKey) : null;
-      if (!dismissed) {
-        // First visit: trigger popup with a brief non-blocking deferral
-        const timer = setTimeout(() => {
-          setIsOpen(true);
-        }, 1200);
-        return () => clearTimeout(timer);
-      }
-    } catch {
-      // Ignore localStorage access restrictions (e.g. strict private mode)
-    }
-  }, [storageKey]);
-
-  // Support manual/programmatic reopening (e.g. for testing or explicit user action)
+  // Support manual/programmatic opening only (no automatic first-visit interstitial)
   useEffect(() => {
     const handleCustomOpen = () => {
       setIsOpen(true);
@@ -57,18 +41,15 @@ export const WelcomeSupportPopup: React.FC<WelcomeSupportPopupProps> = ({
     };
   }, []);
 
-  // Manage fade-in animation state when modal opens/closes
+  // Manage fade-in animation state when modal opens/closes (without locking body scroll)
   useEffect(() => {
     if (isOpen) {
       const raf = requestAnimationFrame(() => setAnimateIn(true));
-      document.body.style.overflow = "hidden";
       return () => {
         cancelAnimationFrame(raf);
-        document.body.style.overflow = "";
       };
     } else {
       setAnimateIn(false);
-      document.body.style.overflow = "";
     }
   }, [isOpen]);
 

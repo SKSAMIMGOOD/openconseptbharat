@@ -1,11 +1,16 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import type { DesignDocument } from "@/types/design-studio";
 import { TemplateGallery } from "@/components/design-studio/TemplateGallery";
-import { BulkIdCardWorkspace } from "@/components/bulk-id-card/BulkIdCardWorkspace";
 import { ModuleLayout } from "@/components/layout/ModuleLayout";
 import { TOOLS } from "@/constants/tools";
+
+const BulkIdCardWorkspace = dynamic(
+  () => import("@/components/bulk-id-card/BulkIdCardWorkspace").then((m) => m.BulkIdCardWorkspace),
+  { ssr: false }
+);
 
 export default function BulkIdCardMakerPage() {
   const [initialMasterDoc, setInitialMasterDoc] = useState<DesignDocument | null>(

@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { getAboutBreadcrumbSchema } from "@/lib/seo/breadcrumbs";
+import { TOOLS } from "@/constants/tools";
 
 export default function AboutPage() {
   const breadcrumbSchema = getAboutBreadcrumbSchema();
@@ -110,7 +111,7 @@ export default function AboutPage() {
             href="/tools"
             className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl text-sm font-semibold bg-brand-600 hover:bg-brand-700 active:bg-brand-800 text-white transition-colors shadow-sm gap-2 shrink-0"
           >
-            <span>Explore All 10 Tools</span>
+            <span>Explore All {TOOLS.length} Tools</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>

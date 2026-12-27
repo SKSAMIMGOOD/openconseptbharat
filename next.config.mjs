@@ -10,27 +10,40 @@ const nextConfig = {
     unoptimized: true,
   },
   async headers() {
+    const isNonProdVercel =
+      Boolean(process.env.VERCEL_ENV) && process.env.VERCEL_ENV !== "production";
+
+    const globalHeaders = [
+      {
+        key: "X-Frame-Options",
+        value: "SAMEORIGIN",
+      },
+      {
+        key: "X-Content-Type-Options",
+        value: "nosniff",
+      },
+      {
+        key: "Referrer-Policy",
+        value: "strict-origin-when-cross-origin",
+      },
+      {
+        key: "Permissions-Policy",
+        value: "camera=(), microphone=(), geolocation=(), interest-cohort=()",
+      },
+      ...(isNonProdVercel
+        ? [
+            {
+              key: "X-Robots-Tag",
+              value: "noindex, nofollow",
+            },
+          ]
+        : []),
+    ];
+
     return [
       {
         source: "/:path*",
-        headers: [
-          {
-            key: "X-Frame-Options",
-            value: "SAMEORIGIN",
-          },
-          {
-            key: "X-Content-Type-Options",
-            value: "nosniff",
-          },
-          {
-            key: "Referrer-Policy",
-            value: "strict-origin-when-cross-origin",
-          },
-          {
-            key: "Permissions-Policy",
-            value: "camera=(), microphone=(), geolocation=(), interest-cohort=()",
-          },
-        ],
+        headers: globalHeaders,
       },
       {
         source: "/tools/whatsapp-image-to-clean-pdf",
@@ -38,6 +51,15 @@ const nextConfig = {
           {
             key: "Permissions-Policy",
             value: "camera=(self), microphone=(), geolocation=(), interest-cohort=()",
+          },
+        ],
+      },
+      {
+        source: "/pdf.worker.min.js",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=604800, stale-while-revalidate=2592000",
           },
         ],
       },
@@ -86,6 +108,11 @@ const nextConfig = {
       {
         source: "/tools/raw-image-to-pdf",
         destination: "/tools/whatsapp-image-to-clean-pdf",
+        permanent: true,
+      },
+      {
+        source: "/dashboard",
+        destination: "/",
         permanent: true,
       },
     ];

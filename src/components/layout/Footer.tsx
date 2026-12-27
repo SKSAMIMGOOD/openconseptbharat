@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { Shield, Lock, Cpu, EyeOff, Layers, ArrowUpRight } from "lucide-react";
 import { TOOLS } from "@/constants/tools";
+import { SupportModalTrigger } from "@/components/support";
 
 export const Footer: React.FC = () => {
   return (
@@ -44,8 +45,8 @@ export const Footer: React.FC = () => {
               <EyeOff className="w-4 h-4" />
             </div>
             <div>
-              <h5 className="font-bold text-surface-900 dark:text-surface-100 text-xs">Zero Tracking</h5>
-              <p className="text-xs text-surface-500 dark:text-surface-400 mt-1">No analytics scripts, tracking cookies, or profiling.</p>
+              <h5 className="font-bold text-surface-900 dark:text-surface-100 text-xs">No File Tracking</h5>
+              <p className="text-xs text-surface-500 dark:text-surface-400 mt-1">No analytics scripts or document profiling; files stay in RAM.</p>
             </div>
           </div>
         </div>
@@ -192,6 +193,8 @@ export const Footer: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-4 text-[11px]">
+            <SupportModalTrigger />
+            <span>•</span>
             <Link href="/settings" className="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">
               Settings
             </Link>

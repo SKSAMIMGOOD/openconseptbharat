@@ -81,7 +81,7 @@ export default function ContactPage() {
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Explore all tools</span>
             </Link>
-            <span className="text-xs text-surface-400 dark:text-surface-500 font-mono">Print Ready Designs v0.1.0</span>
+            <span className="text-xs text-surface-400 dark:text-surface-500 font-mono">Print Ready Designs</span>
           </div>
         </div>
       </main>

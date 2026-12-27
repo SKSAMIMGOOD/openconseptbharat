@@ -5,6 +5,7 @@ import { PreferencesProvider } from "@/context/PreferencesContext";
 import { WelcomeSupportPopup } from "@/components/support";
 import { AdSenseScript } from "@/components/ads/AdSenseScript";
 import { getWebsiteStructuredData, SITE_URL } from "@/lib/seo/structured-data";
+import { safeJsonLdStringify } from "@/lib/seo/breadcrumbs";
 import "@/app/globals.css";
 
 const siteUrl = SITE_URL;
@@ -12,11 +13,11 @@ const siteUrl = SITE_URL;
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Print Ready Designs – Free Aadhaar/PAN Card Cropper, Passport Photo & Resume Maker",
+    default: "Print Ready Designs – Free Passport Photo, ID Card Crop & Design Tools",
     template: "%s | Print Ready Designs",
   },
   description:
-    "Crop e-Aadhaar, PAN, and Ration cards to PVC print size, create 35×45mm Indian passport photos, straighten crooked documents, and build ATS resumes. 100% browser-based with zero file uploads.",
+    "Free browser-based tools for passport photos, Aadhaar & PAN card cropping, image resizing, document straightening, resumes, and printable designs. Zero file uploads.",
   applicationName: "Print Ready Designs",
   authors: [{ name: "Print Ready Designs" }],
   keywords: [
@@ -54,23 +55,23 @@ export const metadata: Metadata = {
     locale: "en_IN",
     url: siteUrl,
     siteName: "Print Ready Designs",
-    title: "Print Ready Designs – Free Aadhaar/PAN Card Cropper, Passport Photo & Resume Maker",
+    title: "Print Ready Designs – Free Passport Photo, ID Card Crop & Design Tools",
     description:
-      "Crop e-Aadhaar, PAN, and Ration cards to PVC print size, create 35×45mm Indian passport photos, straighten crooked documents, and build ATS resumes. 100% browser-based with zero file uploads.",
+      "Free browser-based tools for passport photos, Aadhaar & PAN card cropping, image resizing, document straightening, resumes, and printable designs. Zero file uploads.",
     images: [
       {
         url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: "Print Ready Designs – Free Aadhaar/PAN Card Cropper, Passport Photo & Resume Maker",
+        alt: "Print Ready Designs – Free Passport Photo, ID Card Crop & Design Tools",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Print Ready Designs – Free Aadhaar/PAN Card Cropper, Passport Photo & Resume Maker",
+    title: "Print Ready Designs – Free Passport Photo, ID Card Crop & Design Tools",
     description:
-      "Crop e-Aadhaar, PAN, and Ration cards to PVC print size, create 35×45mm Indian passport photos, straighten crooked documents, and build ATS resumes. 100% browser-based with zero file uploads.",
+      "Free browser-based tools for passport photos, Aadhaar & PAN card cropping, image resizing, document straightening, resumes, and printable designs. Zero file uploads.",
     images: ["/og-image.png"],
   },
   icons: {
@@ -142,7 +143,7 @@ export default function RootLayout({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(getWebsiteStructuredData()),
+            __html: safeJsonLdStringify(getWebsiteStructuredData()),
           }}
         />
         <AdSenseScript />

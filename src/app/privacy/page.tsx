@@ -196,8 +196,31 @@ export default function PrivacyPage() {
 
           <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex items-start gap-3">
             <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-            <div className="text-xs text-emerald-900 dark:text-emerald-200 leading-relaxed">
-              <strong>Zero Analytics & Zero User Tracking:</strong> Print Ready Designs does NOT load Google Analytics, Meta Pixel, Hotjar, or advertising cookies. We do not track, profile, or sell user browsing activity.
+            <div className="text-xs text-emerald-900 dark:text-emerald-200 leading-relaxed space-y-1.5">
+              <p>
+                <strong>Zero Analytics &amp; Zero File-Content Tracking:</strong> Print Ready Designs does NOT load Google Analytics, Meta Pixel, or Hotjar, and zero uploaded documents, photos, or design files ever leave your device.
+              </p>
+              <p>
+                <strong>Advertising Disclosure:</strong> In production, public pages load Google AdSense (<code className="font-mono">ca-pub-2740328845849595</code>) to keep all tools free. Google and its partners may use cookies or device identifiers to serve and measure ads in accordance with{" "}
+                <a
+                  href="https://policies.google.com/technologies/ads"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline font-semibold"
+                >
+                  Google&apos;s Advertising Policies
+                </a>{" "}
+                and{" "}
+                <a
+                  href="https://policies.google.com/privacy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline font-semibold"
+                >
+                  Google Privacy &amp; Terms
+                </a>
+                . Ad scripts have zero access to your local files or browser canvas memory.
+              </p>
             </div>
           </div>
         </div>
