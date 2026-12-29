@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Check, ChevronDown, ChevronRight, Sliders } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, PanelRightClose, Sliders } from "lucide-react";
 import { LocalizedTextInput } from "@/components/question-paper-maker/inputs/LocalizedTextInput";
 import {
   FORMAL_TEMPLATES_LIST,
@@ -67,6 +67,7 @@ interface DocumentSettingsPanelProps {
   ) => void;
   onDeleteTextObject?: (id: string) => void;
   onUpdateSettings: (updates: Partial<FamilyTreeDocumentSettings>) => void;
+  onCollapsePanel?: () => void;
 }
 
 type SettingsGroupId =
@@ -169,6 +170,7 @@ export const DocumentSettingsPanel: React.FC<DocumentSettingsPanelProps> = ({
   onUpdateTextObject,
   onDeleteTextObject,
   onUpdateSettings,
+  onCollapsePanel,
 }) => {
   const [openGroups, setOpenGroups] = useState<Record<SettingsGroupId, boolean>>({
     document: true,
@@ -197,8 +199,19 @@ export const DocumentSettingsPanel: React.FC<DocumentSettingsPanelProps> = ({
       aria-label="Document Settings"
       className="rounded-2xl border border-surface-200 dark:border-surface-800 bg-white dark:bg-surface-900 flex flex-col min-h-0 h-full overflow-hidden"
     >
-      <div className="px-3 py-2 border-b border-surface-200 dark:border-surface-800 flex items-center justify-between gap-2 shrink-0 bg-surface-50/70 dark:bg-surface-950/60">
-        <div className="grid grid-cols-2 gap-1 w-full rounded-lg bg-surface-100 dark:bg-surface-900 p-0.5 text-xs">
+      <div className="px-2.5 py-2 border-b border-surface-200 dark:border-surface-800 flex items-center justify-between gap-1.5 shrink-0 bg-surface-50/70 dark:bg-surface-950/60">
+        {onCollapsePanel && (
+          <button
+            type="button"
+            onClick={onCollapsePanel}
+            title="Collapse Properties panel"
+            aria-label="Collapse Properties panel"
+            className="hidden lg:inline-flex p-1 rounded-md text-surface-500 hover:text-surface-800 hover:bg-surface-200/70 dark:hover:bg-surface-800 shrink-0"
+          >
+            <PanelRightClose className="w-3.5 h-3.5" />
+          </button>
+        )}
+        <div className="grid grid-cols-2 gap-1 flex-1 min-w-0 rounded-lg bg-surface-100 dark:bg-surface-900 p-0.5 text-xs">
           <button
             type="button"
             onClick={() => onTabChange?.("document")}

@@ -13,7 +13,7 @@ import {
   type TextWidthMeasurer,
 } from "./node-measurement.ts";
 export type { NodeStyleOverride };
-import { routeRelationshipEdges } from "./edge-router.ts";
+import { routeRelationshipEdgesWithDiagnostics } from "./edge-router.ts";
 import type {
   FamilyTreeLayoutResult,
   LayoutNode,
@@ -257,17 +257,45 @@ export function applyManualOverridesToLayout(
   }
 
   // Recalculate all relationship connectors for updated node positions/sizes
-  const updatedEdges = routeRelationshipEdges(
-    tree,
-    updatedNodes,
-    baseLayout.orientationMode
+  const pageBoundsByPage = new Map(
+    updatedPages.map((p) => [p.pageNumber, p.availableAreaPt])
   );
+  const textObstacles = (settings.independentTextObjects ?? []).map((t) => ({
+    id: t.id,
+    pageNumber: t.pageNumber,
+    x: t.xPt,
+    y: t.yPt,
+    width: Math.max(48, t.widthPt),
+    height: Math.max(22, t.heightPt),
+  }));
+  const { edges: updatedEdges, conflicts } =
+    routeRelationshipEdgesWithDiagnostics(
+      tree,
+      updatedNodes,
+      baseLayout.orientationMode,
+      {
+        textObjects: textObstacles,
+        pageBoundsByPage,
+      }
+    );
+
+  // Replace base routing conflict warnings with post-override conflict warnings
+  const filteredWarnings = warnings.filter(
+    (w) => w.code !== "CONNECTOR_ROUTING_CONFLICT"
+  );
+  for (const c of conflicts) {
+    filteredWarnings.push({
+      code: "CONNECTOR_ROUTING_CONFLICT",
+      severity: "warning",
+      message: c.message,
+    });
+  }
 
   return {
     ...baseLayout,
     nodes: updatedNodes,
     edges: updatedEdges,
     pages: updatedPages,
-    warnings,
+    warnings: filteredWarnings,
   };
 }

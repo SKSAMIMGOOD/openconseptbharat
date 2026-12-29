@@ -247,6 +247,39 @@ export function parseAndValidateProjectJson(rawText: string): ProjectImportResul
         obj.pageNumber >= 1
           ? obj.pageNumber
           : 1;
+      let sanitizedConnection = undefined;
+      if (obj.connection && typeof obj.connection === "object") {
+        const c = obj.connection;
+        const validAnchors = new Set(["auto", "top", "bottom", "left", "right"]);
+        const validStyles = new Set(["solid", "dashed", "dotted"]);
+        if (
+          typeof c.targetMemberId === "string" &&
+          c.targetMemberId.trim().length > 0
+        ) {
+          sanitizedConnection = {
+            targetMemberId: c.targetMemberId,
+            sourceAnchor: validAnchors.has(c.sourceAnchor)
+              ? c.sourceAnchor
+              : "auto",
+            targetAnchor: validAnchors.has(c.targetAnchor)
+              ? c.targetAnchor
+              : "auto",
+            style: validStyles.has(c.style) ? c.style : "solid",
+            color:
+              typeof c.color === "string" && /^#[0-9a-fA-F]{6}$/.test(c.color)
+                ? c.color
+                : "#111827",
+            strokeWidth:
+              typeof c.strokeWidth === "number" &&
+              Number.isFinite(c.strokeWidth) &&
+              c.strokeWidth >= 0.4 &&
+              c.strokeWidth <= 6
+                ? c.strokeWidth
+                : 1,
+          };
+        }
+      }
+
       sanitizedTextObjects.push({
         ...obj,
         pageNumber: pageNum,
@@ -254,6 +287,7 @@ export function parseAndValidateProjectJson(rawText: string): ProjectImportResul
         borderWidthPt: positiveFiniteOrUndefined(obj.borderWidthPt),
         lineSpacing: positiveFiniteOrUndefined(obj.lineSpacing),
         locked: Boolean(obj.locked),
+        connection: sanitizedConnection,
       });
     }
   }

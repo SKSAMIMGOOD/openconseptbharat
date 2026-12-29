@@ -471,6 +471,21 @@ export function removeMemberOperation(
   };
 
   const result = commitTreeIfValid(prevState, nextTree);
+  if (result.ok && result.nextState.settings.independentTextObjects) {
+    const cleanedTextObjects = result.nextState.settings.independentTextObjects.map(
+      (obj) =>
+        obj.connection?.targetMemberId === memberId
+          ? { ...obj, connection: undefined }
+          : obj
+    );
+    result.nextState = {
+      ...result.nextState,
+      settings: {
+        ...result.nextState.settings,
+        independentTextObjects: cleanedTextObjects,
+      },
+    };
+  }
   return {
     ...result,
     deletionImpact: removal.impact,

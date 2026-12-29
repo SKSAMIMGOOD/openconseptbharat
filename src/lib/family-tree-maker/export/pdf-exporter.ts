@@ -319,6 +319,36 @@ function drawVectorPage(
     }
   }
 
+  // Custom Text Box Annotation Connectors
+  const parseHexColor = (hex: string) => {
+    const clean = hex.replace("#", "");
+    if (clean.length !== 6) return dark;
+    const r = parseInt(clean.slice(0, 2), 16) / 255;
+    const g = parseInt(clean.slice(2, 4), 16) / 255;
+    const b = parseInt(clean.slice(4, 6), 16) / 255;
+    if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)) return dark;
+    return rgb(r, g, b);
+  };
+
+  for (const conn of page.textBoxConnectors ?? []) {
+    const dashArray =
+      conn.style === "dashed"
+        ? [5, 3]
+        : conn.style === "dotted"
+          ? [1.5, 2.5]
+          : undefined;
+    const connColor = parseHexColor(conn.color || "#111827");
+    for (let i = 0; i < conn.points.length - 1; i++) {
+      pdfPage.drawLine({
+        start: { x: conn.points[i].x, y: toPdfY(conn.points[i].y) },
+        end: { x: conn.points[i + 1].x, y: toPdfY(conn.points[i + 1].y) },
+        thickness: conn.strokeWidth || 1,
+        color: connColor,
+        dashArray,
+      });
+    }
+  }
+
   // Member boxes
   const defaultBoxStrokeW = settings.display.borderWidthPt ?? 0.9;
   const defaultBoxBorderStyle = settings.display.boxBorderStyle;

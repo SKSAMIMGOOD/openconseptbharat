@@ -22,6 +22,7 @@ export * from "./node-measurement.ts";
 export * from "./tree-layout.ts";
 export * from "./flexible-layout.ts";
 export * from "./edge-router.ts";
+export * from "./connector-geometry.ts";
 export * from "./page-fit.ts";
 export * from "./pagination.ts";
 export * from "./optimizer.ts";

@@ -10,6 +10,7 @@
  */
 
 import type { LanguageId } from "../../question-paper-maker/types/language.ts";
+import type { MemberId } from "./family.ts";
 import type {
   PageMarginsMm,
   PageNumberingConfig,
@@ -117,6 +118,24 @@ export interface MemberNodeOverride {
   boxCornerStyle?: MemberBoxCornerStyle;
 }
 
+export type TextBoxConnectorAnchor =
+  | "auto"
+  | "top"
+  | "bottom"
+  | "left"
+  | "right";
+
+export type TextBoxConnectorStyle = "solid" | "dashed" | "dotted";
+
+export interface TextBoxConnection {
+  targetMemberId: MemberId;
+  sourceAnchor: TextBoxConnectorAnchor;
+  targetAnchor: TextBoxConnectorAnchor;
+  style: TextBoxConnectorStyle;
+  color: string;
+  strokeWidth: number;
+}
+
 /**
  * Backward-compatible standalone text object (Phase C foundation).
  * Kept strictly separate from `FamilyTreeData` and never counted as a member.
@@ -139,6 +158,7 @@ export interface IndependentTextObject {
   showBorder?: boolean;
   borderWidthPt?: number;
   locked?: boolean;
+  connection?: TextBoxConnection;
 }
 
 export type AddressFieldKey =

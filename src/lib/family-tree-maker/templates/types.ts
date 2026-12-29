@@ -13,6 +13,7 @@ import type {
   LayoutNode,
   LayoutSuggestion,
   LayoutWarning,
+  Point2D,
   RectBounds,
 } from "../layout/types.ts";
 import type {
@@ -22,7 +23,21 @@ import type {
   MemberBoxBorderStyle,
   MemberBoxCornerStyle,
   MemberTableColumnId,
+  TextBoxConnection,
+  TextBoxConnectorStyle,
 } from "../types/document.ts";
+import type { MemberId } from "../types/family.ts";
+
+export interface ComposedTextBoxConnector {
+  textObjectId: string;
+  targetMemberId: MemberId;
+  pageNumber: number;
+  points: Point2D[];
+  style: TextBoxConnectorStyle;
+  color: string;
+  strokeWidth: number;
+  hasCollision?: boolean;
+}
 
 export interface FormalTemplateConfig {
   readonly id: FamilyTreeTemplateId;
@@ -154,6 +169,7 @@ export interface ComposedTextObject {
   showBorder: boolean;
   borderWidthPt: number;
   locked: boolean;
+  connection?: TextBoxConnection;
 }
 
 export interface ComposedDocumentPage {
@@ -167,6 +183,7 @@ export interface ComposedDocumentPage {
   chartEdges: LayoutEdge[];
   continuationNotes: CrossPageContinuation[];
   textObjects?: ComposedTextObject[];
+  textBoxConnectors?: ComposedTextBoxConnector[];
   memberTable?: ComposedTableBlock;
   declaration?: ComposedDeclarationBlock;
   signature?: ComposedSignatureBlock;

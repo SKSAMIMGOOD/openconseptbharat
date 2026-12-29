@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Edit2, Plus, Search, Star, Trash2, UserPlus, Users } from "lucide-react";
+import { Edit2, PanelLeftClose, Plus, Search, Star, Trash2, UserPlus, Users } from "lucide-react";
 import { Badge } from "@/components/common/Badge";
 import { Button } from "@/components/common/Button";
 import {
@@ -24,6 +24,7 @@ interface MemberListPanelProps {
   onEditMember: (memberId: MemberId) => void;
   onDeleteMember: (memberId: MemberId) => void;
   onChangeRoot: (memberId: MemberId) => void;
+  onCollapsePanel?: () => void;
 }
 
 export const MemberListPanel: React.FC<MemberListPanelProps> = ({
@@ -36,6 +37,7 @@ export const MemberListPanel: React.FC<MemberListPanelProps> = ({
   onEditMember,
   onDeleteMember,
   onChangeRoot,
+  onCollapsePanel,
 }) => {
   const dict = getFamilyTreeDictionary(language);
   const [searchQuery, setSearchQuery] = useState("");
@@ -51,27 +53,40 @@ export const MemberListPanel: React.FC<MemberListPanelProps> = ({
       aria-label="Family Members Panel"
       className="rounded-2xl border border-surface-200 dark:border-surface-800 bg-white dark:bg-surface-900 flex flex-col min-h-0 h-full overflow-hidden"
     >
-      <div className="p-3.5 border-b border-surface-200 dark:border-surface-800 space-y-2.5 shrink-0 bg-surface-50/70 dark:bg-surface-950/60">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Users className="w-4 h-4 text-violet-600 dark:text-violet-400" />
-            <h2 className="text-sm font-bold text-surface-900 dark:text-surface-100">
-              Family Members
+      <div className="p-2.5 border-b border-surface-200 dark:border-surface-800 space-y-2 shrink-0 bg-surface-50/70 dark:bg-surface-950/60">
+        <div className="flex items-center justify-between gap-1.5">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <Users className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400 shrink-0" />
+            <h2 className="text-xs font-bold text-surface-900 dark:text-surface-100 truncate">
+              Members
             </h2>
             <Badge variant="brand" size="sm">
               {tree.members.length}
             </Badge>
           </div>
 
-          <Button
-            type="button"
-            size="sm"
-            onClick={onOpenAddForm}
-            className="bg-blue-600 hover:bg-blue-700 text-white"
-          >
-            <UserPlus className="w-3.5 h-3.5" />
-            <span>Add Member</span>
-          </Button>
+          <div className="flex items-center gap-1 shrink-0">
+            <Button
+              type="button"
+              size="sm"
+              onClick={onOpenAddForm}
+              className="bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 text-[11px]"
+            >
+              <UserPlus className="w-3 h-3" />
+              <span>Add</span>
+            </Button>
+            {onCollapsePanel && (
+              <button
+                type="button"
+                onClick={onCollapsePanel}
+                title="Collapse Family Members panel"
+                aria-label="Collapse Family Members panel"
+                className="hidden lg:inline-flex p-1 rounded-md text-surface-500 hover:text-surface-800 hover:bg-surface-200/70 dark:hover:bg-surface-800"
+              >
+                <PanelLeftClose className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Starting Ancestor Selector */}
@@ -152,17 +167,17 @@ export const MemberListPanel: React.FC<MemberListPanelProps> = ({
                 }}
                 aria-current={isSelected ? "true" : undefined}
                 className={cn(
-                  "p-3 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500",
+                  "px-2.5 py-2 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500",
                   isSelected
                     ? "bg-blue-50/80 dark:bg-blue-950/35 border-l-2 border-l-blue-600"
                     : "hover:bg-surface-50 dark:hover:bg-surface-800/50"
                 )}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex items-start justify-between gap-1.5">
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-1">
                       <span
-                        className="text-xs sm:text-sm font-semibold text-surface-900 dark:text-surface-100 break-words"
+                        className="text-xs font-semibold text-surface-900 dark:text-surface-100 break-words leading-snug"
                         title={member.fullName}
                       >
                         {member.fullName}

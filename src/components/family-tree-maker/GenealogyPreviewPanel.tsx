@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   ChevronLeft,
@@ -10,7 +10,11 @@ import {
   Lock,
   Magnet,
   Maximize,
+  Maximize2,
+  Minimize2,
   Move,
+  PanelLeftOpen,
+  PanelRightOpen,
   RotateCcw,
   Sparkles,
   Type,
@@ -22,10 +26,13 @@ import { Button } from "@/components/common/Button";
 import {
   computeOptionalPlanningSlots,
   computeSnapPosition,
+  getBoxAnchors,
   getFamilyTreeDictionary,
   routeRelationshipEdges,
+  routeTextBoxConnectors,
   validateManualNodePlacement,
   type ComposedDocument,
+  type ComposedTextBoxConnector,
   type FamilyTreeData,
   type FamilyTreeDocumentSettings,
   type IndependentTextObject,
@@ -37,6 +44,7 @@ import {
   type PlanningSlotPlaceholder,
   type RectBounds,
   type SnapGuide,
+  type TextBoxConnection,
 } from "@/lib/family-tree-maker";
 import { getLanguageDefinition } from "@/lib/question-paper-maker/constants/languages";
 import { cn } from "@/lib/utils/cn";
@@ -76,6 +84,12 @@ interface GenealogyPreviewPanelProps {
   onApplySuggestion?: (
     type: "landscape" | "larger-paper" | "compact-mode" | "enable-multipage"
   ) => void;
+  leftCollapsed?: boolean;
+  rightCollapsed?: boolean;
+  onToggleLeftCollapsed?: () => void;
+  onToggleRightCollapsed?: () => void;
+  isFullscreen?: boolean;
+  onToggleFullscreen?: () => void;
 }
 
 const DRAG_ACTIVATION_THRESHOLD_PX = 5;
@@ -150,6 +164,18 @@ type InteractionState =
       valid: boolean;
       hasMoved: boolean;
       reason?: string;
+    }
+  | {
+      kind: "connect-text";
+      sourceTextId: string;
+      startClientX: number;
+      startClientY: number;
+      origX: number;
+      origY: number;
+      currX: number;
+      currY: number;
+      hoveredMemberId: string | null;
+      hasMoved: boolean;
     };
 
 function buildPolylinePoints(edge: LayoutEdge): string {
@@ -184,16 +210,34 @@ export const GenealogyPreviewPanel: React.FC<GenealogyPreviewPanelProps> = ({
   onUpdatePlanningSlotOverride,
   onSelectPlanningSlot,
   onApplySuggestion,
+  leftCollapsed = false,
+  rightCollapsed = false,
+  onToggleLeftCollapsed,
+  onToggleRightCollapsed,
+  isFullscreen = false,
+  onToggleFullscreen,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const suppressNextSvgClickRef = useRef(false);
+  const rafIdRef = useRef<number | null>(null);
+  const resizeRafRef = useRef<number | null>(null);
+  const pendingDragUpdateRef = useRef<{
+    interaction: InteractionState;
+    guides?: SnapGuide[];
+  } | null>(null);
   const [zoomPercent, setZoomPercent] = useState<number>(100);
+  const [autoFitMode, setAutoFitMode] = useState<"width" | "page" | "manual">(
+    "width"
+  );
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [snapEnabled, setSnapEnabled] = useState<boolean>(true);
   const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null);
   const [interaction, setInteraction] = useState<InteractionState | null>(null);
   const [snapGuides, setSnapGuides] = useState<SnapGuide[]>([]);
+  const [pendingConnectionTextId, setPendingConnectionTextId] = useState<
+    string | null
+  >(null);
 
   const totalPages = Math.max(1, composedDoc.pages.length);
 
@@ -221,36 +265,75 @@ export const GenealogyPreviewPanel: React.FC<GenealogyPreviewPanelProps> = ({
   const paperH =
     activePage?.heightPt ?? composedDoc.layout.paperDimensionsPt.height;
 
-  const handleFitToWidth = () => {
+  const computeFitToWidth = useCallback(() => {
     const el = containerRef.current;
     if (!el) return;
-    const availW = Math.max(240, el.clientWidth - 48);
+    const availW = Math.max(240, el.clientWidth - 40);
     const pxAt100 = paperW * (96 / 72);
     const fitPct = Math.max(
       35,
       Math.min(160, Math.floor((availW / pxAt100) * 100))
     );
-    setZoomPercent(fitPct);
-  };
+    setZoomPercent((prev) => (prev === fitPct ? prev : fitPct));
+  }, [paperW]);
 
-  const handleFitToPage = () => {
+  const computeFitToPage = useCallback(() => {
     const el = containerRef.current;
     if (!el) return;
-    const availW = Math.max(240, el.clientWidth - 48);
-    const availH = Math.max(240, el.clientHeight - 48);
+    const availW = Math.max(240, el.clientWidth - 40);
+    const availH = Math.max(240, el.clientHeight - 40);
     const pxW = paperW * (96 / 72);
     const pxH = paperH * (96 / 72);
     const fitPct = Math.max(
       25,
       Math.min(150, Math.floor(Math.min(availW / pxW, availH / pxH) * 100))
     );
-    setZoomPercent(fitPct);
+    setZoomPercent((prev) => (prev === fitPct ? prev : fitPct));
+  }, [paperW, paperH]);
+
+  const handleFitToWidth = () => {
+    setAutoFitMode("width");
+    computeFitToWidth();
+  };
+
+  const handleFitToPage = () => {
+    setAutoFitMode("page");
+    computeFitToPage();
   };
 
   useEffect(() => {
-    handleFitToWidth();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [paperW, paperH]);
+    if (autoFitMode === "width") {
+      computeFitToWidth();
+    } else if (autoFitMode === "page") {
+      computeFitToPage();
+    }
+  }, [autoFitMode, computeFitToWidth, computeFitToPage]);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+
+    const observer = new ResizeObserver(() => {
+      if (autoFitMode === "manual") return;
+      if (resizeRafRef.current !== null) {
+        window.cancelAnimationFrame(resizeRafRef.current);
+      }
+      resizeRafRef.current = window.requestAnimationFrame(() => {
+        resizeRafRef.current = null;
+        if (autoFitMode === "width") computeFitToWidth();
+        else if (autoFitMode === "page") computeFitToPage();
+      });
+    });
+
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      if (resizeRafRef.current !== null) {
+        window.cancelAnimationFrame(resizeRafRef.current);
+        resizeRafRef.current = null;
+      }
+    };
+  }, [autoFitMode, computeFitToWidth, computeFitToPage]);
 
   const scale = (zoomPercent / 100) * (96 / 72);
   const isManualMode = settings.layoutMode === "manual-positioning";
@@ -301,27 +384,138 @@ export const GenealogyPreviewPanel: React.FC<GenealogyPreviewPanelProps> = ({
     });
   }, [activePage?.chartNodes, interaction]);
 
+  const effectiveTextObstacles = useMemo(() => {
+    const baseText = activePage?.textObjects ?? [];
+    return baseText.map((t) => {
+      if (interaction?.kind === "drag-text" && interaction.hasMoved && interaction.id === t.id) {
+        return {
+          id: t.id,
+          pageNumber: t.pageNumber,
+          x: interaction.currX,
+          y: interaction.currY,
+          width: t.width,
+          height: t.height,
+        };
+      }
+      if (interaction?.kind === "resize-text" && interaction.id === t.id) {
+        return {
+          id: t.id,
+          pageNumber: t.pageNumber,
+          x: t.x,
+          y: t.y,
+          width: interaction.currW,
+          height: interaction.currH,
+        };
+      }
+      return {
+        id: t.id,
+        pageNumber: t.pageNumber,
+        x: t.x,
+        y: t.y,
+        width: t.width,
+        height: t.height,
+      };
+    });
+  }, [activePage?.textObjects, interaction]);
+
   const effectiveEdges: LayoutEdge[] = useMemo(() => {
-    if (
-      !interaction ||
-      (interaction.kind !== "drag-member" &&
-        interaction.kind !== "resize-member") ||
-      (interaction.kind === "drag-member" && !interaction.hasMoved)
-    ) {
+    const isActiveDragOrResize =
+      interaction &&
+      (((interaction.kind === "drag-member" ||
+        interaction.kind === "drag-text") &&
+        interaction.hasMoved) ||
+        interaction.kind === "resize-member" ||
+        interaction.kind === "resize-text");
+
+    if (!isActiveDragOrResize) {
       return activePage?.chartEdges ?? [];
     }
+
+    const pageBoundsByPage = new Map<number, RectBounds>([
+      [currentPage, pagePrintableBounds],
+    ]);
+
     return routeRelationshipEdges(
       tree,
       effectiveNodes,
-      composedDoc.layout.orientationMode
+      composedDoc.layout.orientationMode,
+      {
+        textObjects: effectiveTextObstacles,
+        pageBoundsByPage,
+      }
     );
   }, [
     activePage?.chartEdges,
     interaction,
     tree,
     effectiveNodes,
+    effectiveTextObstacles,
+    currentPage,
+    pagePrintableBounds,
     composedDoc.layout.orientationMode,
   ]);
+
+  const effectiveTextBoxConnectors: ComposedTextBoxConnector[] = useMemo(() => {
+    const isActiveDragOrResize =
+      interaction &&
+      (((interaction.kind === "drag-member" ||
+        interaction.kind === "drag-text") &&
+        interaction.hasMoved) ||
+        interaction.kind === "resize-member" ||
+        interaction.kind === "resize-text");
+
+    if (!isActiveDragOrResize) {
+      return activePage?.textBoxConnectors ?? [];
+    }
+
+    const baseText = activePage?.textObjects ?? [];
+    const textInputs = effectiveTextObstacles.map((tObj) => {
+      const orig = baseText.find((b) => b.id === tObj.id);
+      return {
+        ...tObj,
+        label: orig?.lines[0],
+        connection: orig?.connection,
+      };
+    });
+
+    const pageBoundsByPage = new Map<number, RectBounds>([
+      [currentPage, pagePrintableBounds],
+    ]);
+
+    return routeTextBoxConnectors(textInputs, effectiveNodes, effectiveEdges, {
+      pageBoundsByPage,
+    }).connectors;
+  }, [
+    activePage?.textBoxConnectors,
+    activePage?.textObjects,
+    interaction,
+    effectiveTextObstacles,
+    effectiveNodes,
+    effectiveEdges,
+    currentPage,
+    pagePrintableBounds,
+  ]);
+
+  const applyTextBoxConnection = (
+    textObjectId: string,
+    targetMemberId: MemberId
+  ) => {
+    const existing = (settings.independentTextObjects ?? []).find(
+      (t) => t.id === textObjectId
+    );
+    if (!existing) return;
+    const nextConn: TextBoxConnection = existing.connection
+      ? { ...existing.connection, targetMemberId }
+      : {
+          targetMemberId,
+          sourceAnchor: "auto",
+          targetAnchor: "auto",
+          style: "solid",
+          color: "#111827",
+          strokeWidth: 1,
+        };
+    onUpdateTextObject(textObjectId, { connection: nextConn });
+  };
 
   const selectedNode = effectiveNodes.find(
     (n) => n.memberId === selectedMemberId
@@ -333,13 +527,41 @@ export const GenealogyPreviewPanel: React.FC<GenealogyPreviewPanelProps> = ({
     selectedNode?.isLocked || selectedTextObj?.locked
   );
 
+  const scheduleDragStateUpdate = (
+    nextInteraction: InteractionState,
+    guides?: SnapGuide[]
+  ) => {
+    pendingDragUpdateRef.current = { interaction: nextInteraction, guides };
+    if (rafIdRef.current !== null) return;
+    rafIdRef.current = window.requestAnimationFrame(() => {
+      rafIdRef.current = null;
+      const pending = pendingDragUpdateRef.current;
+      pendingDragUpdateRef.current = null;
+      if (!pending) return;
+      if (pending.guides !== undefined) {
+        setSnapGuides(pending.guides);
+      }
+      setInteraction(pending.interaction);
+    });
+  };
+
+  useEffect(() => {
+    return () => {
+      if (rafIdRef.current !== null) {
+        window.cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = null;
+      }
+    };
+  }, []);
+
   const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
     if (!interaction) return;
 
     if (
       (interaction.kind === "drag-member" ||
         interaction.kind === "drag-text" ||
-        interaction.kind === "drag-slot") &&
+        interaction.kind === "drag-slot" ||
+        interaction.kind === "connect-text") &&
       !interaction.hasMoved
     ) {
       const distPx = Math.hypot(
@@ -376,8 +598,6 @@ export const GenealogyPreviewPanel: React.FC<GenealogyPreviewPanelProps> = ({
         otherRects,
         { enabled: snapEnabled }
       );
-      setSnapGuides(snapped.guides);
-
       const check = validateManualNodePlacement(
         {
           x: snapped.x,
@@ -388,15 +608,17 @@ export const GenealogyPreviewPanel: React.FC<GenealogyPreviewPanelProps> = ({
         pagePrintableBounds,
         otherRects
       );
-
-      setInteraction({
-        ...interaction,
-        currX: snapped.x,
-        currY: snapped.y,
-        valid: check.valid,
-        hasMoved: true,
-        reason: check.reason,
-      });
+      scheduleDragStateUpdate(
+        {
+          ...interaction,
+          currX: snapped.x,
+          currY: snapped.y,
+          valid: check.valid,
+          hasMoved: true,
+          reason: check.reason,
+        },
+        snapped.guides
+      );
     } else if (interaction.kind === "resize-member") {
       const nextW = Math.max(68, Math.round(interaction.origW + dxPt));
       const nextH = Math.max(36, Math.round(interaction.origH + dyPt));
@@ -408,7 +630,7 @@ export const GenealogyPreviewPanel: React.FC<GenealogyPreviewPanelProps> = ({
         pagePrintableBounds,
         otherRects
       );
-      setInteraction({
+      scheduleDragStateUpdate({
         ...interaction,
         currW: nextW,
         currH: nextH,
@@ -438,7 +660,25 @@ export const GenealogyPreviewPanel: React.FC<GenealogyPreviewPanelProps> = ({
     } else if (interaction.kind === "resize-text") {
       const nextW = Math.max(48, Math.round(interaction.origW + dxPt));
       const nextH = Math.max(24, Math.round(interaction.origH + dyPt));
-      setInteraction({ ...interaction, currW: nextW, currH: nextH });
+      scheduleDragStateUpdate({ ...interaction, currW: nextW, currH: nextH });
+    } else if (interaction.kind === "connect-text") {
+      const currX = interaction.origX + dxPt;
+      const currY = interaction.origY + dyPt;
+      const hitSnapMargin = 10;
+      const hoveredNode = effectiveNodes.find(
+        (n) =>
+          currX >= n.x - hitSnapMargin &&
+          currX <= n.x + n.width + hitSnapMargin &&
+          currY >= n.y - hitSnapMargin &&
+          currY <= n.y + n.height + hitSnapMargin
+      );
+      scheduleDragStateUpdate({
+        ...interaction,
+        currX,
+        currY,
+        hoveredMemberId: hoveredNode?.memberId ?? null,
+        hasMoved: true,
+      });
     } else if (interaction.kind === "drag-slot") {
       const otherRects: RectBounds[] = [
         ...effectiveNodes.map((n) => ({
@@ -483,7 +723,14 @@ export const GenealogyPreviewPanel: React.FC<GenealogyPreviewPanelProps> = ({
   };
 
   const handlePointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (!interaction) return;
+    if (rafIdRef.current !== null) {
+      window.cancelAnimationFrame(rafIdRef.current);
+      rafIdRef.current = null;
+    }
+    const activeInteraction = pendingDragUpdateRef.current?.interaction ?? interaction;
+    pendingDragUpdateRef.current = null;
+    if (!activeInteraction) return;
+    const interactionSnapshot = activeInteraction;
     setSnapGuides([]);
     try {
       if (svgRef.current?.hasPointerCapture?.(e.pointerId)) {
@@ -493,85 +740,101 @@ export const GenealogyPreviewPanel: React.FC<GenealogyPreviewPanelProps> = ({
       // Ignore release errors
     }
 
-    if (interaction.kind === "drag-member") {
-      if (interaction.hasMoved) {
+    if (interactionSnapshot.kind === "drag-member") {
+      if (interactionSnapshot.hasMoved) {
         suppressNextSvgClickRef.current = true;
         setTimeout(() => {
           suppressNextSvgClickRef.current = false;
         }, 0);
-        if (interaction.valid) {
+        if (interactionSnapshot.valid) {
           if (
-            Math.abs(interaction.currX - interaction.origX) > 0.5 ||
-            Math.abs(interaction.currY - interaction.origY) > 0.5
+            Math.abs(interactionSnapshot.currX - interactionSnapshot.origX) > 0.5 ||
+            Math.abs(interactionSnapshot.currY - interactionSnapshot.origY) > 0.5
           ) {
-            onUpdateMemberOverride(interaction.id, {
-              xPt: Math.round(interaction.currX),
-              yPt: Math.round(interaction.currY),
+            onUpdateMemberOverride(interactionSnapshot.id, {
+              xPt: Math.round(interactionSnapshot.currX),
+              yPt: Math.round(interactionSnapshot.currY),
               pageNumber: currentPage,
             });
           }
         } else {
           onInvalidPlacement(
-            interaction.reason ||
+            interactionSnapshot.reason ||
               "Cannot place member outside printable bounds or overlapping another box."
           );
         }
       }
-    } else if (interaction.kind === "resize-member") {
+    } else if (interactionSnapshot.kind === "resize-member") {
       suppressNextSvgClickRef.current = true;
       setTimeout(() => {
         suppressNextSvgClickRef.current = false;
       }, 0);
-      if (interaction.valid) {
-        onUpdateMemberOverride(interaction.id, {
-          widthPt: interaction.currW,
-          heightPt: interaction.currH,
+      if (interactionSnapshot.valid) {
+        onUpdateMemberOverride(interactionSnapshot.id, {
+          widthPt: interactionSnapshot.currW,
+          heightPt: interactionSnapshot.currH,
           autoHeight: false,
         });
       } else {
         onInvalidPlacement(
-          interaction.reason ||
+          interactionSnapshot.reason ||
             "Resized box extends outside printable bounds or overlaps another box."
         );
       }
-    } else if (interaction.kind === "drag-text") {
-      if (interaction.hasMoved) {
+    } else if (interactionSnapshot.kind === "drag-text") {
+      if (interactionSnapshot.hasMoved) {
         suppressNextSvgClickRef.current = true;
         setTimeout(() => {
           suppressNextSvgClickRef.current = false;
         }, 0);
-        onUpdateTextObject(interaction.id, {
-          xPt: interaction.currX,
-          yPt: interaction.currY,
+        onUpdateTextObject(interactionSnapshot.id, {
+          xPt: interactionSnapshot.currX,
+          yPt: interactionSnapshot.currY,
         });
       }
-    } else if (interaction.kind === "resize-text") {
+    } else if (interactionSnapshot.kind === "resize-text") {
       suppressNextSvgClickRef.current = true;
       setTimeout(() => {
         suppressNextSvgClickRef.current = false;
       }, 0);
-      onUpdateTextObject(interaction.id, {
-        widthPt: interaction.currW,
-        heightPt: interaction.currH,
+      onUpdateTextObject(interactionSnapshot.id, {
+        widthPt: interactionSnapshot.currW,
+        heightPt: interactionSnapshot.currH,
       });
-    } else if (interaction.kind === "drag-slot") {
-      if (interaction.hasMoved) {
+    } else if (interactionSnapshot.kind === "drag-slot") {
+      if (interactionSnapshot.hasMoved) {
         suppressNextSvgClickRef.current = true;
         setTimeout(() => {
           suppressNextSvgClickRef.current = false;
         }, 0);
-        if (interaction.valid) {
-          onUpdatePlanningSlotOverride?.(interaction.id, {
-            xPt: Math.round(interaction.currX),
-            yPt: Math.round(interaction.currY),
+        if (interactionSnapshot.valid) {
+          onUpdatePlanningSlotOverride?.(interactionSnapshot.id, {
+            xPt: Math.round(interactionSnapshot.currX),
+            yPt: Math.round(interactionSnapshot.currY),
             pageNumber: currentPage,
           });
         } else {
           onInvalidPlacement(
-            interaction.reason ||
+            interactionSnapshot.reason ||
               "Cannot place planning slot outside chart bounds or overlapping another box."
           );
         }
+      }
+    } else if (interactionSnapshot.kind === "connect-text") {
+      suppressNextSvgClickRef.current = true;
+      setTimeout(() => {
+        suppressNextSvgClickRef.current = false;
+      }, 0);
+      if (interactionSnapshot.hasMoved) {
+        if (interactionSnapshot.hoveredMemberId) {
+          applyTextBoxConnection(
+            interactionSnapshot.sourceTextId,
+            interactionSnapshot.hoveredMemberId
+          );
+        }
+      } else {
+        // Click or tap on '+' handle enters click/tap-to-connect mode
+        setPendingConnectionTextId(interactionSnapshot.sourceTextId);
       }
     }
 
@@ -583,7 +846,9 @@ export const GenealogyPreviewPanel: React.FC<GenealogyPreviewPanelProps> = ({
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
 
     if (e.key === "Escape") {
-      if (interaction) {
+      if (pendingConnectionTextId) {
+        setPendingConnectionTextId(null);
+      } else if (interaction) {
         setInteraction(null);
         setSnapGuides([]);
       } else {
@@ -647,8 +912,21 @@ export const GenealogyPreviewPanel: React.FC<GenealogyPreviewPanelProps> = ({
       className="rounded-2xl border border-surface-200 dark:border-surface-800 bg-white dark:bg-surface-900 flex flex-col min-h-0 h-full overflow-hidden"
     >
       {/* Top Preview Controls + Editing Toolbar */}
-      <div className="px-3.5 py-2.5 border-b border-surface-200 dark:border-surface-800 flex flex-wrap items-center justify-between gap-2 bg-surface-50/70 dark:bg-surface-950/60 shrink-0">
-        <div className="flex flex-wrap items-center gap-1.5">
+      <div className="px-2.5 py-2 border-b border-surface-200 dark:border-surface-800 flex flex-wrap items-center justify-between gap-1.5 bg-surface-50/70 dark:bg-surface-950/60 shrink-0">
+        <div className="flex flex-wrap items-center gap-1">
+          {leftCollapsed && onToggleLeftCollapsed && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onToggleLeftCollapsed}
+              title="Expand Family Members panel"
+              aria-label="Expand Family Members panel"
+              className="hidden lg:inline-flex px-2"
+            >
+              <PanelLeftOpen className="w-3.5 h-3.5" />
+            </Button>
+          )}
           <Button
             type="button"
             variant={isManualMode ? "primary" : "outline"}
@@ -811,7 +1089,10 @@ export const GenealogyPreviewPanel: React.FC<GenealogyPreviewPanelProps> = ({
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() => setZoomPercent((z) => Math.max(25, z - 15))}
+            onClick={() => {
+              setAutoFitMode("manual");
+              setZoomPercent((z) => Math.max(25, z - 15));
+            }}
             aria-label="Zoom out"
           >
             <ZoomOut className="w-4 h-4" />
@@ -823,14 +1104,17 @@ export const GenealogyPreviewPanel: React.FC<GenealogyPreviewPanelProps> = ({
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() => setZoomPercent((z) => Math.min(200, z + 15))}
+            onClick={() => {
+              setAutoFitMode("manual");
+              setZoomPercent((z) => Math.min(200, z + 15));
+            }}
             aria-label="Zoom in"
           >
             <ZoomIn className="w-4 h-4" />
           </Button>
           <Button
             type="button"
-            variant="ghost"
+            variant={autoFitMode === "width" ? "secondary" : "ghost"}
             size="sm"
             onClick={handleFitToWidth}
             title="Fit to width"
@@ -840,7 +1124,7 @@ export const GenealogyPreviewPanel: React.FC<GenealogyPreviewPanelProps> = ({
           </Button>
           <Button
             type="button"
-            variant="ghost"
+            variant={autoFitMode === "page" ? "secondary" : "ghost"}
             size="sm"
             onClick={handleFitToPage}
             title="Fit to page"
@@ -852,12 +1136,45 @@ export const GenealogyPreviewPanel: React.FC<GenealogyPreviewPanelProps> = ({
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() => setZoomPercent(100)}
+            onClick={() => {
+              setAutoFitMode("manual");
+              setZoomPercent(100);
+            }}
             title="Reset zoom"
             aria-label="Reset zoom"
           >
             <RotateCcw className="w-3.5 h-3.5" />
           </Button>
+          {onToggleFullscreen && (
+            <Button
+              type="button"
+              variant={isFullscreen ? "secondary" : "ghost"}
+              size="sm"
+              onClick={onToggleFullscreen}
+              title={isFullscreen ? "Exit fullscreen" : "Fullscreen preview"}
+              aria-label={isFullscreen ? "Exit fullscreen" : "Fullscreen preview"}
+              className="hidden lg:inline-flex"
+            >
+              {isFullscreen ? (
+                <Minimize2 className="w-3.5 h-3.5" />
+              ) : (
+                <Maximize2 className="w-3.5 h-3.5" />
+              )}
+            </Button>
+          )}
+          {rightCollapsed && onToggleRightCollapsed && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onToggleRightCollapsed}
+              title="Expand Properties panel"
+              aria-label="Expand Properties panel"
+              className="hidden lg:inline-flex px-2"
+            >
+              <PanelRightOpen className="w-3.5 h-3.5" />
+            </Button>
+          )}
         </div>
       </div>
 
@@ -888,6 +1205,22 @@ export const GenealogyPreviewPanel: React.FC<GenealogyPreviewPanelProps> = ({
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {/* Connection-Selection Mode Banner (Desktop click & Mobile tap) */}
+      {pendingConnectionTextId && (
+        <div className="px-4 py-2 bg-violet-50 dark:bg-violet-950/40 border-b border-violet-200 dark:border-violet-900/60 flex items-center justify-between gap-2 text-xs shrink-0">
+          <span className="font-medium text-violet-900 dark:text-violet-200">
+            Tap a family member to connect.
+          </span>
+          <button
+            type="button"
+            onClick={() => setPendingConnectionTextId(null)}
+            className="px-2.5 py-0.5 rounded-md bg-white dark:bg-surface-900 border border-violet-300 dark:border-violet-700 text-violet-800 dark:text-violet-200 font-medium hover:bg-violet-100"
+          >
+            Cancel
+          </button>
         </div>
       )}
 
@@ -929,6 +1262,7 @@ export const GenealogyPreviewPanel: React.FC<GenealogyPreviewPanelProps> = ({
                 onSelectMember(null);
                 onSelectTextObject(null);
                 setSelectedSlotId(null);
+                setPendingConnectionTextId(null);
               }
             }}
             className="block select-none"
@@ -1135,6 +1469,66 @@ export const GenealogyPreviewPanel: React.FC<GenealogyPreviewPanelProps> = ({
               );
             })}
 
+            {/* Custom Text Box Annotation Connectors */}
+            {effectiveTextBoxConnectors.map((conn) => {
+              const dash =
+                conn.style === "dashed"
+                  ? "5 3"
+                  : conn.style === "dotted"
+                    ? "1.5 2.5"
+                    : undefined;
+              return (
+                <polyline
+                  key={`tb-conn-${conn.textObjectId}`}
+                  points={conn.points.map((p) => `${p.x},${p.y}`).join(" ")}
+                  fill="none"
+                  stroke={conn.color || "#111827"}
+                  strokeWidth={conn.strokeWidth || 1}
+                  strokeDasharray={dash}
+                  pointerEvents="none"
+                />
+              );
+            })}
+
+            {/* Editor-only Temporary Drag-to-Connect Line */}
+            {interaction?.kind === "connect-text" &&
+              interaction.hasMoved &&
+              (() => {
+                const hoveredNode = interaction.hoveredMemberId
+                  ? effectiveNodes.find(
+                      (n) => n.memberId === interaction.hoveredMemberId
+                    )
+                  : undefined;
+                let endX = interaction.currX;
+                let endY = interaction.currY;
+                if (hoveredNode) {
+                  const anchors = getBoxAnchors(hoveredNode);
+                  const bestAnchor = (
+                    ["top", "bottom", "left", "right"] as const
+                  )
+                    .map((s) => anchors[s])
+                    .sort(
+                      (a, b) =>
+                        Math.hypot(a.x - interaction.origX, a.y - interaction.origY) -
+                        Math.hypot(b.x - interaction.origX, b.y - interaction.origY)
+                    )[0];
+                  endX = bestAnchor.x;
+                  endY = bestAnchor.y;
+                }
+                return (
+                  <line
+                    x1={interaction.origX}
+                    y1={interaction.origY}
+                    x2={endX}
+                    y2={endY}
+                    stroke="#7C3AED"
+                    strokeWidth={1.5}
+                    strokeDasharray="4 3"
+                    pointerEvents="none"
+                  />
+                );
+              })()}
+
             {/* Member Boxes (Draggable, Resizable, Double-Click Editable) */}
             {effectiveNodes.map((node) => {
               const isSelected = node.memberId === selectedMemberId;
@@ -1174,12 +1568,25 @@ export const GenealogyPreviewPanel: React.FC<GenealogyPreviewPanelProps> = ({
                 interaction.id === node.memberId;
               const isInvalidDrag =
                 isDraggingThis && !interaction.valid;
+              const isConnectTargetHighlight =
+                pendingConnectionTextId !== null ||
+                (interaction?.kind === "connect-text" &&
+                  interaction.hoveredMemberId === node.memberId);
 
               return (
                 <g
                   key={node.memberId}
                   onPointerDown={(e) => {
                     e.stopPropagation();
+                    if (pendingConnectionTextId) {
+                      e.preventDefault();
+                      applyTextBoxConnection(
+                        pendingConnectionTextId,
+                        node.memberId
+                      );
+                      setPendingConnectionTextId(null);
+                      return;
+                    }
                     onSelectMember(node.memberId);
                     setSelectedSlotId(null);
                     if (node.isLocked) return;
@@ -1334,6 +1741,25 @@ export const GenealogyPreviewPanel: React.FC<GenealogyPreviewPanelProps> = ({
                       </text>
                     ))}
 
+                  {isConnectTargetHighlight && (
+                    <rect
+                      x={node.x - 3}
+                      y={node.y - 3}
+                      width={node.width + 6}
+                      height={node.height + 6}
+                      rx={boxRadius + 2}
+                      fill="none"
+                      stroke="#7C3AED"
+                      strokeWidth={1.5}
+                      strokeDasharray={
+                        interaction?.kind === "connect-text" &&
+                        interaction.hoveredMemberId === node.memberId
+                          ? undefined
+                          : "3 2"
+                      }
+                      pointerEvents="none"
+                    />
+                  )}
                   {/* Editor-only Bottom-Right Resize Handle */}
                   {isSelected && !node.isLocked && (
                     <rect
@@ -1473,6 +1899,64 @@ export const GenealogyPreviewPanel: React.FC<GenealogyPreviewPanelProps> = ({
                       {line}
                     </text>
                   ))}
+                  {isSelected && previewMode !== "printable" && (
+                    <g
+                      style={{ cursor: "crosshair", touchAction: "none" }}
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                        svgRef.current?.setPointerCapture?.(e.pointerId);
+                        const handleX = liveX + liveW / 2;
+                        const handleY = liveY - 12;
+                        setInteraction({
+                          kind: "connect-text",
+                          sourceTextId: tObj.id,
+                          startClientX: e.clientX,
+                          startClientY: e.clientY,
+                          origX: handleX,
+                          origY: handleY,
+                          currX: handleX,
+                          currY: handleY,
+                          hoveredMemberId: null,
+                          hasMoved: false,
+                        });
+                      }}
+                      role="button"
+                      tabIndex={0}
+                      aria-label="Connect to family member"
+                    >
+                      <title>Connect to family member</title>
+                      <line
+                        x1={liveX + liveW / 2}
+                        y1={liveY}
+                        x2={liveX + liveW / 2}
+                        y2={liveY - 5}
+                        stroke="#2563EB"
+                        strokeWidth={1}
+                      />
+                      {/* Generous invisible touch target for mobile */}
+                      <circle
+                        cx={liveX + liveW / 2}
+                        cy={liveY - 12}
+                        r={14}
+                        fill="transparent"
+                      />
+                      <circle
+                        cx={liveX + liveW / 2}
+                        cy={liveY - 12}
+                        r={7}
+                        fill="#2563EB"
+                        stroke="#FFFFFF"
+                        strokeWidth={1.2}
+                      />
+                      <path
+                        d={`M ${liveX + liveW / 2 - 3} ${liveY - 12} H ${liveX + liveW / 2 + 3} M ${liveX + liveW / 2} ${liveY - 15} V ${liveY - 9}`}
+                        stroke="#FFFFFF"
+                        strokeWidth={1.4}
+                        strokeLinecap="round"
+                      />
+                    </g>
+                  )}
                   {isSelected && !tObj.locked && (
                     <rect
                       x={liveX + liveW - 4}

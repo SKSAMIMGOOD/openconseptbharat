@@ -23,6 +23,7 @@ import {
 } from "../planning/planner.ts";
 import {
   computeFamilyTreeLayout,
+  routeTextBoxConnectors,
   type ComputeLayoutOptions,
 } from "../layout/index.ts";
 import {
@@ -590,6 +591,7 @@ export function composeFamilyTreeDocument(
           showBorder: Boolean(obj.showBorder),
           borderWidthPt: obj.borderWidthPt ?? 0.7,
           locked: Boolean(obj.locked),
+          connection: obj.connection,
         };
       });
 
@@ -795,11 +797,60 @@ export function composeFamilyTreeDocument(
     });
   }
 
+  // Route custom text box-to-member annotation connectors using Phase 1 engine
+  const allTextBoxes = pages.flatMap((p) =>
+    (p.textObjects ?? []).map((t) => ({
+      id: t.id,
+      pageNumber: t.pageNumber,
+      x: t.x,
+      y: t.y,
+      width: t.width,
+      height: t.height,
+      label: t.lines[0],
+      connection: t.connection,
+    }))
+  );
+  const pageBoundsByPage = new Map(
+    layout.pages.map((p) => [p.pageNumber, p.availableAreaPt])
+  );
+  const tbResult = routeTextBoxConnectors(
+    allTextBoxes,
+    layout.nodes,
+    layout.edges,
+    { pageBoundsByPage }
+  );
+  for (const p of pages) {
+    p.textBoxConnectors = tbResult.connectors.filter(
+      (c) => c.pageNumber === p.pageNumber
+    );
+  }
+  const combinedWarnings = [...layout.warnings];
+  const nodeById = new Map(layout.nodes.map((n) => [n.memberId, n]));
+  for (const rawTb of settings.independentTextObjects ?? []) {
+    if (!rawTb.connection) continue;
+    const targetNode = nodeById.get(rawTb.connection.targetMemberId);
+    if (targetNode && targetNode.pageNumber !== rawTb.pageNumber) {
+      combinedWarnings.push({
+        code: "CONNECTOR_ROUTING_CONFLICT",
+        severity: "warning",
+        message: `Text box "${rawTb.text.slice(0, 24) || rawTb.id}" is on page ${rawTb.pageNumber}, while "${targetNode.fullName}" is on page ${targetNode.pageNumber}. Move both to the same page to connect them.`,
+      });
+    }
+  }
+  for (const c of tbResult.conflicts) {
+    if (c.reason === "cross-page") continue;
+    combinedWarnings.push({
+      code: "CONNECTOR_ROUTING_CONFLICT",
+      severity: "warning",
+      message: c.message,
+    });
+  }
+
   return {
     template,
     layout,
     pages,
-    warnings: layout.warnings,
+    warnings: combinedWarnings,
     suggestions: layout.suggestions,
   };
 }

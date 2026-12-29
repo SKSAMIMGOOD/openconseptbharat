@@ -252,6 +252,28 @@ export async function renderComposedPageToCanvas(
     ctx.restore();
   }
 
+  // Custom Text Box Annotation Connectors
+  for (const conn of page.textBoxConnectors ?? []) {
+    if (conn.points.length < 2) continue;
+    ctx.save();
+    ctx.strokeStyle = conn.color || "#111827";
+    ctx.lineWidth = conn.strokeWidth || 1;
+    ctx.setLineDash(
+      conn.style === "dashed"
+        ? [5, 3]
+        : conn.style === "dotted"
+          ? [1.5, 2.5]
+          : []
+    );
+    ctx.beginPath();
+    ctx.moveTo(conn.points[0].x, conn.points[0].y);
+    for (let i = 1; i < conn.points.length; i++) {
+      ctx.lineTo(conn.points[i].x, conn.points[i].y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
   // Member Boxes
   const defaultBoxRadius = settings.display.boxCornerStyle === "rounded" ? 5 : 1.5;
   const defaultBoxStrokeW = settings.display.borderWidthPt ?? 0.9;

@@ -28,7 +28,7 @@ import { groupFamilyBranches, type GroupedBranch } from "./branch-grouping.ts";
 import {
   countConnectorCrossings,
   countConnectorNodeObstructions,
-  routeRelationshipEdges,
+  routeRelationshipEdgesWithDiagnostics,
 } from "./edge-router.ts";
 import { placeFlexibleFamilyBranches } from "./flexible-layout.ts";
 import { resolveGenerations } from "./generation-resolver.ts";
@@ -206,10 +206,28 @@ function evaluateCandidate(params: {
     centerOffsetPt,
   });
 
-  const edges = routeRelationshipEdges(
+  const pageBoundsByPage = new Map(
+    pagination.pages.map((p) => [p.pageNumber, p.availableAreaPt])
+  );
+  const textObstacles = (effectiveSettings.independentTextObjects ?? []).map(
+    (t) => ({
+      id: t.id,
+      pageNumber: t.pageNumber,
+      x: t.xPt,
+      y: t.yPt,
+      width: Math.max(48, t.widthPt),
+      height: Math.max(22, t.heightPt),
+    })
+  );
+
+  const { edges, conflicts } = routeRelationshipEdgesWithDiagnostics(
     tree,
     pagination.nodes,
-    orientationMode
+    orientationMode,
+    {
+      textObjects: textObstacles,
+      pageBoundsByPage,
+    }
   );
 
   const obstructions = countConnectorNodeObstructions(edges, pagination.nodes);
@@ -225,6 +243,15 @@ function evaluateCandidate(params: {
     (spec.allowMultipage || fitsSinglePage);
 
   const warnings: LayoutWarning[] = [...baseWarnings, ...pagination.warnings];
+  if (conflicts.length > 0) {
+    for (const c of conflicts) {
+      warnings.push({
+        code: "CONNECTOR_ROUTING_CONFLICT",
+        severity: "warning",
+        message: c.message,
+      });
+    }
+  }
   if (overflowsPage && !spec.allowMultipage) {
     warnings.push({
       code: "PAGE_OVERFLOW",

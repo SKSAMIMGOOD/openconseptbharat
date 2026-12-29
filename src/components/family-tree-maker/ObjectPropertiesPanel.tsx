@@ -11,11 +11,14 @@ import {
   Edit2,
   Italic,
   Layers,
+  Link2,
   Lock,
   RotateCcw,
+  Search,
   Trash2,
   Type,
   Underline,
+  Unlink,
   Unlock,
 } from "lucide-react";
 import { Button } from "@/components/common/Button";
@@ -35,6 +38,9 @@ import type {
   MemberDetailVisibilityMode,
   MemberId,
   MemberNodeOverride,
+  TextBoxConnection,
+  TextBoxConnectorAnchor,
+  TextBoxConnectorStyle,
 } from "@/lib/family-tree-maker";
 import { cn } from "@/lib/utils/cn";
 
@@ -78,6 +84,9 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
   onDeleteTextObject,
 }) => {
   const [showObjectsList, setShowObjectsList] = useState(false);
+  const [memberSearch, setMemberSearch] = useState("");
+  const [showConnectorStyling, setShowConnectorStyling] = useState(false);
+  const [showMemberPicker, setShowMemberPicker] = useState(false);
 
   const selectedMember = members.find((m) => m.id === selectedMemberId) ?? null;
   const selectedNode =
@@ -96,7 +105,7 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
     <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-surface-200 dark:divide-surface-800 text-xs">
       {/* Selected Member Properties */}
       {selectedMember && selectedNode ? (
-        <div className="p-4 space-y-4">
+        <div className="p-3 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               <div className="text-[10px] uppercase tracking-wider text-surface-400 font-semibold">
@@ -614,7 +623,7 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
         </div>
       ) : selectedTextObj ? (
         /* Selected Independent Text Object Properties */
-        <div className="p-4 space-y-4">
+        <div className="p-3 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
               <Type className="w-4 h-4 text-violet-600 dark:text-violet-400" />
@@ -784,6 +793,303 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
               />
             </label>
           </div>
+
+          {/* Text Box Connection (Phase 2) */}
+          {(() => {
+            const conn = selectedTextObj.connection;
+            const connectedMember = conn
+              ? members.find((m) => m.id === conn.targetMemberId) ?? null
+              : null;
+            const filteredMembers = members.filter((m) =>
+              m.fullName.toLowerCase().includes(memberSearch.trim().toLowerCase())
+            );
+            const nodeById = new Map(layoutNodes.map((n) => [n.memberId, n]));
+
+            const applyConnection = (targetMemberId: MemberId) => {
+              const targetNode = nodeById.get(targetMemberId);
+              if (
+                targetNode &&
+                targetNode.pageNumber !== selectedTextObj.pageNumber
+              ) {
+                return;
+              }
+              const nextConn: TextBoxConnection = conn
+                ? { ...conn, targetMemberId }
+                : {
+                    targetMemberId,
+                    sourceAnchor: "auto",
+                    targetAnchor: "auto",
+                    style: "solid",
+                    color: "#111827",
+                    strokeWidth: 1,
+                  };
+              onUpdateTextObject(selectedTextObj.id, { connection: nextConn });
+              setShowMemberPicker(false);
+              setMemberSearch("");
+            };
+
+            const updateConnPatch = (patch: Partial<TextBoxConnection>) => {
+              if (!conn) return;
+              onUpdateTextObject(selectedTextObj.id, {
+                connection: { ...conn, ...patch },
+              });
+            };
+
+            return (
+              <div className="space-y-2.5 pt-3 border-t border-surface-100 dark:border-surface-800">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-surface-700 dark:text-surface-300">
+                    <Link2 className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400" />
+                    Text Box Connection
+                  </span>
+                  {conn && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onUpdateTextObject(selectedTextObj.id, {
+                          connection: undefined,
+                        })
+                      }
+                      className="inline-flex items-center gap-1 text-[11px] text-red-600 hover:text-red-700 dark:text-red-400 font-medium"
+                    >
+                      <Unlink className="w-3 h-3" />
+                      <span>Disconnect</span>
+                    </button>
+                  )}
+                </div>
+
+                {/* Connected To Status & Selector Trigger */}
+                <div className="rounded-lg border border-surface-200 dark:border-surface-800 bg-surface-50/70 dark:bg-surface-950/50 p-2 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-[10px] text-surface-500">
+                        Connected to
+                      </div>
+                      <div className="font-medium text-surface-900 dark:text-surface-100 truncate">
+                        {connectedMember
+                          ? connectedMember.fullName
+                          : "Not connected"}
+                      </div>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setShowMemberPicker((v) => !v)}
+                    >
+                      {conn ? "Change" : "Connect"}
+                    </Button>
+                  </div>
+
+                  {showMemberPicker && (
+                    <div className="space-y-1.5 pt-1 border-t border-surface-200 dark:border-surface-800">
+                      <div className="relative">
+                        <Search className="w-3 h-3 text-surface-400 absolute left-2 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="text"
+                          value={memberSearch}
+                          onChange={(e) => setMemberSearch(e.target.value)}
+                          placeholder="Search family member..."
+                          aria-label="Search family member to connect"
+                          className="w-full rounded-md border border-surface-300 dark:border-surface-700 bg-white dark:bg-surface-900 pl-6 pr-2 py-1 text-[11px]"
+                        />
+                      </div>
+                      <div className="max-h-36 overflow-y-auto space-y-0.5">
+                        {filteredMembers.length === 0 ? (
+                          <div className="text-[10px] text-surface-400 py-1 px-1">
+                            No matching members.
+                          </div>
+                        ) : (
+                          filteredMembers.map((m) => {
+                            const mNode = nodeById.get(m.id);
+                            const samePage =
+                              !mNode ||
+                              mNode.pageNumber === selectedTextObj.pageNumber;
+                            const isCurrent = conn?.targetMemberId === m.id;
+                            return (
+                              <button
+                                key={m.id}
+                                type="button"
+                                disabled={!samePage}
+                                onClick={() => applyConnection(m.id)}
+                                className={cn(
+                                  "w-full text-left px-2 py-1 rounded text-[11px] flex items-center justify-between gap-1",
+                                  isCurrent
+                                    ? "bg-violet-100 text-violet-900 dark:bg-violet-950 dark:text-violet-200 font-semibold"
+                                    : samePage
+                                      ? "hover:bg-surface-200/70 dark:hover:bg-surface-800"
+                                      : "opacity-45 cursor-not-allowed"
+                                )}
+                              >
+                                <span className="truncate">{m.fullName}</span>
+                                {!samePage && mNode && (
+                                  <span className="text-[9px] text-surface-500 shrink-0">
+                                    Page {mNode.pageNumber}
+                                  </span>
+                                )}
+                              </button>
+                            );
+                          })
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Connector Style & Collapsible Secondary Controls */}
+                {conn && (
+                  <div className="space-y-2">
+                    <div className="grid grid-cols-3 gap-1">
+                      {(["solid", "dashed", "dotted"] as TextBoxConnectorStyle[]).map(
+                        (st) => (
+                          <button
+                            key={st}
+                            type="button"
+                            onClick={() => updateConnPatch({ style: st })}
+                            className={cn(
+                              "px-2 py-1 rounded border text-[11px] capitalize",
+                              conn.style === st
+                                ? "bg-violet-100 border-violet-400 text-violet-800 dark:bg-violet-950 dark:text-violet-200 font-semibold"
+                                : "border-surface-200 dark:border-surface-700"
+                            )}
+                          >
+                            {st}
+                          </button>
+                        )
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowConnectorStyling((s) => !s)}
+                      className="w-full flex items-center justify-between text-[11px] text-surface-600 dark:text-surface-400 hover:text-surface-900 py-0.5"
+                    >
+                      <span>Anchors, Thickness & Color</span>
+                      {showConnectorStyling ? (
+                        <ChevronDown className="w-3.5 h-3.5" />
+                      ) : (
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+
+                    {showConnectorStyling && (
+                      <div className="space-y-2 pt-1">
+                        <div className="grid grid-cols-2 gap-2">
+                          <label className="block">
+                            <span className="text-[10px] text-surface-500">
+                              Text Box Anchor
+                            </span>
+                            <select
+                              aria-label="Text Box Anchor"
+                              value={conn.sourceAnchor}
+                              onChange={(e) =>
+                                updateConnPatch({
+                                  sourceAnchor: e.target
+                                    .value as TextBoxConnectorAnchor,
+                                })
+                              }
+                              className="w-full rounded-lg border border-surface-300 dark:border-surface-700 bg-white dark:bg-surface-950 px-2 py-1"
+                            >
+                              <option value="auto">Auto</option>
+                              <option value="top">Top</option>
+                              <option value="bottom">Bottom</option>
+                              <option value="left">Left</option>
+                              <option value="right">Right</option>
+                            </select>
+                          </label>
+                          <label className="block">
+                            <span className="text-[10px] text-surface-500">
+                              Member Anchor
+                            </span>
+                            <select
+                              aria-label="Member Anchor"
+                              value={conn.targetAnchor}
+                              onChange={(e) =>
+                                updateConnPatch({
+                                  targetAnchor: e.target
+                                    .value as TextBoxConnectorAnchor,
+                                })
+                              }
+                              className="w-full rounded-lg border border-surface-300 dark:border-surface-700 bg-white dark:bg-surface-950 px-2 py-1"
+                            >
+                              <option value="auto">Auto</option>
+                              <option value="top">Top</option>
+                              <option value="bottom">Bottom</option>
+                              <option value="left">Left</option>
+                              <option value="right">Right</option>
+                            </select>
+                          </label>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2 items-center">
+                          <label className="block">
+                            <span className="text-[10px] text-surface-500">
+                              Thickness (pt)
+                            </span>
+                            <input
+                              type="number"
+                              aria-label="Connector Thickness"
+                              min={0.5}
+                              max={3}
+                              step={0.25}
+                              value={conn.strokeWidth}
+                              onChange={(e) =>
+                                updateConnPatch({
+                                  strokeWidth: Math.max(
+                                    0.5,
+                                    Math.min(3, Number(e.target.value) || 1)
+                                  ),
+                                })
+                              }
+                              className="w-full rounded-lg border border-surface-300 dark:border-surface-700 bg-white dark:bg-surface-950 px-2 py-1"
+                            />
+                          </label>
+
+                          <div>
+                            <span className="text-[10px] text-surface-500 block mb-1">
+                              Line Color
+                            </span>
+                            <div className="flex items-center gap-1">
+                              {[
+                                "#111827",
+                                "#374151",
+                                "#1D4ED8",
+                                "#B91C1C",
+                                "#15803D",
+                              ].map((hex) => (
+                                <button
+                                  key={hex}
+                                  type="button"
+                                  aria-label={`Color ${hex}`}
+                                  onClick={() => updateConnPatch({ color: hex })}
+                                  className={cn(
+                                    "w-4 h-4 rounded-full border",
+                                    conn.color.toLowerCase() === hex.toLowerCase()
+                                      ? "ring-2 ring-violet-500 border-white"
+                                      : "border-surface-300"
+                                  )}
+                                  style={{ backgroundColor: hex }}
+                                />
+                              ))}
+                              <input
+                                type="color"
+                                aria-label="Custom Connector Color"
+                                value={conn.color}
+                                onChange={(e) =>
+                                  updateConnPatch({ color: e.target.value })
+                                }
+                                className="w-5 h-5 p-0 border-0 bg-transparent cursor-pointer"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </div>
       ) : (
         <div className="p-5 text-center text-xs text-surface-500 dark:text-surface-400">

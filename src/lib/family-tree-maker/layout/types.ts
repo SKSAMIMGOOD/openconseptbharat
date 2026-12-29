@@ -120,7 +120,8 @@ export interface LayoutWarning {
     | "CONTRADICTORY_GENERATIONS"
     | "DISCONNECTED_BRANCHES"
     | "PAGE_OVERFLOW"
-    | "OVERSIZED_NODE";
+    | "OVERSIZED_NODE"
+    | "CONNECTOR_ROUTING_CONFLICT";
   severity: "info" | "warning";
   message: string;
 }

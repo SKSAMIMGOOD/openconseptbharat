@@ -150,6 +150,132 @@ export const FamilyTreeWorkspace: React.FC = () => {
   const prevEffectiveOrientRef = useRef(settings.page.orientation);
   const lastOrientNoticeRef = useRef<string>("");
 
+  // Non-sensitive desktop workspace panel layout preferences
+  const workspaceRef = useRef<HTMLDivElement>(null);
+  const [leftSidebarWidth, setLeftSidebarWidth] = useState<number>(240);
+  const [rightSidebarWidth, setRightSidebarWidth] = useState<number>(276);
+  const [leftCollapsed, setLeftCollapsed] = useState<boolean>(false);
+  const [rightCollapsed, setRightCollapsed] = useState<boolean>(false);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const [isResizingSidebar, setIsResizingSidebar] = useState<boolean>(false);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem("ftm-workspace-layout-prefs-v1");
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as Partial<{
+        leftWidth: number;
+        rightWidth: number;
+        leftCollapsed: boolean;
+        rightCollapsed: boolean;
+      }>;
+      if (
+        typeof parsed.leftWidth === "number" &&
+        parsed.leftWidth >= 200 &&
+        parsed.leftWidth <= 340
+      ) {
+        setLeftSidebarWidth(parsed.leftWidth);
+      }
+      if (
+        typeof parsed.rightWidth === "number" &&
+        parsed.rightWidth >= 230 &&
+        parsed.rightWidth <= 380
+      ) {
+        setRightSidebarWidth(parsed.rightWidth);
+      }
+      if (typeof parsed.leftCollapsed === "boolean") {
+        setLeftCollapsed(parsed.leftCollapsed);
+      }
+      if (typeof parsed.rightCollapsed === "boolean") {
+        setRightCollapsed(parsed.rightCollapsed);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        "ftm-workspace-layout-prefs-v1",
+        JSON.stringify({
+          leftWidth: leftSidebarWidth,
+          rightWidth: rightSidebarWidth,
+          leftCollapsed,
+          rightCollapsed,
+        })
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }, [leftSidebarWidth, rightSidebarWidth, leftCollapsed, rightCollapsed]);
+
+  const startSidebarResize = useCallback(
+    (side: "left" | "right", startClientX: number) => {
+      const containerW = workspaceRef.current?.clientWidth ?? 1280;
+      const initialW = side === "left" ? leftSidebarWidth : rightSidebarWidth;
+      const otherW =
+        side === "left"
+          ? rightCollapsed
+            ? 0
+            : rightSidebarWidth
+          : leftCollapsed
+            ? 0
+            : leftSidebarWidth;
+      const minW = side === "left" ? 200 : 230;
+      const maxAllowedByCenter = Math.max(minW, containerW - otherW - 420);
+      const maxW = Math.min(side === "left" ? 340 : 380, maxAllowedByCenter);
+
+      setIsResizingSidebar(true);
+
+      const onMove = (ev: PointerEvent) => {
+        const delta = ev.clientX - startClientX;
+        const nextW =
+          side === "left" ? initialW + delta : initialW - delta;
+        const clamped = Math.round(Math.max(minW, Math.min(maxW, nextW)));
+        if (side === "left") setLeftSidebarWidth(clamped);
+        else setRightSidebarWidth(clamped);
+      };
+
+      const onUp = () => {
+        setIsResizingSidebar(false);
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        window.removeEventListener("pointercancel", onUp);
+      };
+
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+      window.addEventListener("pointercancel", onUp);
+    },
+    [leftSidebarWidth, rightSidebarWidth, leftCollapsed, rightCollapsed]
+  );
+
+  const nudgeSidebarWidth = useCallback(
+    (side: "left" | "right", delta: number) => {
+      const containerW = workspaceRef.current?.clientWidth ?? 1280;
+      const otherW =
+        side === "left"
+          ? rightCollapsed
+            ? 0
+            : rightSidebarWidth
+          : leftCollapsed
+            ? 0
+            : leftSidebarWidth;
+      const minW = side === "left" ? 200 : 230;
+      const maxW = Math.min(
+        side === "left" ? 340 : 380,
+        Math.max(minW, containerW - otherW - 420)
+      );
+      if (side === "left") {
+        setLeftSidebarWidth((w) => Math.max(minW, Math.min(maxW, w + delta)));
+      } else {
+        setRightSidebarWidth((w) => Math.max(minW, Math.min(maxW, w + delta)));
+      }
+    },
+    [leftSidebarWidth, rightSidebarWidth, leftCollapsed, rightCollapsed]
+  );
+
   const present = workspace.history.present;
 
   useEffect(() => {
@@ -588,12 +714,27 @@ export const FamilyTreeWorkspace: React.FC = () => {
           </div>
 
           {/* 3-Panel Independent-Scroll Desktop Workspace / Tabbed Mobile Workspace */}
-          <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[330px_minmax(0,1fr)_330px] xl:grid-cols-[360px_minmax(0,1fr)_360px] lg:grid-rows-[minmax(0,1fr)] gap-4 lg:flex-none lg:h-[clamp(520px,calc(100dvh-13.25rem),920px)] lg:max-h-[clamp(520px,calc(100dvh-13.25rem),920px)] lg:overflow-hidden">
+          <div
+            ref={workspaceRef}
+            style={
+              {
+                "--ftm-left-w": `${leftSidebarWidth}px`,
+                "--ftm-right-w": `${rightSidebarWidth}px`,
+              } as React.CSSProperties
+            }
+            className={cn(
+              "flex-1 min-h-0 flex flex-col lg:flex-row lg:items-stretch gap-3 lg:gap-0 lg:flex-none lg:h-[clamp(560px,calc(100dvh-10.5rem),980px)] lg:max-h-[clamp(560px,calc(100dvh-10.5rem),980px)] lg:overflow-hidden",
+              isResizingSidebar && "select-none"
+            )}
+          >
             {/* Left Panel — Family Members */}
             <div
               className={cn(
-                "min-h-0 h-[70vh] lg:h-full",
-                mobileTab === "members" ? "block" : "hidden lg:block"
+                "min-h-0 h-[70vh] lg:h-full lg:shrink-0",
+                mobileTab === "members" ? "block" : "hidden",
+                leftCollapsed || isFullscreen
+                  ? "lg:hidden"
+                  : "lg:block lg:w-[var(--ftm-left-w)]"
               )}
             >
               <MemberListPanel
@@ -619,14 +760,44 @@ export const FamilyTreeWorkspace: React.FC = () => {
                 }}
                 onDeleteMember={(id) => setDeletingMemberId(id)}
                 onChangeRoot={(id) => setRootMember(id)}
+                onCollapsePanel={() => setLeftCollapsed(true)}
               />
             </div>
+
+            {/* Left Resize Handle (Desktop Only) */}
+            {!leftCollapsed && !isFullscreen && (
+              <div
+                role="separator"
+                aria-orientation="vertical"
+                aria-label="Resize Family Members panel"
+                tabIndex={0}
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  startSidebarResize("left", e.clientX);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "ArrowLeft") {
+                    e.preventDefault();
+                    nudgeSidebarWidth("left", e.shiftKey ? -20 : -10);
+                  } else if (e.key === "ArrowRight") {
+                    e.preventDefault();
+                    nudgeSidebarWidth("left", e.shiftKey ? 20 : 10);
+                  }
+                }}
+                className="hidden lg:flex w-2 shrink-0 items-center justify-center cursor-col-resize group focus:outline-none"
+                title="Drag to resize Family Members panel"
+              >
+                <div className="w-0.5 h-12 rounded-full bg-surface-200 dark:bg-surface-700 group-hover:bg-violet-500 group-focus:bg-violet-500 transition-colors" />
+              </div>
+            )}
 
             {/* Center Panel — Live Document Preview */}
             <div
               className={cn(
-                "min-h-0 h-[70vh] lg:h-full",
-                mobileTab === "preview" ? "block" : "hidden lg:block"
+                "min-h-0 min-w-0 flex-1 h-[70vh] lg:h-full",
+                mobileTab === "preview" ? "block" : "hidden lg:block",
+                isFullscreen &&
+                  "lg:fixed lg:inset-0 lg:z-50 lg:h-screen lg:bg-surface-100 dark:lg:bg-surface-950 lg:p-3"
               )}
             >
               <PreviewErrorBoundary>
@@ -636,6 +807,12 @@ export const FamilyTreeWorkspace: React.FC = () => {
                   settings={settings}
                   selectedMemberId={ui.selectedMemberId}
                   selectedTextObjectId={ui.selectedTextObjectId}
+                  leftCollapsed={leftCollapsed}
+                  rightCollapsed={rightCollapsed}
+                  onToggleLeftCollapsed={() => setLeftCollapsed((c) => !c)}
+                  onToggleRightCollapsed={() => setRightCollapsed((c) => !c)}
+                  isFullscreen={isFullscreen}
+                  onToggleFullscreen={() => setIsFullscreen((f) => !f)}
                   onSelectMember={(id) => selectMember(id)}
                   onSelectTextObject={(id) => {
                     selectTextObject(id);
@@ -722,11 +899,41 @@ export const FamilyTreeWorkspace: React.FC = () => {
               </PreviewErrorBoundary>
             </div>
 
+            {/* Right Resize Handle (Desktop Only) */}
+            {!rightCollapsed && !isFullscreen && (
+              <div
+                role="separator"
+                aria-orientation="vertical"
+                aria-label="Resize Properties panel"
+                tabIndex={0}
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  startSidebarResize("right", e.clientX);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "ArrowLeft") {
+                    e.preventDefault();
+                    nudgeSidebarWidth("right", e.shiftKey ? 20 : 10);
+                  } else if (e.key === "ArrowRight") {
+                    e.preventDefault();
+                    nudgeSidebarWidth("right", e.shiftKey ? -20 : -10);
+                  }
+                }}
+                className="hidden lg:flex w-2 shrink-0 items-center justify-center cursor-col-resize group focus:outline-none"
+                title="Drag to resize Properties panel"
+              >
+                <div className="w-0.5 h-12 rounded-full bg-surface-200 dark:bg-surface-700 group-hover:bg-violet-500 group-focus:bg-violet-500 transition-colors" />
+              </div>
+            )}
+
             {/* Right Panel — Document Settings */}
             <div
               className={cn(
-                "min-h-0 h-[70vh] lg:h-full",
-                mobileTab === "settings" ? "block" : "hidden lg:block"
+                "min-h-0 h-[70vh] lg:h-full lg:shrink-0",
+                mobileTab === "settings" ? "block" : "hidden",
+                rightCollapsed || isFullscreen
+                  ? "lg:hidden"
+                  : "lg:block lg:w-[var(--ftm-right-w)]"
               )}
             >
               <DocumentSettingsPanel
@@ -752,6 +959,7 @@ export const FamilyTreeWorkspace: React.FC = () => {
                 onUpdateTextObject={updateTextObject}
                 onDeleteTextObject={deleteTextObject}
                 onUpdateSettings={updateDocumentSettings}
+                onCollapsePanel={() => setRightCollapsed(true)}
               />
             </div>
           </div>
