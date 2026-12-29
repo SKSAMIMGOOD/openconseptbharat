@@ -17,7 +17,7 @@ export const NotificationBanner: React.FC<NotificationBannerProps> = ({
   if (notifications.length === 0) return null;
 
   return (
-    <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 right-4 sm:left-auto sm:right-4 z-50 flex flex-col gap-2 sm:max-w-md sm:w-full pointer-events-none">
+    <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 right-4 sm:left-auto sm:right-4 z-[60] flex flex-col gap-2 sm:max-w-md sm:w-full pointer-events-none">
       {notifications.map((item) => {
         const icons = {
           success: <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />,

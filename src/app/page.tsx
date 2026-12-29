@@ -34,11 +34,13 @@ import { ToolCard } from "@/components/common/ToolCard";
 import { PrivacyNotice } from "@/components/common/PrivacyNotice";
 import { FileDropzone } from "@/components/common/FileDropzone";
 import { NotificationBanner } from "@/components/common/NotificationBanner";
+import { FeedbackDialog } from "@/components/common/FeedbackDialog";
 import { SearchBar } from "@/components/common/SearchBar";
 import { EmptyState } from "@/components/common/EmptyState";
 import { RecentlyUsedSection } from "@/components/dashboard/RecentlyUsedSection";
 import { SupportButton } from "@/components/support";
 import { useNotification } from "@/hooks/useNotification";
+import { FEEDBACK_EMAIL } from "@/constants/feedback";
 
 const CATEGORY_FILTER_TABS: { id: "all" | ToolCategory; label: string; icon: React.ElementType }[] = [
   { id: "all", label: "All Utilities", icon: Grid3x3 },
@@ -54,6 +56,7 @@ export default function HomePage() {
   const [activeMockupTab, setActiveMockupTab] = useState<"passport" | "card" | "resume">("passport");
   const [selectedCategory, setSelectedCategory] = useState<"all" | ToolCategory>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
 
   const handleDemoFileSelect = (file: File) => {
     notify({
@@ -115,6 +118,11 @@ export default function HomePage() {
   return (
     <div className="flex-1 flex flex-col">
       <NotificationBanner notifications={notifications} onDismiss={removeNotification} />
+      <FeedbackDialog
+        isOpen={isFeedbackOpen}
+        onClose={() => setIsFeedbackOpen(false)}
+        onNotify={notify}
+      />
 
       {/* 1. HERO SECTION */}
       <section className="relative overflow-hidden bg-white border-b border-surface-200/80 pt-14 pb-16 lg:pt-18 lg:pb-20">
@@ -159,15 +167,17 @@ export default function HomePage() {
 
               <SupportButton size="lg" className="w-full sm:w-auto" />
 
-              <a
-                href="mailto:socialmediasamim@gmail.com"
+              <button
+                type="button"
+                onClick={() => setIsFeedbackOpen(true)}
+                data-testid="hero-feedback-button"
                 className="w-full sm:w-auto inline-flex items-center justify-center px-5 py-3 rounded-xl text-sm font-semibold bg-surface-100 text-surface-800 hover:bg-surface-200 hover:text-surface-900 transition-colors border border-surface-200/80 gap-2"
-                title="Send Feedback to socialmediasamim@gmail.com"
-                aria-label="Send Feedback via Email"
+                title={`Send Feedback to ${FEEDBACK_EMAIL}`}
+                aria-label="Share Feedback"
               >
                 <MessageSquare className="w-4 h-4 text-brand-600" />
                 <span>Feedback</span>
-              </a>
+              </button>
             </div>
 
             {/* Architectural Trust Points */}
@@ -406,15 +416,17 @@ export default function HomePage() {
 
             <div className="flex flex-wrap items-center gap-3 shrink-0">
               <SupportButton size="sm" />
-              <a
-                href="mailto:socialmediasamim@gmail.com"
+              <button
+                type="button"
+                onClick={() => setIsFeedbackOpen(true)}
+                data-testid="dashboard-feedback-button"
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-surface-100 text-surface-700 hover:bg-surface-200 hover:text-surface-900 transition-colors border border-surface-200/80"
-                title="Send Feedback to socialmediasamim@gmail.com"
-                aria-label="Send Feedback via Email"
+                title={`Send Feedback to ${FEEDBACK_EMAIL}`}
+                aria-label="Share Feedback"
               >
                 <MessageSquare className="w-3.5 h-3.5 text-brand-600" />
                 <span>Feedback</span>
-              </a>
+              </button>
               <Link
                 href="/tools"
                 className="inline-flex items-center text-xs font-semibold text-brand-600 hover:text-brand-800 transition-colors gap-1.5 shrink-0"
