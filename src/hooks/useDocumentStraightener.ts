@@ -28,6 +28,7 @@ import type {
   PrintStudioMode,
   PrintStudioArrangement,
   DocumentSideResult,
+  DocumentSourceFile,
   DocumentTypeDefinition,
 } from "@/types/document-studio";
 import {
@@ -43,7 +44,10 @@ import {
   createDefaultQuad,
   rotatePerspectiveQuad,
 } from "@/lib/document/perspective-engine";
+import { detectDocumentBoundariesFromImage } from "@/lib/document/perspective-detector";
 import { renderEnhancedFromUrl } from "@/lib/document/document-enhancer";
+import { updatePrintSettings, mmToDocumentUnit, calculateTargetPixels } from "@/lib/document/document-dimensions";
+import { downloadPngBlob } from "@/lib/document/document-print-pdf";
 import { revokeObjectUrlSafely, createTrackedObjectURL } from "@/lib/utils/memory";
 import { loadImageElement } from "@/lib/document/document-cropper";
 
@@ -57,10 +61,13 @@ const createEmptySideState = (): StraightenerSideState => ({
   straightenedBlob: null,
   straightenedDimensions: null,
   aspectRatioPreset: "auto",
+  zoom: 1,
+  activeView: "cropped",
+  showBefore: false,
   enhancements: createDefaultEnhancementSettings(),
   enhancedPreviewUrl: null,
   enhancedBlob: null,
-  printSettings: createDefaultPrintSettings("aadhaar"),
+  printSettings: createDefaultPrintSettings("custom"),
   isConfirmed: false,
   autoDetectConfidence: null,
   isLoading: false,
@@ -187,6 +194,9 @@ export function useDocumentStraightener() {
             straightenedUrl: null,
             straightenedBlob: null,
             straightenedDimensions: null,
+            zoom: 1,
+            activeView: "cropped",
+            showBefore: false,
             enhancedPreviewUrl: null,
             enhancedBlob: null,
             isConfirmed: false,
@@ -289,11 +299,53 @@ export function useDocumentStraightener() {
           // Fall back to unenhanced if enhancement failed
         }
 
-        // 6. Update print settings target dimensions
+        // 6. Update print settings physical dimensions independently of source pixel resolution and export DPI
+        const activeDpi = currentSide.printSettings.dpi || 300;
+        const activeUnit = currentSide.printSettings.unit || "mm";
+        const isLandscape = outDims.width >= outDims.height;
+        let widthMm: number;
+        let heightMm: number;
+        let dimensionPreset = currentSide.printSettings.dimensionPreset;
+
+        if (aspectRatioPreset === "cr80") {
+          widthMm = isLandscape ? 85.6 : 53.98;
+          heightMm = isLandscape ? 53.98 : 85.6;
+          dimensionPreset = "aadhaar";
+        } else if (aspectRatioPreset === "a4") {
+          widthMm = isLandscape ? 297 : 210;
+          heightMm = isLandscape ? 210 : 297;
+          dimensionPreset = "custom";
+        } else if (currentSide.printSettings.dimensionPreset === "custom") {
+          // Preserve user-configured custom physical dimensions while matching the new aspect ratio
+          const baseWidthMm =
+            currentSide.printSettings.widthMm > 0 ? currentSide.printSettings.widthMm : 85.6;
+          widthMm = Number(baseWidthMm.toFixed(2));
+          heightMm = Number((baseWidthMm / Math.max(0.1, outDims.aspectRatio)).toFixed(2));
+          dimensionPreset = "custom";
+        } else {
+          // Natural ("auto") aspect ratio: DPI-independent, pixel-independent physical baseline
+          // so high-resolution camera photos (e.g. 3000x2000px) do not overflow A4/A5 paper at 100% scale
+          if (outDims.aspectRatio >= 1) {
+            widthMm = 85.6;
+            heightMm = Number((85.6 / outDims.aspectRatio).toFixed(2));
+          } else {
+            heightMm = 85.6;
+            widthMm = Number((85.6 * outDims.aspectRatio).toFixed(2));
+          }
+          dimensionPreset = "original";
+        }
+
+        const targetPixels = calculateTargetPixels(widthMm, heightMm, activeDpi);
+
         const updatedPrintSettings: DocumentPrintSettings = {
           ...currentSide.printSettings,
-          targetWidthPx: outDims.width,
-          targetHeightPx: outDims.height,
+          dimensionPreset,
+          widthMm,
+          heightMm,
+          width: mmToDocumentUnit(widthMm, activeUnit, activeDpi),
+          height: mmToDocumentUnit(heightMm, activeUnit, activeDpi),
+          targetWidthPx: targetPixels.widthPx,
+          targetHeightPx: targetPixels.heightPx,
           aspectRatio: outDims.aspectRatio,
         };
 
@@ -329,10 +381,18 @@ export function useDocumentStraightener() {
           // If back side hasn't been uploaded yet, prompt the user
           if (!back.isConfirmed && !back.file) {
             setShowBackPrompt(true);
+            setPrintStudioState((prev) => ({
+              ...prev,
+              mode: "front-only",
+            }));
           }
         } else {
           setBack(updater);
           setShowBackPrompt(false);
+          setPrintStudioState((prev) => ({
+            ...prev,
+            mode: "combined",
+          }));
         }
 
         // Close cropper
@@ -543,16 +603,203 @@ export function useDocumentStraightener() {
    */
   const setSidePrintSettings = useCallback(
     (side: StraightenerSide, updates: Partial<DocumentPrintSettings>) => {
-      const updater = (prev: StraightenerSideState): StraightenerSideState => ({
-        ...prev,
-        printSettings: { ...prev.printSettings, ...updates },
-      });
+      const updater = (prev: StraightenerSideState): StraightenerSideState => {
+        const dims = prev.straightenedDimensions || prev.dimensions;
+        return {
+          ...prev,
+          printSettings: updatePrintSettings(prev.printSettings, updates, dims),
+        };
+      };
 
       if (side === "front") setFront(updater);
       else setBack(updater);
     },
     []
   );
+
+  /**
+   * Applies print settings updates to all confirmed sides.
+   */
+  const setAllPrintSettings = useCallback(
+    (updates: Partial<DocumentPrintSettings>) => {
+      setFront((prev) => {
+        const dims = prev.straightenedDimensions || prev.dimensions;
+        return {
+          ...prev,
+          printSettings: updatePrintSettings(prev.printSettings, updates, dims),
+        };
+      });
+      setBack((prev) => {
+        if (!prev.isConfirmed) return prev;
+        const dims = prev.straightenedDimensions || prev.dimensions;
+        return {
+          ...prev,
+          printSettings: updatePrintSettings(prev.printSettings, updates, dims),
+        };
+      });
+    },
+    []
+  );
+
+  /**
+   * Rotates a confirmed side by 90 degrees CW or CCW and re-warps cleanly.
+   */
+  const rotateSide = useCallback(
+    async (side: StraightenerSide, direction: "cw" | "ccw") => {
+      const currentSide = side === "front" ? frontRef.current : backRef.current;
+      if (!currentSide.previewUrl || !currentSide.dimensions || !currentSide.quad) return;
+
+      const delta = direction === "cw" ? 90 : 270;
+      const newRot = (currentSide.rotation + delta) % 360;
+      const is90or270 = currentSide.rotation % 180 !== 0;
+      const curW = is90or270 ? currentSide.dimensions.height : currentSide.dimensions.width;
+      const curH = is90or270 ? currentSide.dimensions.width : currentSide.dimensions.height;
+      const rotatedQuad = rotatePerspectiveQuad(currentSide.quad, delta, curW, curH);
+
+      await confirmSideCrop(side, rotatedQuad, newRot, currentSide.aspectRatioPreset);
+    },
+    [confirmSideCrop]
+  );
+
+  /**
+   * Adjusts preview zoom level for a side (without altering physical print dimensions).
+   */
+  const zoomSide = useCallback((side: StraightenerSide, delta: number) => {
+    const updater = (prev: StraightenerSideState): StraightenerSideState => ({
+      ...prev,
+      zoom: Math.max(0.5, Math.min(3.0, Number((prev.zoom + delta).toFixed(2)))),
+    });
+    if (side === "front") setFront(updater);
+    else setBack(updater);
+  }, []);
+
+  /**
+   * Toggles between straightened ("cropped") and full source ("original") view.
+   */
+  const toggleSideActiveView = useCallback((side: StraightenerSide) => {
+    const updater = (prev: StraightenerSideState): StraightenerSideState => ({
+      ...prev,
+      activeView: prev.activeView === "cropped" ? "original" : "cropped",
+    });
+    if (side === "front") setFront(updater);
+    else setBack(updater);
+  }, []);
+
+  /**
+   * Toggles Before/After enhancement comparison for a side.
+   */
+  const toggleSideBeforeAfter = useCallback((side: StraightenerSide) => {
+    const updater = (prev: StraightenerSideState): StraightenerSideState => ({
+      ...prev,
+      showBefore: !prev.showBefore,
+    });
+    if (side === "front") setFront(updater);
+    else setBack(updater);
+  }, []);
+
+  /**
+   * Resets crop, rotation, and preview zoom/view for a side to default inset.
+   */
+  const resetSideCrop = useCallback(
+    async (side: StraightenerSide) => {
+      const currentSide = side === "front" ? frontRef.current : backRef.current;
+      if (!currentSide.previewUrl || !currentSide.dimensions) return;
+
+      const defaultQuad = createDefaultQuad(
+        currentSide.dimensions.width,
+        currentSide.dimensions.height,
+        0.1
+      );
+      const resetViewUpdater = (prev: StraightenerSideState): StraightenerSideState => ({
+        ...prev,
+        zoom: 1,
+        activeView: "cropped",
+        showBefore: false,
+      });
+      if (side === "front") setFront(resetViewUpdater);
+      else setBack(resetViewUpdater);
+
+      await confirmSideCrop(side, defaultQuad, 0, currentSide.aspectRatioPreset);
+    },
+    [confirmSideCrop]
+  );
+
+  /**
+   * Resets both Front and Back (if uploaded) crops.
+   */
+  const resetBothCrops = useCallback(async () => {
+    if (frontRef.current.previewUrl && frontRef.current.dimensions) {
+      await resetSideCrop("front");
+    }
+    if (backRef.current.previewUrl && backRef.current.dimensions && backRef.current.isConfirmed) {
+      await resetSideCrop("back");
+    }
+  }, [resetSideCrop]);
+
+  /**
+   * Re-runs automatic document boundary detection for a side and updates its straightened output.
+   */
+  const runAutoDetectSide = useCallback(
+    async (side: StraightenerSide) => {
+      const currentSide = side === "front" ? frontRef.current : backRef.current;
+      if (!currentSide.previewUrl || !currentSide.dimensions) return;
+
+      setIsProcessing(true);
+      setStatusMessage(`Auto-detecting ${side === "front" ? "Front" : "Back"} document boundaries...`);
+      try {
+        const img = await loadImageElement(currentSide.previewUrl);
+        const res = await detectDocumentBoundariesFromImage(img);
+        if (res.detected) {
+          const nextQuad =
+            currentSide.rotation !== 0
+              ? rotatePerspectiveQuad(
+                  res.quad,
+                  currentSide.rotation,
+                  currentSide.dimensions.width,
+                  currentSide.dimensions.height
+                )
+              : res.quad;
+          await confirmSideCrop(
+            side,
+            nextQuad,
+            currentSide.rotation,
+            currentSide.aspectRatioPreset
+          );
+          setStatusMessage(res.message);
+        } else {
+          setStatusMessage(res.message);
+        }
+      } catch {
+        setStatusMessage("Automatic detection failed. Use Adjust Corners for manual refinement.");
+      } finally {
+        setIsProcessing(false);
+      }
+    },
+    [confirmSideCrop]
+  );
+
+  /**
+   * Re-runs auto-detect on all confirmed sides.
+   */
+  const runAutoDetectAll = useCallback(async () => {
+    if (frontRef.current.previewUrl) {
+      await runAutoDetectSide("front");
+    }
+    if (backRef.current.previewUrl && backRef.current.isConfirmed) {
+      await runAutoDetectSide("back");
+    }
+  }, [runAutoDetectSide]);
+
+  /**
+   * Downloads the individual straightened/enhanced PNG for a side.
+   */
+  const downloadSideImage = useCallback((side: StraightenerSide) => {
+    const sideState = side === "front" ? frontRef.current : backRef.current;
+    const blob = sideState.enhancedBlob || sideState.straightenedBlob;
+    if (blob) {
+      downloadPngBlob(blob, `straightened-document-${side}.png`);
+    }
+  }, []);
 
   /**
    * Print Studio Controls
@@ -614,15 +861,16 @@ export function useDocumentStraightener() {
   const frontSideResult: DocumentSideResult = {
     crop: null,
     rotation: front.rotation,
-    zoom: 1,
+    zoom: front.zoom,
     aspectRatioLocked: true,
     targetAspectRatio: front.straightenedDimensions?.aspectRatio || null,
-    croppedPreviewUrl: effectiveFrontUrl,
+    croppedPreviewUrl: front.showBefore ? front.straightenedUrl : effectiveFrontUrl,
     croppedBlob: effectiveFrontBlob,
     croppedDimensions: front.straightenedDimensions,
     isCropped: front.isConfirmed,
     isCropEditorOpen: activeCropSide === "front",
-    activeView: "cropped",
+    activeView: front.activeView,
+    showBefore: front.showBefore,
     enhancements: front.enhancements,
     enhancedPreviewUrl: front.enhancedPreviewUrl || effectiveFrontUrl,
     enhancedBlob: front.enhancedBlob || effectiveFrontBlob,
@@ -632,20 +880,41 @@ export function useDocumentStraightener() {
   const backSideResult: DocumentSideResult = {
     crop: null,
     rotation: back.rotation,
-    zoom: 1,
+    zoom: back.zoom,
     aspectRatioLocked: true,
     targetAspectRatio: back.straightenedDimensions?.aspectRatio || null,
-    croppedPreviewUrl: effectiveBackUrl,
+    croppedPreviewUrl: back.showBefore ? back.straightenedUrl : effectiveBackUrl,
     croppedBlob: effectiveBackBlob,
     croppedDimensions: back.straightenedDimensions,
     isCropped: back.isConfirmed,
     isCropEditorOpen: activeCropSide === "back",
-    activeView: "cropped",
+    activeView: back.activeView,
+    showBefore: back.showBefore,
     enhancements: back.enhancements,
     enhancedPreviewUrl: back.enhancedPreviewUrl || effectiveBackUrl,
     enhancedBlob: back.enhancedBlob || effectiveBackBlob,
     printSettings: back.printSettings,
   };
+
+  const buildSourceFile = (sideState: StraightenerSideState): DocumentSourceFile => ({
+    file: sideState.file,
+    fileName: sideState.file?.name || null,
+    fileSizeFormatted: sideState.file
+      ? sideState.file.size >= 1024 * 1024
+        ? `${(sideState.file.size / (1024 * 1024)).toFixed(2)} MB`
+        : `${Math.max(1, Math.round(sideState.file.size / 1024))} KB`
+      : "",
+    fileType: "image",
+    previewUrl: sideState.previewUrl,
+    dimensions: sideState.dimensions,
+    pageCount: 1,
+    currentPage: 1,
+    isLoading: sideState.isLoading || isProcessing,
+    error: sideState.error,
+  });
+
+  const frontSourceFile = buildSourceFile(front);
+  const backSourceFile = buildSourceFile(back);
 
   const hasAnyPhoto = Boolean(front.file || back.file);
   const isFrontDone = front.isConfirmed && Boolean(front.straightenedUrl);
@@ -657,6 +926,8 @@ export function useDocumentStraightener() {
     back,
     frontSideResult,
     backSideResult,
+    frontSourceFile,
+    backSourceFile,
     activeCropSide,
     activePreviewSide,
     showBackPrompt,
@@ -675,6 +946,16 @@ export function useDocumentStraightener() {
     setSideEnhancement,
     resetSideEnhancements,
     setSidePrintSettings,
+    setAllPrintSettings,
+    rotateSide,
+    zoomSide,
+    toggleSideActiveView,
+    toggleSideBeforeAfter,
+    resetSideCrop,
+    resetBothCrops,
+    runAutoDetectSide,
+    runAutoDetectAll,
+    downloadSideImage,
     setPrintStudioMode,
     setPrintStudioArrangement,
     setPrintLayoutSettings,

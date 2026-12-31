@@ -540,3 +540,218 @@ describe("5. Document Straightener — PDF Enhancement Pipeline & Side Mapping",
     assert.notEqual(frontSettings.grayscale, backSettings.grayscale);
   });
 });
+
+
+describe("6. Document Straightener — Direct File Share Integration", () => {
+  test("createShareableDocumentFile builds generic filenames and exact MIME types", async () => {
+    const { createShareableDocumentFile } = await import("../src/lib/document/document-share.ts");
+
+    const pngBlob = new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], { type: "image/png" });
+    const pdfBlob = new Blob([new Uint8Array([0x25, 0x50, 0x44, 0x46])], { type: "application/pdf" });
+
+    const pngFile = createShareableDocumentFile(pngBlob, "png");
+    const pdfFile = createShareableDocumentFile(pdfBlob, "pdf");
+
+    assert.equal(pngFile.name, "straightened-document.png");
+    assert.equal(pngFile.type, "image/png");
+    assert.equal(pdfFile.name, "straightened-document.pdf");
+    assert.equal(pdfFile.type, "application/pdf");
+  });
+
+  test("canShareDocumentFile and shareDocumentFileNative handle supported, unsupported, cancelled, and activation-expired states", async () => {
+    const { canShareDocumentFile, shareDocumentFileNative, SHARE_UNSUPPORTED_MESSAGE } = await import(
+      "../src/lib/document/document-share.ts"
+    );
+
+    const originalNavigator = globalThis.navigator;
+    const pdfFile = new File([new Uint8Array([0x25, 0x50, 0x44, 0x46])], "straightened-document.pdf", {
+      type: "application/pdf",
+    });
+
+    try {
+      // 1. Unsupported when navigator.share/canShare missing
+      Object.defineProperty(globalThis, "navigator", {
+        value: {},
+        configurable: true,
+      });
+      assert.equal(canShareDocumentFile(pdfFile), false);
+      const unsupportedRes = await shareDocumentFileNative(pdfFile);
+      assert.equal(unsupportedRes.status, "unsupported");
+      assert.equal(unsupportedRes.message, SHARE_UNSUPPORTED_MESSAGE);
+
+      // 2. Supported & successful share
+      let sharedFilesCount = 0;
+      Object.defineProperty(globalThis, "navigator", {
+        value: {
+          canShare: ({ files }) => Array.isArray(files) && files.length === 1,
+          share: async ({ files }) => {
+            sharedFilesCount = files.length;
+          },
+        },
+        configurable: true,
+      });
+      assert.equal(canShareDocumentFile(pdfFile), true);
+      const okRes = await shareDocumentFileNative(pdfFile);
+      assert.equal(okRes.status, "shared");
+      assert.equal(sharedFilesCount, 1);
+
+      // 3. User cancellation (AbortError) handled neutrally
+      Object.defineProperty(globalThis, "navigator", {
+        value: {
+          canShare: () => true,
+          share: async () => {
+            const err = new Error("User cancelled");
+            err.name = "AbortError";
+            throw err;
+          },
+        },
+        configurable: true,
+      });
+      const cancelRes = await shareDocumentFileNative(pdfFile);
+      assert.equal(cancelRes.status, "cancelled");
+
+      // 4. Expired transient user activation (NotAllowedError)
+      Object.defineProperty(globalThis, "navigator", {
+        value: {
+          canShare: () => true,
+          share: async () => {
+            const err = new Error("Activation expired");
+            err.name = "NotAllowedError";
+            throw err;
+          },
+        },
+        configurable: true,
+      });
+      const expiredRes = await shareDocumentFileNative(pdfFile);
+      assert.equal(expiredRes.status, "activation-expired");
+    } finally {
+      Object.defineProperty(globalThis, "navigator", {
+        value: originalNavigator,
+        configurable: true,
+      });
+    }
+  });
+
+  test("DocumentShareSection and DocumentPrintStudio expose Export & Share UI and required messages", () => {
+    const shareSectionPath = path.resolve(
+      process.cwd(),
+      "src/components/document-straightener/DocumentShareSection.tsx"
+    );
+    const printStudioPath = path.resolve(
+      process.cwd(),
+      "src/components/document-studio/DocumentPrintStudio.tsx"
+    );
+
+    assert.ok(fs.existsSync(shareSectionPath), "DocumentShareSection.tsx must exist");
+    const shareContent = fs.readFileSync(shareSectionPath, "utf8");
+    const studioContent = fs.readFileSync(printStudioPath, "utf8");
+
+    assert.ok(studioContent.includes("Export & Share"), "Print Studio must support Export & Share title");
+    assert.ok(studioContent.includes("enableDirectShare = false"), "Direct Share must be opt-in with false default");
+    assert.ok(shareContent.includes("Share PNG"), "Must offer Share PNG option");
+    assert.ok(shareContent.includes("Share PDF"), "Must offer Share PDF option");
+    assert.ok(shareContent.includes("Preparing your document…"));
+    assert.ok(shareContent.includes("Your document is ready to share!"));
+    assert.ok(shareContent.includes("Document handed over for sharing."));
+    assert.ok(shareContent.includes("Download your document to share it manually."));
+    assert.ok(shareContent.includes("Couldn't prepare your document. Please try again."));
+    assert.ok(
+      shareContent.includes("Your files are processed locally and shared only with the app you choose.")
+    );
+  });
+});
+
+
+describe("7. Document Straightener — Live Sheet Layout Physical Dimension Regression", () => {
+  test("High-resolution Natural photo on A4 Portrait at 100% scale stays within margins (~40.8% width) and is independent of pixel count and DPI", async () => {
+    const { resolvePrintStudioLayout } = await import("../src/lib/document/document-print-studio.ts");
+    const { createDefaultPrintLayoutSettings, createDefaultPrintSettings } = await import(
+      "../src/types/document-studio.ts"
+    );
+    const { updatePrintSettings } = await import("../src/lib/document/document-dimensions.ts");
+
+    // Simulate a 3000x2000px Natural ("auto") straightened photo using the corrected DPI-independent sizing
+    const aspectRatio = 3000 / 2000;
+    const widthMm = 85.6;
+    const heightMm = Number((85.6 / aspectRatio).toFixed(2));
+    const baseSettings = {
+      ...createDefaultPrintSettings("custom"),
+      dimensionPreset: "original",
+      widthMm,
+      heightMm,
+      width: widthMm,
+      height: heightMm,
+      aspectRatio,
+    };
+
+    const frontSideResult = {
+      crop: null,
+      rotation: 0,
+      zoom: 1,
+      aspectRatioLocked: true,
+      targetAspectRatio: aspectRatio,
+      croppedPreviewUrl: "blob:mock-3000x2000",
+      croppedBlob: null,
+      croppedDimensions: { width: 3000, height: 2000, aspectRatio },
+      isCropped: true,
+      isCropEditorOpen: false,
+      activeView: "cropped",
+      enhancements: {
+        brightness: 0,
+        contrast: 0,
+        saturation: 0,
+        sharpness: 0,
+        grayscale: false,
+        invert: false,
+      },
+      printSettings: baseSettings,
+    };
+
+    const layout = createDefaultPrintLayoutSettings(); // A4 Portrait, 100% scale
+    const res300 = resolvePrintStudioLayout({
+      mode: "front-only",
+      arrangement: "vertical",
+      layout,
+      front: frontSideResult,
+      back: { ...frontSideResult, isCropped: false, croppedPreviewUrl: null },
+      isSingleSided: true,
+    });
+
+    assert.equal(res300.paperLayout.paperWidthMm, 210);
+    assert.equal(res300.paperLayout.paperHeightMm, 297);
+    assert.equal(res300.paperLayout.items.length, 1);
+
+    const item300 = res300.paperLayout.items[0];
+    // 85.6 / 210 * 100 = 40.76% (~40.8% of A4 paper width), well inside printable margins
+    assert.ok(
+      item300.widthPercent > 40.5 && item300.widthPercent < 41.0,
+      `Expected ~40.76% widthPercent on A4, got ${item300.widthPercent}`
+    );
+    assert.ok(
+      item300.xPercent >= 0 && item300.xPercent + item300.widthPercent <= 100,
+      "Document must fit horizontally within A4 paper without right-side clipping"
+    );
+    assert.ok(
+      item300.yPercent >= 0 && item300.yPercent + item300.heightPercent <= 100,
+      "Document must fit vertically within A4 paper"
+    );
+
+    // Switching to 600 DPI must NOT change physical mm or Paper Sheet View percentages
+    const settings600 = updatePrintSettings(baseSettings, { qualityPreset: "custom", customDpi: 600 });
+    assert.equal(settings600.dpi, 600);
+    assert.equal(settings600.widthMm, baseSettings.widthMm);
+    assert.equal(settings600.heightMm, baseSettings.heightMm);
+
+    const res600 = resolvePrintStudioLayout({
+      mode: "front-only",
+      arrangement: "vertical",
+      layout,
+      front: { ...frontSideResult, printSettings: settings600 },
+      back: { ...frontSideResult, isCropped: false, croppedPreviewUrl: null },
+      isSingleSided: true,
+    });
+
+    assert.equal(res600.paperLayout.items[0].widthPercent, item300.widthPercent);
+    assert.equal(res600.paperLayout.items[0].heightPercent, item300.heightPercent);
+  });
+});

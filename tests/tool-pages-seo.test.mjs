@@ -52,7 +52,7 @@ describe("Phase 2: Individual Tool-Page SEO Optimization Test Suite", () => {
       expectedH1:
         "Free Online Document Straightener – Perspective Correction Tool",
       expectedTitle:
-        "Free Document Straightener & Perspective Crop | Print Ready Designs",
+        "Free Online Document Straightener – Perspective Correction | Print Ready Designs",
       primaryKeyword: "online document straightener",
     },
     {

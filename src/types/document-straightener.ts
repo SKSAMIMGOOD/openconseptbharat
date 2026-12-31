@@ -54,6 +54,9 @@ export interface StraightenerSideState {
   straightenedBlob: Blob | null;
   straightenedDimensions: DocumentDimensions | null;
   aspectRatioPreset: AspectRatioPreset;
+  zoom: number;
+  activeView: "cropped" | "original";
+  showBefore: boolean;
   enhancements: DocumentEnhancementSettings;
   enhancedPreviewUrl: string | null;
   enhancedBlob: Blob | null;

@@ -96,7 +96,7 @@ export const PerspectiveCropEditor: React.FC<PerspectiveCropEditorProps> = ({
     height: 600,
   });
 
-  // Track window/container size
+  // Track window/container size and mobile orientation changes
   useEffect(() => {
     const updateSize = () => {
       if (containerRef.current) {
@@ -109,7 +109,19 @@ export const PerspectiveCropEditor: React.FC<PerspectiveCropEditorProps> = ({
 
     updateSize();
     window.addEventListener("resize", updateSize);
-    return () => window.removeEventListener("resize", updateSize);
+    window.addEventListener("orientationchange", updateSize);
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined" && containerRef.current) {
+      observer = new ResizeObserver(updateSize);
+      observer.observe(containerRef.current);
+    }
+
+    return () => {
+      window.removeEventListener("resize", updateSize);
+      window.removeEventListener("orientationchange", updateSize);
+      if (observer) observer.disconnect();
+    };
   }, []);
 
   // Effective dimensions accounting for rotation (90 or 270 deg swaps width & height)
@@ -561,9 +573,11 @@ export const PerspectiveCropEditor: React.FC<PerspectiveCropEditorProps> = ({
           displayPoint={activeDisplayPoint}
           activeCorner={draggingCorner}
           activeEdge={draggingEdge}
+          rotation={rotation}
           isVisible={Boolean(draggingCorner || draggingEdge)}
-          zoom={3.2}
-          size={132}
+          zoom={1.75}
+          displayScale={layout.scale}
+          size={viewportDims.width < 640 ? 120 : 152}
           containerWidth={viewportDims.width}
           containerHeight={viewportDims.height}
         />
@@ -590,9 +604,16 @@ export const PerspectiveCropEditor: React.FC<PerspectiveCropEditorProps> = ({
             <img
               src={previewUrl}
               alt="Document to Straighten"
-              className="w-full h-full object-contain pointer-events-none"
+              className="pointer-events-none"
               style={{
-                transform: `rotate(${rotation}deg)`,
+                position: "absolute",
+                left: "50%",
+                top: "50%",
+                width: nativeDims.width * layout.scale,
+                height: nativeDims.height * layout.scale,
+                maxWidth: "none",
+                maxHeight: "none",
+                transform: `translate(-50%, -50%) rotate(${rotation}deg)`,
                 transformOrigin: "center center",
               }}
             />

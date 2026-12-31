@@ -61,7 +61,11 @@ export function getGuideArticleSchema(guide: GuideItem, baseUrl = SITE_URL) {
       ? {
           "image": `${baseUrl}${guide.visualGuide.src}`,
         }
-      : {}),
+      : guide.visualGuideGroup && guide.visualGuideGroup.items.length > 0
+        ? {
+            "image": guide.visualGuideGroup.items.map((item) => `${baseUrl}${item.src}`),
+          }
+        : {}),
     "datePublished": guide.publishedAt,
     "dateModified": guide.updatedAt,
     "author": {

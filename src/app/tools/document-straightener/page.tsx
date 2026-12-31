@@ -15,7 +15,7 @@ export default function DocumentStraightenerPage() {
   const tool = TOOLS.find((t) => t.id === "document-straightener")!;
 
   return (
-    <ModuleLayout tool={tool}>
+    <ModuleLayout tool={tool} fullWidth>
       <DocumentStraightenerWorkspace />
     </ModuleLayout>
   );

@@ -132,7 +132,7 @@ export const QuestionPaperSeoContent: React.FC = () => {
                 href="/guides/create-bengali-question-paper-english-keyboard"
                 className="text-brand-600 dark:text-brand-400 hover:underline font-semibold"
               >
-                Bengali Phonetic Typing Guide &rarr;
+                Multilingual &amp; Bilingual Question Paper Guide &rarr;
               </Link>
             </div>
           </article>

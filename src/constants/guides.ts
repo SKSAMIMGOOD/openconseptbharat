@@ -146,6 +146,50 @@ export interface GuidePrinterSetupSection {
   references: { label: string; url: string }[];
 }
 
+export interface GuideVisualGuideGroup {
+  heading: string;
+  description?: string;
+  placement?: "after-intro" | "after-specs";
+  items: {
+    title: string;
+    src: string;
+    width: number;
+    height: number;
+    alt: string;
+    caption?: string;
+    enableFullscreen?: boolean;
+  }[];
+}
+
+export interface GuideAdditionalFeatures {
+  heading: string;
+  description?: string;
+  items: {
+    title: string;
+    description: string;
+    bullets?: string[];
+  }[];
+  reminder?: {
+    title: string;
+    points: string[];
+  };
+}
+
+export interface GuideLanguageControlItem {
+  title: string;
+  description: string;
+}
+
+export interface GuideBilingualWorkflow {
+  heading: string;
+  description?: string;
+  steps: { title: string; description: string; bullets?: string[] }[];
+  examples: {
+    heading: string;
+    items: { label: string; primary: string; secondary: string; note: string }[];
+  };
+}
+
 export interface GuideItem {
   slug: string;
   title: string;
@@ -163,6 +207,7 @@ export interface GuideItem {
     | "Career Tools"
     | "Education Tools";
   difficulty?: string;
+  tags?: string[];
   readTime: string;
   publishedAt: string;
   updatedAt: string;
@@ -173,6 +218,33 @@ export interface GuideItem {
   introductionParagraphs?: string[];
   visualGuide?: GuideVisualGuideConfig;
   visualGuidePlacement?: "after-intro" | "after-specs";
+  visualGuideClarification?: {
+    title: string;
+    description: string;
+  };
+  languageControls?: {
+    heading: string;
+    description?: string;
+    items: GuideLanguageControlItem[];
+  };
+  supportedLanguagesSection?: {
+    heading: string;
+    description?: string;
+    note?: string;
+  };
+  phoneticExamples?: {
+    heading: string;
+    note?: string;
+    rows: { language: string; input: string; output: string }[];
+  };
+  bilingualWorkflow?: GuideBilingualWorkflow;
+  bengaliSection?: {
+    heading: string;
+    description: string;
+    points: string[];
+  };
+  visualGuideGroup?: GuideVisualGuideGroup;
+  additionalFeatures?: GuideAdditionalFeatures;
   printerSetupSection?: GuidePrinterSetupSection;
   platformGuides?: GuidePlatformSection[];
   benefits?: {
@@ -1212,12 +1284,40 @@ export const GUIDES: GuideItem[] = [
     category: "Education Tools",
     readTime: "5 min read",
     publishedAt: "2026-12-12",
-    updatedAt: "2026-12-12",
+    updatedAt: "2026-12-31",
     author: "Print Ready Designs Editorial Team",
     summary:
       "Complete workflow for setting up exam metadata, adding multiple question types, calculating marks automatically, choosing a print template, and exporting PDFs in your browser.",
     introduction:
       "Formatting an examination paper in a generic word processor often causes misaligned marks, broken columns, and shifting question numbers. With the Print Ready Designs Question Paper Maker, teachers can author structured question papers in browser memory, calculate marks automatically, and export consistent PDF, PNG, JPG, or printed pages without creating an account.",
+    visualGuideGroup: {
+      heading: "Visual Question Paper Maker Guide",
+      description:
+        "Follow these two visual guides to understand the full Question Paper Maker workflow, from choosing question types and setting layouts to saving projects, creating multiple sets, and exporting final papers.",
+      placement: "after-specs",
+      items: [
+        {
+          title: "Part 1 — Setup, Translation, MCQs, Images & Layout",
+          src: "/guides/question-paper-maker-guide-part-1.webp",
+          width: 1122,
+          height: 1402,
+          alt: "Visual guide part 1 showing how to use Question Paper Maker, including selecting question types, previewing the paper and answer key, enabling translation, setting MCQ answers, adding images, adding institute details, choosing language, and adjusting page layout.",
+          caption:
+            "Part 1 covers question setup, translation, answer key controls, images, institute information, language settings, and page layout options.",
+          enableFullscreen: true,
+        },
+        {
+          title: "Part 2 — OR Questions, Bulk Add, Save/Open, Sets & Extra Features",
+          src: "/guides/question-paper-maker-guide-part-2.webp",
+          width: 1122,
+          height: 1402,
+          alt: "Visual guide part 2 showing Question Paper Maker features including adding OR questions, bulk adding questions, saving work, reopening saved projects, creating multiple sets, adding answer space, and exploring advanced features.",
+          caption:
+            "Part 2 covers alternative questions, bulk question entry, save/open workflow, multiple sets, answer space adjustment, and extra editor features.",
+          enableFullscreen: true,
+        },
+      ],
+    },
     keySpecs: [
       { label: "Supported Question Types", value: "16 formats (MCQ to Case Study)" },
       { label: "Paper Templates", value: "6 print-ready layouts" },
@@ -1251,6 +1351,104 @@ export const GUIDES: GuideItem[] = [
           "Optionally enable Bilingual Mode in Language settings for on-device translation (where supported by your browser) or manual secondary-language editing, switch to Manual Edit to drag images or add text boxes/answer lines, inspect in Fit Page or Fullscreen, and export PDF, PNG, JPG, ZIP, or .qpaper.",
       },
     ],
+    additionalFeatures: {
+      heading: "Additional Features Explained",
+      description:
+        "A concise walkthrough of the workspace controls shown in Part 1 and Part 2 of the visual guide.",
+      items: [
+        {
+          title: "A. Select Question Type",
+          description:
+            "Begin by adding a section based on the required question type—multiple sections can be added and arranged according to your exam structure:",
+          bullets: [
+            "Multiple Choice",
+            "Fill in the Blanks",
+            "True / False",
+            "Match the Columns",
+            "Short Answer",
+            "Long Answer",
+          ],
+        },
+        {
+          title: "B. Preview the Paper and Answer Key",
+          description:
+            "Switch between Question Paper preview and Answer Key view in the live preview header, using Auto Layout, Manual Edit, Fullscreen, Fit Width, and Fit Page controls.",
+        },
+        {
+          title: "C. Translate to a Second Language",
+          description:
+            "Enable Bilingual mode to translate questions or options into a second language where supported by your browser's on-device translation capabilities, or edit secondary-language text manually.",
+        },
+        {
+          title: "D. Set MCQ Answers",
+          description:
+            "For multiple-choice questions, mark the correct answer directly by clicking its option letter; answer layout and answer-space options are also available for MCQ sections.",
+        },
+        {
+          title: "E. Add Images in Questions",
+          description:
+            "Insert figures or reference images into questions using Add Image, and adjust image placement manually in the editor.",
+        },
+        {
+          title: "F. Add Institute Name and Logo",
+          description:
+            "Enter school or institution details in Exam Settings → Exam Info and upload an institution logo (PNG, JPG, WebP, or SVG) for the paper header.",
+        },
+        {
+          title: "G. Choose Language",
+          description:
+            "Configure Interface Language, Question Paper Language, and Typing Language independently without overwriting or translating your existing questions.",
+        },
+        {
+          title: "H. Adjust Page Layout",
+          description:
+            "Customize paper size, orientation, margins, typography, spacing, columns, and page numbering, then export as PDF, PNG, JPG, or Print.",
+        },
+        {
+          title: "I. Add OR Questions",
+          description:
+            "Use the OR — Alternative Question option to add an alternative question carrying the same marks—useful for school, board, and internal assessment papers.",
+        },
+        {
+          title: "J. Bulk Add Questions",
+          description:
+            "Paste multiple questions at once (one per line) using Bulk Add to quickly prepare large question sets.",
+        },
+        {
+          title: "K. Save Your Work",
+          description:
+            "Because the app processes data in your browser and does not store work online automatically, use Save Project (.qpaper) if you want to continue later.",
+        },
+        {
+          title: "L. Open Saved Project",
+          description:
+            "Reopen previously saved .qpaper project files from your device using Open Project to continue editing anytime.",
+        },
+        {
+          title: "M. Create Multiple Sets",
+          description:
+            "Use Sets to generate multiple exam sets (e.g., Set A–H) with reproducible seed-based shuffling of questions or MCQ options for classroom exams, internal assessments, and competitive practice papers.",
+        },
+        {
+          title: "N. Add More Answer Space",
+          description:
+            "Adjust writing space or blank length manually in the editor for descriptive or fill-in-the-blank questions.",
+        },
+        {
+          title: "O. Explore More Features",
+          description:
+            "Access additional editor controls including Manual editing, Answer key, Translation, Images, Layouts, and Export.",
+        },
+      ],
+      reminder: {
+        title: "Helpful Reminder",
+        points: [
+          "Work is processed in your browser.",
+          "Save before leaving the page.",
+          "Use the Feedback option if you need assistance.",
+        ],
+      },
+    },
     commonMistakes: [
       {
         mistake: "Leaving empty placeholder questions counted in manual totals",
@@ -1263,6 +1461,14 @@ export const GUIDES: GuideItem[] = [
       {
         mistake: "Using a single question type for mixed-format exams",
         fix: "Add separate sections for objective, matching, comprehension, and descriptive questions so each section gets its own default marks, instructions, and numbering.",
+      },
+      {
+        mistake: "Not Checking the Answer Key Preview",
+        fix: "Switch to the Answer Key view and verify all MCQ or objective answers before exporting.",
+      },
+      {
+        mistake: "Pasting Bulk Questions Without Review",
+        fix: "Preview the paper after bulk insertion and confirm layout, numbering, and marks.",
       },
     ],
     faqs: [
@@ -1291,6 +1497,31 @@ export const GUIDES: GuideItem[] = [
         answer:
           "Use the Auto Layout / Manual Edit toggle in the preview header to drag and resize images, double-click text to edit inline, or insert custom text boxes and answer lines. Use Fit Page, Fit Width, or Fullscreen to inspect the full page before printing or downloading.",
       },
+      {
+        question: "Can I save my question paper and continue later?",
+        answer:
+          "Yes. Use the Save Project option to store your work locally as a .qpaper file and reopen it later using Open Project.",
+      },
+      {
+        question: "Can I create multiple sets of the same question paper?",
+        answer:
+          "Yes. Where supported, the Sets feature can generate multiple paper sets (such as Set A–H) for classroom or competitive use.",
+      },
+      {
+        question: "Can I add OR questions?",
+        answer:
+          "Yes. The OR option allows you to add an alternative question with the same marks.",
+      },
+      {
+        question: "Can I paste many questions at once?",
+        answer:
+          "Yes. The Bulk Add feature allows you to paste multiple questions together and add them quickly.",
+      },
+      {
+        question: "Do I need to save before leaving the page?",
+        answer:
+          "Yes. Because the tool uses browser-based processing, you should save your project before closing or refreshing the page.",
+      },
     ],
     relatedTool: {
       id: "question-paper-maker",
@@ -1308,82 +1539,298 @@ export const GUIDES: GuideItem[] = [
   },
   {
     slug: "create-bengali-question-paper-english-keyboard",
-    title: "How to Create a Bengali Question Paper Using an English Keyboard",
-    seoTitle: "How to Create a Bengali Question Paper Using an English Keyboard | Print Ready Designs",
+    title: "How to Make a Question Paper with Multiple Languages",
+    shortTitle: "Multilingual & Bilingual Question Paper Maker Guide",
+    seoTitle: "Multilingual Question Paper Maker Guide | Bengali, Hindi & More | Print Ready Designs",
     metaDescription:
-      "Type Bengali (বাংলা) question papers using a normal English QWERTY keyboard with offline browser-side phonetic transliteration, word suggestions, and Noto Serif Bengali PDF export.",
-    primaryKeyword: "create bengali question paper using english keyboard",
+      "Learn to create multilingual and bilingual question papers in Bengali, Hindi and other languages using English keyboard typing, translation and PDF export.",
+    primaryKeyword: "how to make a question paper with multiple languages",
     category: "Education Tools",
-    readTime: "4 min read",
+    difficulty: "Beginner Friendly",
+    tags: [
+      "Education Tools",
+      "Question Paper Maker",
+      "Multilingual",
+      "Bilingual",
+      "Regional Languages",
+      "Phonetic Typing",
+      "Bengali",
+      "Hindi",
+      "Translation",
+    ],
+    readTime: "5–6 min read",
     publishedAt: "2026-12-12",
-    updatedAt: "2026-12-12",
+    updatedAt: "2026-12-31",
     author: "Print Ready Designs Editorial Team",
     summary:
-      "Step-by-step guide to typing Bengali question papers phonetically with an English keyboard, handling mixed English-Bengali terms, and exporting crisp Bengali Unicode PDFs.",
+      "Learn how to create multilingual and bilingual question papers using English keyboard phonetic typing, regional-language settings, automatic translation where supported and manual secondary-language editing.",
     introduction:
-      "Teachers preparing Bengali-medium or bilingual school and college question papers often struggle with desktop Bijoy/Avro installations. Our Question Paper Maker includes an offline, browser-side Bengali phonetic typing engine that lets you type naturally on a standard English keyboard and select accurate Bengali Unicode suggestions.",
-    keySpecs: [
-      { label: "Typing Mode", value: "Offline browser-side phonetic" },
-      { label: "Bengali Fonts", value: "Noto Sans Bengali & Noto Serif Bengali" },
-      { label: "Numbering Support", value: "Bengali numerals (১, ২, ৩) & letters (ক, খ, গ)" },
-      { label: "Privacy", value: "Zero remote transliteration APIs" },
+      "Creating question papers in Bengali, Hindi, Assamese, Odia, Urdu and other regional languages can be difficult when using traditional document editors, especially when teachers need to switch keyboards, install additional fonts or manually prepare bilingual question papers. The Print Ready Designs Question Paper Maker provides independent interface, paper and typing language settings, regional-language phonetic typing and bilingual question paper functionality.",
+    introductionParagraphs: [
+      "Creating question papers in Bengali, Hindi, Assamese, Odia, Urdu and other regional languages can be difficult when using traditional document editors, especially when teachers need to switch keyboards, install additional fonts or manually prepare bilingual question papers.",
+      "The Print Ready Designs Question Paper Maker provides independent interface, paper and typing language settings, regional-language phonetic typing and bilingual question paper functionality.",
+      "Teachers can type regional-language words using a standard English keyboard, configure localized paper headings and numbering, and add a secondary language to questions where required. Automatic bilingual translation is available where supported by the browser and language pair, and users can also manually enter or correct translated questions.",
+      "Whether you are preparing a Bengali-medium school examination, a Hindi assignment, an English–Bengali bilingual paper or another regional-language assessment, the existing Question Paper Maker provides flexible language and layout controls with no separate typing software required.",
     ],
+    visualGuide: {
+      src: "/guides/multilingual-question-paper-maker-guide.webp",
+      width: 1536,
+      height: 1024,
+      alt: "Four-step Question Paper Maker visual guide showing language settings, typing language selection, regional-language options and an example of a translated question.",
+      heading: "Make Question Papers with Multiple Languages — Visual Guide",
+      description:
+        "Follow this visual guide to locate the language settings, select a supported regional language and prepare multilingual or bilingual question papers.",
+      caption:
+        "Configure your language settings and create question papers in supported regional languages using Print Ready Designs.",
+      enableFullscreen: true,
+    },
+    visualGuidePlacement: "after-specs",
+    visualGuideClarification: {
+      title: "Typing Language vs Translation",
+      description:
+        "Typing Language helps you enter regional-language words using an English keyboard. To translate the meaning of an English question into a second language, use the separate Bilingual Question Paper feature. Automatic translation availability depends on your browser and supported language pair.",
+    },
+    keySpecs: [
+      { label: "Supported Languages", value: "15 language options (English + 14 regional languages)" },
+      { label: "Typing Mode", value: "Browser-side phonetic typing using an English keyboard" },
+      { label: "Bilingual Question Papers", value: "One primary language + one optional secondary language" },
+      { label: "Translation", value: "Browser-supported on-device translation where available + manual editing" },
+      { label: "Language Controls", value: "Independent Interface, Paper & Typing language settings" },
+      { label: "Font & Numbering Support", value: "Unicode regional Noto fonts + localized numerals & labels" },
+      { label: "Privacy & Export", value: "Local phonetic typing & editing; PDF, PNG & JPG export" },
+    ],
+    languageControls: {
+      heading: "Understand the Four Language Controls",
+      description:
+        "Question Paper Maker separates interface, paper formatting, phonetic typing, and bilingual translation so each setting works predictably.",
+      items: [
+        {
+          title: "Interface Language",
+          description:
+            "Controls the language displayed in application menus, settings and supported interface labels. Changing the interface language does not automatically translate authored questions.",
+        },
+        {
+          title: "Question Paper Language",
+          description:
+            "Controls supported localized examination headings, instructions, numerals and option labels. Changing the paper language does not automatically overwrite existing question text.",
+        },
+        {
+          title: "Typing Language",
+          description:
+            "Controls the regional-language phonetic typing system. Users can type regional words using English letters and select the appropriate Unicode suggestions.",
+        },
+        {
+          title: "Bilingual Question Paper",
+          description:
+            "Allows users to add one secondary language alongside their primary question language. Where automatic translation is available, users can translate supported question content and review the result; manual secondary-language entry and editing remain available.",
+        },
+      ],
+    },
+    supportedLanguagesSection: {
+      heading: "Supported Languages",
+      description:
+        "The Question Paper Maker registry includes 15 languages (English plus 14 regional languages with browser-side phonetic typing adapters).",
+      note: "Interface localization, paper headings, phonetic typing, and browser-based automatic translation support vary by language and browser capabilities.",
+    },
     steps: [
       {
         stepNumber: 1,
-        title: "Set Paper & Typing Language to Bengali",
+        title: "Open Language Settings",
         description:
-          "Open Exam Settings → Language and set Paper Language to Bengali (বাংলা) for localized headings and numerals, and set Typing Language to Bengali for phonetic input.",
-        tip: "Interface Language can remain English or switch to Bengali independently without altering your typed questions.",
+          "Open the Question Paper Maker and navigate to Exam Settings → Language to locate the available interface, question paper, typing language, and bilingual controls.",
       },
       {
         stepNumber: 2,
-        title: "Type Phonetically with Your English Keyboard",
+        title: "Select the Question Paper Language",
         description:
-          "Click any question prompt or option field and type Romanized Bengali words (for example, 'bangla', 'prashna', 'uttar', or 'shrenibibhag'). Pick from the floating suggestion bar or press Space/Enter to commit.",
+          "Choose the language appropriate for your examination (for example, Bengali to use localized Bengali paper headings, numerals, and option labels).",
+        tip: "Interface Language can remain English or switch independently without altering your typed questions.",
       },
       {
         stepNumber: 3,
-        title: "Mix English Terms Effortlessly",
+        title: "Select the Typing Language",
         description:
-          "Use the English Bypass toggle in the Language Input Toolbar (or choose the original Roman word from the candidate list) whenever you need scientific terms, formulas, or English words inside a Bengali question.",
+          "Choose the regional language in which you want to type questions (such as Bengali, Hindi, Assamese, Odia, Marathi, or any supported regional language).",
       },
       {
         stepNumber: 4,
-        title: "Preview & Export Bengali Print-Ready PDF",
+        title: "Type Using Your English Keyboard",
         description:
-          "Wait for the Bengali font readiness indicator, inspect line wrapping and Bengali numbering in the live preview, and export as PDF, PNG, JPG, or Print.",
+          "Click inside a question or answer-option field, enter regional-language words using English letters (such as 'bangla' for বাংলা or 'namaste' for नमस्ते), and select the correct suggestion from the phonetic typing bar.",
+      },
+      {
+        stepNumber: 5,
+        title: "Mix English and Regional-Language Terms",
+        description:
+          "Use the English Bypass toggle in the Language Input Toolbar (or choose the original Roman word from the candidate list) whenever you need English scientific terms, formulas, variables, or technical vocabulary inside a regional-language question.",
       },
     ],
+    phoneticExamples: {
+      heading: "Phonetic Input Examples",
+      note: "The suggested output depends on the typing engine and selected candidate from the suggestion bar.",
+      rows: [
+        { language: "Bengali", input: "bangla", output: "বাংলা" },
+        { language: "Hindi", input: "namaste", output: "नमस्ते" },
+        { language: "Marathi", input: "namaskar", output: "नमस्कार" },
+      ],
+    },
+    bilingualWorkflow: {
+      heading: "How to Create a Bilingual Question Paper",
+      description:
+        "Use Bilingual Question Paper mode when you need questions displayed in two languages (one primary language and one secondary language).",
+      steps: [
+        {
+          title: "Step 1 — Prepare Your Primary Question Paper",
+          description:
+            "Choose the primary language and enter your questions normally—for example, prepare the original questions in English.",
+        },
+        {
+          title: "Step 2 — Enable Bilingual Question Paper Mode",
+          description:
+            "Open Exam Settings → Language, enable Bilingual Question Paper mode, and select one secondary language (such as English + Bengali, English + Hindi, or Bengali + English).",
+        },
+        {
+          title: "Step 3 — Translate Questions",
+          description:
+            "Use the available translation controls to translate individual questions, question sections, or the complete paper where supported by your browser's on-device Translator API. Simply changing Typing Language does not activate bilingual translation.",
+        },
+        {
+          title: "Step 4 — Review and Correct Translations",
+          description:
+            "Review all translated questions carefully and manually edit secondary-language content where needed, paying attention to academic terminology, mathematical expressions, scientific vocabulary, proper names, instructions, and multiple-choice options.",
+        },
+        {
+          title: "Step 5 — Preview the Bilingual Paper",
+          description:
+            "Use the live preview (Fit Page, Fit Width, or Fullscreen) to verify that both languages are visible, text wrapping is clean, marks align properly, regional fonts render correctly, and page breaks are suitable.",
+        },
+        {
+          title: "Step 6 — Export the Completed Paper",
+          description:
+            "Download the completed question paper using PDF, PNG, JPG, or Print, and review the exported PDF before printing or distributing.",
+        },
+      ],
+      examples: {
+        heading: "Example of a Bilingual Question",
+        items: [
+          {
+            label: "Question 1 [2 marks]",
+            primary: "What is the capital of India?",
+            secondary: "ভারতের রাজধানীর নাম কী?",
+            note: "The first line is the primary question and the second line is its Bengali translation (illustrative example).",
+          },
+          {
+            label: "Question 2 [2 marks]",
+            primary: "What is photosynthesis?",
+            secondary: "प्रकाश संश्लेषण क्या है?",
+            note: "Illustrative English + Hindi bilingual question example.",
+          },
+        ],
+      },
+    },
+    bengaliSection: {
+      heading: "How to Create a Bengali Question Paper Using an English Keyboard",
+      description:
+        "Teachers preparing Bengali-medium papers can combine phonetic typing with localized Bengali layout and Noto Sans Bengali / Noto Serif Bengali fonts:",
+      points: [
+        "Set Question Paper Language to Bengali for localized headings, Bengali numerals (১, ২, ৩), and option labels (ক, খ, গ).",
+        "Set Typing Language to Bengali and type Bengali words phonetically using English letters.",
+        "Select the correct phonetic suggestion from the floating bar.",
+        "Use English Bypass when mixing English scientific terms, formulas, or technical words.",
+        "Wait for the regional Noto Sans Bengali / Noto Serif Bengali fonts to finish loading before exporting.",
+      ],
+    },
     commonMistakes: [
       {
-        mistake: "Expecting changing Paper Language to auto-translate existing English text",
+        mistake: "Expecting Typing Language to translate English sentences",
+        fix: "Use Typing Language for regional-language phonetic input and Bilingual Question Paper mode for secondary-language translation.",
+      },
+      {
+        mistake: "Expecting Paper Language to auto-translate existing English text",
         fix: "Changing Paper Language updates paper labels, default section instructions, and numeral styles without overwriting your authored question text.",
       },
       {
-        mistake: "Copying legacy ANSI/Bijoy encoded text into Unicode fields",
-        fix: "Use standard Unicode Bengali or type directly with the built-in phonetic engine so conjuncts and PDFs render cleanly.",
+        mistake: "Copying legacy non-Unicode ANSI/Bijoy encoded text into Unicode fields",
+        fix: "Use standard Unicode text or type directly with the built-in phonetic engine so conjuncts and PDFs render cleanly.",
+      },
+      {
+        mistake: "Trusting automatic translation without review",
+        fix: "Review and manually correct translations before exporting so academic terms and difficulty remain accurate.",
       },
       {
         mistake: "Exporting before regional fonts finish loading",
-        fix: "Check the font readiness status in Language Settings; the export controller waits for required Noto Bengali fonts before building your PDF or PNG.",
+        fix: "Check the font readiness status in Language Settings; the export controller waits for required Noto fonts before building your PDF or PNG.",
+      },
+      {
+        mistake: "Closing the page without saving",
+        fix: "Use Save Project (.qpaper) to save an editable project file before leaving.",
       },
     ],
     faqs: [
       {
-        question: "Does Bengali phonetic typing send my text to any external server?",
+        question: "Can I make question papers in multiple languages?",
+        answer:
+          "Yes. The Question Paper Maker supports regional-language typing and bilingual question paper creation using its existing language settings.",
+      },
+      {
+        question: "Can I type Bengali or Hindi using an English keyboard?",
+        answer:
+          "Yes. Select the supported Typing Language and use the built-in phonetic typing system to enter regional-language words.",
+      },
+      {
+        question: "Can I automatically translate English questions into Bengali or Hindi?",
+        answer:
+          "Automatic translation is available through the bilingual translation feature when supported by the browser and selected language pair. Manual translation editing is also available.",
+      },
+      {
+        question: "Does changing Typing Language automatically translate questions?",
+        answer:
+          "No. Typing Language controls phonetic text input. Automatic translation is a separate bilingual feature.",
+      },
+      {
+        question: "Can I create a question paper with English and Bengali together?",
+        answer:
+          "Yes. Set the primary question language and enable Bengali as the secondary language through the bilingual controls.",
+      },
+      {
+        question: "Can I add more than two automatic translation languages to one question?",
+        answer:
+          "No. The existing bilingual workflow supports one primary language and one optional secondary language.",
+      },
+      {
+        question: "Can I manually correct translated questions?",
+        answer:
+          "Yes. You can review and edit secondary-language question text directly in the editor.",
+      },
+      {
+        question: "Can I mix English scientific terms with regional-language questions?",
+        answer:
+          "Yes. Use the English Bypass or original-word input option to include English terminology.",
+      },
+      {
+        question: "Do I need to install additional typing software?",
+        answer:
+          "No separate typing software is required for the supported built-in phonetic typing features.",
+      },
+      {
+        question: "Can I use Bengali or Hindi numerals?",
+        answer:
+          "Yes. Localized numerals and option labels are available according to the selected paper language and numbering settings.",
+      },
+      {
+        question: "Is automatic translation available in every browser?",
+        answer:
+          "No. Automatic translation depends on browser capabilities (such as on-device Translator API support) and supported language pairs. You can manually enter secondary-language content when automatic translation is unavailable.",
+      },
+      {
+        question: "Can I download multilingual question papers as PDF?",
+        answer:
+          "Yes. Review the regional fonts, translations and page layout, then use the existing PDF export functionality.",
+      },
+      {
+        question: "Does phonetic typing send my questions to an external server?",
         answer:
           "No. All phonetic conversion and word suggestions run locally inside your browser using offline adapters.",
-      },
-      {
-        question: "Which other Indian languages support offline phonetic typing?",
-        answer:
-          "Alongside Bengali, offline phonetic adapters are active for Hindi, Assamese, Odia, Urdu, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi (Gurmukhi), Sanskrit, and Nepali.",
-      },
-      {
-        question: "Can I use Bengali numerals and letters for question numbering?",
-        answer:
-          "Yes. Setting the paper language to Bengali enables Bengali numerals (১, ২, ৩) and Bengali option/section labels (ক, খ, গ) automatically.",
       },
     ],
     relatedTool: {
@@ -1391,12 +1838,13 @@ export const GUIDES: GuideItem[] = [
       name: "Question Paper Maker",
       route: "/question-paper-maker",
       description:
-        "Create Bengali and multilingual question papers with offline phonetic typing and Noto fonts.",
-      badge: "New",
+        "Create regional-language and bilingual examination papers with phonetic typing, translation controls, customizable layouts and print-ready export.",
+      badge: "15 Languages",
     },
     relatedGuides: [
       "how-to-make-question-paper-online-free",
       "make-maths-question-paper-with-equations",
+      "create-question-papers-with-answer-keys-multiple-sets",
     ],
   },
   {

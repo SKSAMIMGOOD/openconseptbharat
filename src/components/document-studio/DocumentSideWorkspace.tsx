@@ -55,6 +55,11 @@ export interface DocumentSideWorkspaceProps {
   onOpenPrintPanel?: (side: DocumentSide) => void;
   expandedPreview?: boolean;
   onOpenLightbox?: (side: DocumentSide) => void;
+  cropBadgeLabel?: string;
+  downloadLabel?: string;
+  downloadTitle?: string;
+  adjustCropLabel?: string;
+  aspectRatioLabel?: string;
   className?: string;
 }
 
@@ -84,6 +89,11 @@ export const DocumentSideWorkspace: React.FC<DocumentSideWorkspaceProps> = ({
   onOpenPrintPanel,
   expandedPreview = false,
   onOpenLightbox,
+  cropBadgeLabel,
+  downloadLabel,
+  downloadTitle,
+  adjustCropLabel = "Adjust Crop",
+  aspectRatioLabel,
   className,
 }) => {
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
@@ -183,7 +193,10 @@ export const DocumentSideWorkspace: React.FC<DocumentSideWorkspaceProps> = ({
                     expandedPreview ? "inline-flex" : "hidden sm:inline-flex"
                   )}
                 >
-                  {expandedPreview ? "CR80 (85.6×54.0 mm)" : "Cropped & Isolated • CR80 (85.60 × 53.98 mm)"}
+                  {cropBadgeLabel ??
+                    (expandedPreview
+                      ? "CR80 (85.6×54.0 mm)"
+                      : "Cropped & Isolated • CR80 (85.60 × 53.98 mm)")}
                 </span>
               )}
               {sideResult.printSettings && (
@@ -214,10 +227,13 @@ export const DocumentSideWorkspace: React.FC<DocumentSideWorkspaceProps> = ({
                 type="button"
                 onClick={() => onDownloadSide(side)}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:text-emerald-800 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/60 hover:bg-emerald-100 transition-colors shadow-2xs focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-                title={`Download ${sideTitle} as standard CR80 card (85.60 × 53.98 mm)`}
+                title={
+                  downloadTitle ??
+                  `Download ${sideTitle} as standard CR80 card (85.60 × 53.98 mm)`
+                }
               >
                 <Download className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Save CR80</span>
+                <span className="hidden sm:inline">{downloadLabel ?? "Save CR80"}</span>
               </button>
             )}
 
@@ -228,7 +244,7 @@ export const DocumentSideWorkspace: React.FC<DocumentSideWorkspaceProps> = ({
               title={`Adjust crop boundaries for ${sideTitle}`}
             >
               <CropIcon className="w-3.5 h-3.5" />
-              <span>Adjust Crop</span>
+              <span>{adjustCropLabel}</span>
             </button>
 
             {onReplace && (
@@ -520,9 +536,10 @@ export const DocumentSideWorkspace: React.FC<DocumentSideWorkspaceProps> = ({
                       Aspect Ratio
                     </span>
                     <span className="font-semibold text-surface-800 dark:text-surface-200 block mt-0.5 text-[11px]">
-                      {displayDimensions
-                        ? `${(displayDimensions.width / displayDimensions.height).toFixed(3)} (ISO ID-1)`
-                        : "—"}
+                      {aspectRatioLabel ??
+                        (displayDimensions
+                          ? `${(displayDimensions.width / displayDimensions.height).toFixed(3)} (ISO ID-1)`
+                          : "—")}
                     </span>
                   </div>
 

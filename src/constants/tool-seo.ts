@@ -539,54 +539,55 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
   "document-straightener": {
     toolId: "document-straightener",
     h1: "Free Online Document Straightener – Perspective Correction Tool",
-    seoTitle: "Free Document Straightener & Perspective Crop | Print Ready Designs",
+    seoTitle: "Free Online Document Straightener – Perspective Correction | Print Ready Designs",
     metaDescription:
-      "Fix crooked, tilted, and perspective-distorted document photos using 4-corner homography and a 3× magnifier loupe. Export straightened PNG or print-ready A4 PDF.",
+      "Straighten tilted document photos online for free. Correct perspective, adjust corners and edges, enhance images, and download or share print-ready PNG and PDF files privately.",
     primaryKeyword: "online document straightener",
     keywords: [
       "online document straightener",
-      "straighten crooked document photo online",
-      "document perspective correction",
-      "fix tilted document photo",
-      "straighten scanned document",
-      "convert document photo to PDF",
-      "four-corner document correction",
-      "whatsapp document photo to pdf",
-      "unskew document photo free",
+      "free document straightening tool",
+      "document perspective correction online",
+      "straighten tilted document photos",
+      "fix crooked document images",
+      "document photo perspective correction",
+      "straighten scanned documents",
+      "document corner adjustment",
+      "id card perspective correction",
+      "convert tilted document photos to pdf",
     ],
     intro:
-      "Straighten crooked, tilted, or perspective-distorted document photographs in your browser. Correct smartphone and WhatsApp snapshots of certificates, mark sheets, identity cards, and receipts into flat, rectangular scans using 4-corner perspective correction with a precision magnification loupe, dual-side processing, and print-ready PDF export.",
+      "Straighten crooked, tilted, or perspective-distorted document photographs in your browser. Correct smartphone and WhatsApp snapshots of certificates, mark sheets, identity cards, and receipts into flat, rectangular scans using 4-corner and edge perspective correction with a precision magnification loupe, dual-side Document Studio workspace, and print-ready PNG or PDF export and sharing.",
     howToUse: [
       {
         step: 1,
-        title: "Upload Tilted Document Photo",
+        title: "Upload Front & Optional Back Document Photos",
         description:
-          "Select any JPEG, PNG, or WebP photo of a document, contract, certificate, or ID card captured at an angle using a mobile camera or messenger app.",
+          "Select or drop any JPEG, PNG, or WebP photo of a document, certificate, receipt, or ID card captured at an angle. You can straighten a single-sided document or add a back-side photo after confirming the front.",
       },
       {
         step: 2,
-        title: "Position the 4 Corner Pins",
+        title: "Adjust Corners & Edges with the Precision Loupe",
         description:
-          "Drag each of the four corner pins to the physical edges of the paper. Use the circular 3× magnification loupe that activates while dragging for exact corner placement.",
+          "Use Auto-Detect or drag the four corner and four edge handles to align with the physical document boundaries. A clear, low-zoom circular magnification loupe with crosshair guides exact placement.",
       },
       {
         step: 3,
-        title: "Select Aspect Ratio & Apply Enhancement",
+        title: "Refine in the Document Studio Sidebar",
         description:
-          "Choose standard A4 for documents or ID-1 for identity cards, or keep the natural ratio. Apply the document enhancement filter to brighten grey paper backgrounds and darken faded text.",
+          "Choose Natural, ID Card (CR80), or A4 aspect ratios, then use the Document Studio sidebar to adjust brightness, contrast, sharpness, or grayscale, configure physical print dimensions (300/600 DPI), and preview the live sheet layout.",
       },
       {
         step: 4,
-        title: "Download Corrected PDF or High-Res PNG",
+        title: "Download, Print, or Share Directly",
         description:
-          "Export your straightened document as a print-ready A4 PDF or high-resolution PNG. All processing runs entirely in browser memory with zero server uploads.",
+          "Export your straightened document as a 300/600 DPI PNG or print-ready PDF, print directly, or use Export & Share to send the generated file through your device's native share sheet—all processed locally in browser memory.",
       },
     ],
     faqs: [
       {
         question: "How does the online document straightener work?",
         answer:
-          "When you photograph a flat document at an angle, the rectangular paper is captured as an irregular trapezoid. Our tool computes an exact 4-point homography matrix from your corner pins and uses bilinear interpolation to map the warped quadrilateral back into a flat, true rectangular canvas.",
+          "When you photograph a flat document at an angle, the rectangular paper is captured as an irregular trapezoid. Our tool computes an exact 4-point homography matrix from your corner and edge adjustments and uses bilinear interpolation to map the warped quadrilateral back into a flat, true rectangular canvas.",
       },
       {
         question: "What file formats can I upload to straighten?",
@@ -594,9 +595,14 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
           "The tool accepts standard JPEG, JPG, PNG, and WebP image formats up to 30 MB. Both mobile camera photos and images downloaded from messaging platforms like WhatsApp are supported.",
       },
       {
-        question: "Can I straighten both sides of a card?",
+        question: "Can I straighten both sides of a card or document?",
         answer:
-          "Yes. The workspace provides independent Front and Back tabs, allowing you to unwarp both sides of an Aadhaar card, PAN card, or membership badge and generate a unified print layout.",
+          "Yes. The Document Studio workspace provides independent Front Side and Back Side previews and enhancement settings, allowing you to straighten both sides of an Aadhaar card, PAN card, or two-sided document and arrange them together on a single print sheet—or skip the back side for single-sided documents.",
+      },
+      {
+        question: "Can I share straightened PNG or PDF files directly?",
+        answer:
+          "Yes. In the Export & Share panel, you can choose Share PNG or Share PDF to send the generated file directly through your device's native share menu on supported browsers. If native file sharing is unavailable in your browser, you can download the prepared file and attach it manually.",
       },
       {
         question: "Does the tool remove background clutter around the paper?",
@@ -606,7 +612,7 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
       {
         question: "Are documents uploaded or stored on any server?",
         answer:
-          "No. All perspective transformations, contrast enhancements, and PDF compiles run 100% locally in your web browser memory. Your personal documents and certificates are never transmitted to external cloud servers.",
+          "No. All perspective transformations, contrast enhancements, PDF/PNG exports, and file preparation for sharing run 100% locally in your web browser memory. Your personal documents and certificates are never transmitted to external cloud servers.",
       },
     ],
     relatedTools: [

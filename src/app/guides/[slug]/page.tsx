@@ -30,6 +30,7 @@ import { GUIDES, getGuideBySlug } from "@/constants/guides";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
 import { Badge } from "@/components/common/Badge";
 import { VisualGuide } from "@/components/guides/VisualGuide";
+import { LANGUAGE_REGISTRY } from "@/lib/question-paper-maker/constants/languages";
 import {
   getGuideBreadcrumbSchema,
   getGuideArticleSchema,
@@ -67,12 +68,19 @@ export function generateMetadata({ params }: GuidePageProps): Metadata {
         height: guide.visualGuide.height,
         alt: guide.visualGuide.alt,
       }
-    : {
-        url: "/og-image.png",
-        width: 1200,
-        height: 630,
-        alt: guide.seoTitle,
-      };
+    : guide.visualGuideGroup && guide.visualGuideGroup.items.length > 0
+      ? {
+          url: guide.visualGuideGroup.items[0].src,
+          width: guide.visualGuideGroup.items[0].width,
+          height: guide.visualGuideGroup.items[0].height,
+          alt: guide.visualGuideGroup.items[0].alt,
+        }
+      : {
+          url: "/og-image.png",
+          width: 1200,
+          height: 630,
+          alt: guide.seoTitle,
+        };
 
   return {
     title: {
@@ -217,6 +225,16 @@ export default function GuidePage({ params }: GuidePageProps) {
             <User className="w-3.5 h-3.5 text-surface-400" />
             <span>By {guide.author}</span>
           </p>
+
+          {guide.tags && guide.tags.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 mt-3">
+              {guide.tags.map((tag) => (
+                <Badge key={tag} variant="neutral" size="sm">
+                  {tag}
+                </Badge>
+              ))}
+            </div>
+          )}
         </div>
       </header>
 
@@ -285,7 +303,9 @@ export default function GuidePage({ params }: GuidePageProps) {
                     ? "Convert WhatsApp Images to PDF — Free"
                     : guide.slug === "design-school-college-project-front-page"
                       ? "Create Your Project Cover — Free"
-                      : "Open Tool Now"}
+                      : guide.slug === "create-bengali-question-paper-english-keyboard"
+                        ? "Create Multilingual Question Paper — Free"
+                        : "Open Tool Now"}
                 </span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
@@ -553,17 +573,137 @@ export default function GuidePage({ params }: GuidePageProps) {
 
         {/* Visual Step-by-Step Guide Image (After Specs) */}
         {guide.visualGuide && guide.visualGuidePlacement === "after-specs" && (
-          <VisualGuide
-            src={guide.visualGuide.src}
-            width={guide.visualGuide.width}
-            height={guide.visualGuide.height}
-            alt={guide.visualGuide.alt}
-            heading={guide.visualGuide.heading}
-            description={guide.visualGuide.description}
-            caption={guide.visualGuide.caption}
-            enableFullscreen={guide.visualGuide.enableFullscreen}
-          />
+          <div className="space-y-4">
+            <VisualGuide
+              src={guide.visualGuide.src}
+              width={guide.visualGuide.width}
+              height={guide.visualGuide.height}
+              alt={guide.visualGuide.alt}
+              heading={guide.visualGuide.heading}
+              description={guide.visualGuide.description}
+              caption={guide.visualGuide.caption}
+              enableFullscreen={guide.visualGuide.enableFullscreen}
+            />
+            {guide.visualGuideClarification && (
+              <div className="flex items-start gap-2.5 p-4 rounded-xl bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-800/60 text-xs sm:text-sm text-amber-900 dark:text-amber-300 leading-relaxed">
+                <Lightbulb className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                <div>
+                  <strong className="font-semibold block">
+                    {guide.visualGuideClarification.title}
+                  </strong>
+                  <span>{guide.visualGuideClarification.description}</span>
+                </div>
+              </div>
+            )}
+          </div>
         )}
+
+        {/* Understand the Four Language Controls (When Present) */}
+        {guide.languageControls && (
+          <section
+            aria-label={guide.languageControls.heading}
+            className="bg-white dark:bg-surface-900 border border-surface-200/90 dark:border-surface-800 rounded-2xl p-6 sm:p-8 shadow-xs space-y-5"
+          >
+            <div className="space-y-1">
+              <h2 className="text-xl sm:text-2xl font-bold text-surface-900 dark:text-surface-100 tracking-tight">
+                {guide.languageControls.heading}
+              </h2>
+              {guide.languageControls.description && (
+                <p className="text-xs sm:text-sm text-surface-500 dark:text-surface-400">
+                  {guide.languageControls.description}
+                </p>
+              )}
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {guide.languageControls.items.map((ctrl, idx) => (
+                <div
+                  key={idx}
+                  className="bg-surface-50 dark:bg-surface-800/60 p-4 sm:p-5 rounded-xl border border-surface-200/70 dark:border-surface-700/70 space-y-1.5"
+                >
+                  <h3 className="text-sm font-bold text-surface-900 dark:text-surface-100">
+                    {ctrl.title}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-surface-600 dark:text-surface-300 leading-relaxed">
+                    {ctrl.description}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Supported Languages Registry List (When Present) */}
+        {guide.supportedLanguagesSection && (
+          <section
+            aria-label={guide.supportedLanguagesSection.heading}
+            className="bg-white dark:bg-surface-900 border border-surface-200/90 dark:border-surface-800 rounded-2xl p-6 sm:p-8 shadow-xs space-y-4"
+          >
+            <div className="space-y-1">
+              <h2 className="text-xl sm:text-2xl font-bold text-surface-900 dark:text-surface-100 tracking-tight">
+                {guide.supportedLanguagesSection.heading}
+              </h2>
+              {guide.supportedLanguagesSection.description && (
+                <p className="text-xs sm:text-sm text-surface-500 dark:text-surface-400">
+                  {guide.supportedLanguagesSection.description}
+                </p>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {LANGUAGE_REGISTRY.map((lang) => (
+                <span
+                  key={lang.id}
+                  className="px-2.5 py-1 rounded-full text-xs font-medium bg-brand-50 dark:bg-brand-950/50 text-brand-800 dark:text-brand-200 border border-brand-200/80 dark:border-brand-800/70"
+                >
+                  {lang.englishName} ({lang.nativeName})
+                </span>
+              ))}
+            </div>
+            {guide.supportedLanguagesSection.note && (
+              <p className="text-xs text-surface-500 dark:text-surface-400 leading-relaxed">
+                {guide.supportedLanguagesSection.note}
+              </p>
+            )}
+          </section>
+        )}
+
+        {/* Visual Step-by-Step Guide Group (After Specs) */}
+        {guide.visualGuideGroup &&
+          guide.visualGuideGroup.placement === "after-specs" &&
+          guide.visualGuideGroup.items.length > 0 && (
+            <section
+              aria-label={guide.visualGuideGroup.heading}
+              className="space-y-6"
+            >
+              <div className="space-y-1.5">
+                <h2 className="text-xl sm:text-2xl font-bold text-surface-900 dark:text-surface-100 tracking-tight">
+                  {guide.visualGuideGroup.heading}
+                </h2>
+                {guide.visualGuideGroup.description && (
+                  <p className="text-xs sm:text-sm text-surface-600 dark:text-surface-400 leading-relaxed">
+                    {guide.visualGuideGroup.description}
+                  </p>
+                )}
+                <p className="text-xs font-medium text-brand-700 dark:text-brand-300">
+                  Tap or click any image to zoom and view detailed instructions.
+                </p>
+              </div>
+
+              <div className="space-y-6">
+                {guide.visualGuideGroup.items.map((item, idx) => (
+                  <VisualGuide
+                    key={idx}
+                    src={item.src}
+                    width={item.width}
+                    height={item.height}
+                    alt={item.alt}
+                    heading={item.title}
+                    caption={item.caption}
+                    enableFullscreen={item.enableFullscreen}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
 
         {/* Platform-Specific Install Guides (When Present) */}
         {guide.platformGuides && guide.platformGuides.length > 0 ? (
@@ -680,6 +820,187 @@ export default function GuidePage({ params }: GuidePageProps) {
             </div>
           )}
         </section>
+        )}
+
+        {/* Phonetic Input Examples Table (When Present) */}
+        {guide.phoneticExamples && (
+          <section
+            aria-label={guide.phoneticExamples.heading}
+            className="bg-white dark:bg-surface-900 border border-surface-200/90 dark:border-surface-800 rounded-2xl p-6 sm:p-8 shadow-xs space-y-4"
+          >
+            <h2 className="text-xl sm:text-2xl font-bold text-surface-900 dark:text-surface-100 tracking-tight">
+              {guide.phoneticExamples.heading}
+            </h2>
+            <div className="overflow-x-auto rounded-xl border border-surface-200/80 dark:border-surface-800">
+              <table className="w-full text-left text-xs sm:text-sm">
+                <thead className="bg-surface-100 dark:bg-surface-800/80 text-surface-700 dark:text-surface-300 font-bold border-b border-surface-200/80 dark:border-surface-800">
+                  <tr>
+                    <th scope="col" className="p-3.5 sm:p-4">Language</th>
+                    <th scope="col" className="p-3.5 sm:p-4">Phonetic input</th>
+                    <th scope="col" className="p-3.5 sm:p-4">Intended output</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-surface-100 dark:divide-surface-800/60">
+                  {guide.phoneticExamples.rows.map((row, idx) => (
+                    <tr
+                      key={idx}
+                      className={idx % 2 === 0 ? "bg-white dark:bg-surface-900" : "bg-surface-50/60 dark:bg-surface-850"}
+                    >
+                      <td className="p-3.5 sm:p-4 font-semibold text-surface-900 dark:text-surface-100">
+                        {row.language}
+                      </td>
+                      <td className="p-3.5 sm:p-4 font-mono text-surface-600 dark:text-surface-300">
+                        {row.input}
+                      </td>
+                      <td className="p-3.5 sm:p-4 font-semibold text-brand-700 dark:text-brand-300">
+                        {row.output}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {guide.phoneticExamples.note && (
+              <p className="text-xs text-surface-500 dark:text-surface-400">
+                {guide.phoneticExamples.note}
+              </p>
+            )}
+          </section>
+        )}
+
+        {/* Bilingual Question Paper Workflow & Examples (When Present) */}
+        {guide.bilingualWorkflow && (
+          <section
+            aria-label={guide.bilingualWorkflow.heading}
+            className="bg-white dark:bg-surface-900 border border-surface-200/90 dark:border-surface-800 rounded-2xl p-6 sm:p-8 shadow-xs space-y-6"
+          >
+            <div className="space-y-1">
+              <h2 className="text-xl sm:text-2xl font-bold text-surface-900 dark:text-surface-100 tracking-tight">
+                {guide.bilingualWorkflow.heading}
+              </h2>
+              {guide.bilingualWorkflow.description && (
+                <p className="text-xs sm:text-sm text-surface-500 dark:text-surface-400">
+                  {guide.bilingualWorkflow.description}
+                </p>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {guide.bilingualWorkflow.steps.map((bStep, idx) => (
+                <div
+                  key={idx}
+                  className="bg-surface-50 dark:bg-surface-800/60 p-4 sm:p-5 rounded-xl border border-surface-200/70 dark:border-surface-700/70 space-y-1.5"
+                >
+                  <h3 className="text-sm font-bold text-surface-900 dark:text-surface-100">
+                    {bStep.title}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-surface-600 dark:text-surface-300 leading-relaxed">
+                    {bStep.description}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <div className="space-y-3 pt-2 border-t border-surface-100 dark:border-surface-800">
+              <h3 className="text-base font-bold text-surface-900 dark:text-surface-100">
+                {guide.bilingualWorkflow.examples.heading}
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {guide.bilingualWorkflow.examples.items.map((ex, idx) => (
+                  <div
+                    key={idx}
+                    className="bg-surface-50 dark:bg-surface-800/60 p-4 rounded-xl border border-surface-200/70 dark:border-surface-700/70 space-y-1.5 text-xs sm:text-sm"
+                  >
+                    <p className="font-bold text-surface-900 dark:text-surface-100">{ex.label}</p>
+                    <p className="text-surface-800 dark:text-surface-200">{ex.primary}</p>
+                    <p className="text-brand-700 dark:text-brand-300 font-medium">{ex.secondary}</p>
+                    <p className="text-xs text-surface-500 dark:text-surface-400 pt-1">{ex.note}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Preserved Bengali-Specific Instructions (When Present) */}
+        {guide.bengaliSection && (
+          <section
+            aria-label={guide.bengaliSection.heading}
+            className="bg-white dark:bg-surface-900 border border-surface-200/90 dark:border-surface-800 rounded-2xl p-6 sm:p-8 shadow-xs space-y-4"
+          >
+            <h2 className="text-xl sm:text-2xl font-bold text-surface-900 dark:text-surface-100 tracking-tight">
+              {guide.bengaliSection.heading}
+            </h2>
+            <p className="text-xs sm:text-sm text-surface-600 dark:text-surface-300 leading-relaxed">
+              {guide.bengaliSection.description}
+            </p>
+            <ul className="space-y-2 text-xs sm:text-sm text-surface-700 dark:text-surface-300">
+              {guide.bengaliSection.points.map((pt, idx) => (
+                <li key={idx} className="flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                  <span>{pt}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {/* Additional Features Explained (When Present) */}
+        {guide.additionalFeatures && guide.additionalFeatures.items.length > 0 && (
+          <section
+            aria-label={guide.additionalFeatures.heading}
+            className="bg-white dark:bg-surface-900 border border-surface-200/90 dark:border-surface-800 rounded-2xl p-6 sm:p-8 shadow-xs space-y-6"
+          >
+            <div className="space-y-1">
+              <h2 className="text-xl sm:text-2xl font-bold text-surface-900 dark:text-surface-100 tracking-tight">
+                {guide.additionalFeatures.heading}
+              </h2>
+              {guide.additionalFeatures.description && (
+                <p className="text-xs sm:text-sm text-surface-500 dark:text-surface-400">
+                  {guide.additionalFeatures.description}
+                </p>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {guide.additionalFeatures.items.map((feat, idx) => (
+                <div
+                  key={idx}
+                  className="bg-surface-50 dark:bg-surface-800/60 p-4 sm:p-5 rounded-xl border border-surface-200/70 dark:border-surface-700/70 space-y-2"
+                >
+                  <h3 className="text-sm font-bold text-surface-900 dark:text-surface-100">
+                    {feat.title}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-surface-600 dark:text-surface-300 leading-relaxed">
+                    {feat.description}
+                  </p>
+                  {feat.bullets && feat.bullets.length > 0 && (
+                    <ul className="list-disc list-inside space-y-1 text-xs text-surface-600 dark:text-surface-400 pt-1">
+                      {feat.bullets.map((b, bIdx) => (
+                        <li key={bIdx}>{b}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {guide.additionalFeatures.reminder && (
+              <div className="flex items-start gap-2.5 p-4 rounded-xl bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-800/60 text-xs sm:text-sm text-amber-900 dark:text-amber-300">
+                <Lightbulb className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <strong className="font-semibold block">
+                    {guide.additionalFeatures.reminder.title}
+                  </strong>
+                  <ul className="list-disc list-inside space-y-0.5">
+                    {guide.additionalFeatures.reminder.points.map((pt, pIdx) => (
+                      <li key={pIdx}>{pt}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            )}
+          </section>
         )}
 
         {/* Printer Configuration Section (When Present) */}
@@ -1380,7 +1701,9 @@ export default function GuidePage({ params }: GuidePageProps) {
                     ? "Convert WhatsApp Images to PDF — Free"
                     : guide.slug === "design-school-college-project-front-page"
                       ? "Create Your Project Cover — Free"
-                      : `Launch ${guide.relatedTool.name}`}
+                      : guide.slug === "create-bengali-question-paper-english-keyboard"
+                        ? "Create Multilingual Question Paper — Free"
+                        : `Launch ${guide.relatedTool.name}`}
                 </span>
                 <ArrowRight className="w-4 h-4" />
               </Link>

@@ -47,6 +47,7 @@ import {
 } from "@/lib/document/document-print-pdf";
 import { PrintContainer } from "@/components/common/PrintContainer";
 import { DocumentPrintPreviewModal } from "./DocumentPrintPreviewModal";
+import { DocumentShareSection } from "@/components/document-straightener/DocumentShareSection";
 import { cn } from "@/lib/utils/cn";
 import {
   Printer,
@@ -355,6 +356,8 @@ export function useDocumentPrintStudioController({
     front,
     back,
     docDef,
+    isSingleSided,
+    source,
     onModeChange,
     onArrangementChange,
     previewView,
@@ -1979,10 +1982,11 @@ export interface DocumentPrintStudioSidebarControlsProps {
   controller: DocumentPrintStudioController;
   isSettingsOpen?: boolean;
   onToggleSettingsOpen?: () => void;
+  enableDirectShare?: boolean;
 }
 
 /**
- * Compact Left-Sidebar Groups E (Print Studio Settings) & F (Export & Download)
+ * Compact Left-Sidebar Groups E (Print Studio Settings) & F (Export & Download / Export & Share)
  * wired to the shared DocumentPrintStudioController.
  */
 export const DocumentPrintStudioSidebarControls: React.FC<
@@ -1991,6 +1995,7 @@ export const DocumentPrintStudioSidebarControls: React.FC<
   controller,
   isSettingsOpen: controlledSettingsOpen,
   onToggleSettingsOpen,
+  enableDirectShare = false,
 }) => {
   const [internalSettingsOpen, setInternalSettingsOpen] = useState(true);
   const isSettingsOpen =
@@ -2887,12 +2892,12 @@ export const DocumentPrintStudioSidebarControls: React.FC<
         )}
       </div>
 
-      {/* GROUP F: EXPORT & DOWNLOAD */}
+      {/* GROUP F: EXPORT & DOWNLOAD (or EXPORT & SHARE when Direct Share is enabled) */}
       <div className="bg-gradient-to-br from-brand-50/90 to-indigo-50/70 dark:from-brand-950/40 dark:to-indigo-950/30 rounded-2xl border border-brand-200/80 dark:border-brand-800/60 p-3 shadow-subtle space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-xs font-extrabold text-surface-900 dark:text-surface-100 flex items-center gap-1.5">
             <Printer className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
-            <span>Export & Download</span>
+            <span>{enableDirectShare ? "Export & Share" : "Export & Download"}</span>
           </h3>
           <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-white/80 dark:bg-surface-800 text-brand-700 dark:text-brand-300 border border-brand-200/70 dark:border-brand-800">
             {exportDpi} DPI
@@ -2998,6 +3003,8 @@ export const DocumentPrintStudioSidebarControls: React.FC<
             <Printer className="w-3.5 h-3.5" />
             <span>{isPrinting ? "Preparing Print..." : "Print Document"}</span>
           </button>
+
+          {enableDirectShare && <DocumentShareSection controller={controller} />}
         </div>
       </div>
     </div>
