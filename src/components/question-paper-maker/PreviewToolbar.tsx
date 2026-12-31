@@ -14,6 +14,7 @@ export interface PreviewToolbarProps {
   currentPageIndex: number;
   totalPages: number;
   zoom: number;
+  fitMode?: "fit-page" | "fit-width" | "manual";
   onPageChange: (nextIndex: number) => void;
   onZoomChange: (nextZoom: number) => void;
   onFitWidth: () => void;
@@ -24,6 +25,7 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
   currentPageIndex,
   totalPages,
   zoom,
+  fitMode = "manual",
   onPageChange,
   onZoomChange,
   onFitWidth,
@@ -66,8 +68,8 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
       <div className="flex items-center gap-1">
         <button
           type="button"
-          onClick={() => onZoomChange(Math.max(0.5, Number((zoom - 0.1).toFixed(2))))}
-          disabled={zoom <= 0.5}
+          onClick={() => onZoomChange(Math.max(0.3, Number((zoom - 0.1).toFixed(2))))}
+          disabled={zoom <= 0.3}
           aria-label="Zoom out"
           title="Zoom out"
           className="p-1 rounded text-surface-600 dark:text-surface-300 hover:bg-surface-200/70 dark:hover:bg-surface-700/70 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
@@ -84,8 +86,8 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
 
         <button
           type="button"
-          onClick={() => onZoomChange(Math.min(1.6, Number((zoom + 0.1).toFixed(2))))}
-          disabled={zoom >= 1.6}
+          onClick={() => onZoomChange(Math.min(2.2, Number((zoom + 0.1).toFixed(2))))}
+          disabled={zoom >= 2.2}
           aria-label="Zoom in"
           title="Zoom in"
           className="p-1 rounded text-surface-600 dark:text-surface-300 hover:bg-surface-200/70 dark:hover:bg-surface-700/70 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
@@ -99,7 +101,11 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
           type="button"
           onClick={onFitWidth}
           title="Fit to width"
-          className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium text-surface-600 dark:text-surface-300 hover:bg-surface-200/70 dark:hover:bg-surface-700/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+            fitMode === "fit-width"
+              ? "bg-indigo-600 text-white"
+              : "text-surface-600 dark:text-surface-300 hover:bg-surface-200/70 dark:hover:bg-surface-700/70"
+          }`}
         >
           <Scan className="w-3 h-3" />
           <span className="hidden sm:inline">Fit Width</span>
@@ -109,7 +115,11 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
           type="button"
           onClick={onFitPage}
           title="Fit to page"
-          className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium text-surface-600 dark:text-surface-300 hover:bg-surface-200/70 dark:hover:bg-surface-700/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+            fitMode === "fit-page"
+              ? "bg-indigo-600 text-white"
+              : "text-surface-600 dark:text-surface-300 hover:bg-surface-200/70 dark:hover:bg-surface-700/70"
+          }`}
         >
           <Maximize2 className="w-3 h-3" />
           <span className="hidden sm:inline">Fit Page</span>

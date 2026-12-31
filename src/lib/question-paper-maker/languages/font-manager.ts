@@ -281,6 +281,7 @@ export async function awaitFontsReady(
  */
 export function detectDocumentScripts(doc: QuestionPaperDocument): Set<ScriptId> {
   const scripts = new Set<ScriptId>(["Latn"]);
+  const bilingualEnabled = Boolean(doc.languageConfig.bilingual?.enabled);
   const chunks: string[] = [
     doc.institution.name,
     doc.institution.address,
@@ -289,28 +290,97 @@ export function detectDocumentScripts(doc: QuestionPaperDocument): Set<ScriptId>
     ...doc.exam.generalInstructions,
   ];
 
+  if (bilingualEnabled) {
+    chunks.push(
+      doc.institution.secondaryName ?? "",
+      doc.institution.secondaryAddress ?? "",
+      doc.exam.secondaryExaminationName ?? "",
+      doc.exam.secondarySubject ?? "",
+      ...(doc.exam.secondaryGeneralInstructions ?? [])
+    );
+  }
+
   for (const sec of doc.sections) {
     chunks.push(sec.customTitle, sec.instructions);
+    if (bilingualEnabled) {
+      chunks.push(sec.secondaryCustomTitle ?? "", sec.secondaryInstructions ?? "");
+    }
     for (const q of sec.questions) {
       chunks.push(q.prompt.text);
+      if (bilingualEnabled && q.prompt.secondaryText) {
+        chunks.push(q.prompt.secondaryText);
+      }
       if (q.type === "mcq" || q.type === "multiple-correct") {
-        q.options.forEach((o) => chunks.push(o.content.text));
+        q.options.forEach((o) => {
+          chunks.push(o.content.text);
+          if (bilingualEnabled && o.content.secondaryText) {
+            chunks.push(o.content.secondaryText);
+          }
+        });
       } else if (q.type === "assertion-reason") {
         chunks.push(q.assertion.text, q.reason.text);
-        q.options.forEach((o) => chunks.push(o.content.text));
+        if (bilingualEnabled) {
+          chunks.push(
+            q.assertion.secondaryText ?? "",
+            q.reason.secondaryText ?? ""
+          );
+        }
+        q.options.forEach((o) => {
+          chunks.push(o.content.text);
+          if (bilingualEnabled && o.content.secondaryText) {
+            chunks.push(o.content.secondaryText);
+          }
+        });
       } else if (q.type === "comprehension") {
         chunks.push(q.passageTitle ?? "", q.passage.text);
+        if (bilingualEnabled) {
+          chunks.push(
+            q.secondaryPassageTitle ?? "",
+            q.passage.secondaryText ?? ""
+          );
+        }
       } else if (q.type === "case-study") {
         chunks.push(q.caseTitle ?? "", q.caseText.text);
+        if (bilingualEnabled) {
+          chunks.push(
+            q.secondaryCaseTitle ?? "",
+            q.caseText.secondaryText ?? ""
+          );
+        }
       } else if (q.type === "arrange-order") {
-        q.items.forEach((i) => chunks.push(i.content.text));
+        q.items.forEach((i) => {
+          chunks.push(i.content.text);
+          if (bilingualEnabled && i.content.secondaryText) {
+            chunks.push(i.content.secondaryText);
+          }
+        });
       } else if (q.type === "match-columns") {
         const { leftItems, rightItems } = resolveMatchColumnItems(q);
-        leftItems.forEach((i) => chunks.push(i.content.text));
-        rightItems.forEach((i) => chunks.push(i.content.text));
+        leftItems.forEach((i) => {
+          chunks.push(i.content.text);
+          if (bilingualEnabled && i.content.secondaryText) {
+            chunks.push(i.content.secondaryText);
+          }
+        });
+        rightItems.forEach((i) => {
+          chunks.push(i.content.text);
+          if (bilingualEnabled && i.content.secondaryText) {
+            chunks.push(i.content.secondaryText);
+          }
+        });
       }
-      q.subQuestions.forEach((sq) => chunks.push(sq.prompt.text));
-      if (q.orAlternative) chunks.push(q.orAlternative.prompt.text);
+      q.subQuestions.forEach((sq) => {
+        chunks.push(sq.prompt.text);
+        if (bilingualEnabled && sq.prompt.secondaryText) {
+          chunks.push(sq.prompt.secondaryText);
+        }
+      });
+      if (q.orAlternative) {
+        chunks.push(q.orAlternative.prompt.text);
+        if (bilingualEnabled && q.orAlternative.prompt.secondaryText) {
+          chunks.push(q.orAlternative.prompt.secondaryText);
+        }
+      }
     }
   }
 

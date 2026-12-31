@@ -7,7 +7,7 @@
  */
 
 import type { EducationLevelId, StreamId, YearOrSemesterType } from "./education.ts";
-import type { LanguageConfiguration } from "./language.ts";
+import type { FieldTranslationMeta, LanguageConfiguration } from "./language.ts";
 import type {
   PageLayoutConfig,
   TemplateConfig,
@@ -44,6 +44,10 @@ export interface RichContent {
   formattedHtml?: string;
   /** Embedded math expressions referenced by ID or inline tokens */
   mathExpressions?: MathExpression[];
+  /** Optional secondary-language plain text for bilingual papers */
+  secondaryText?: string;
+  /** Translation metadata for secondaryText */
+  translationMeta?: FieldTranslationMeta;
 }
 
 /**
@@ -60,10 +64,65 @@ export interface EmbeddedAssetMetadata {
   sizeBytes?: number;
 }
 
+export interface ManualObjectPositionMm {
+  xMm: number;
+  yMm: number;
+  widthMm: number;
+  heightMm: number;
+}
+
+export type WorkspaceEditingMode = "automatic" | "manual";
+
+export interface ManualTextBoxObject {
+  id: string;
+  kind: "text-box";
+  scope: "question" | "page";
+  /** Question ID when scope === "question" */
+  questionId?: string;
+  /** 1-based page number when scope === "page" */
+  pageNumber?: number;
+  xMm: number;
+  yMm: number;
+  widthMm: number;
+  heightMm?: number;
+  text: string;
+  fontFamily?: string;
+  fontSizePt?: number;
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
+  color?: string;
+  align?: "left" | "center" | "right";
+  lineSpacing?: number;
+  zIndex?: number;
+  studentPaperOnly?: boolean;
+}
+
+export interface ManualAnswerLineObject {
+  id: string;
+  kind: "answer-line";
+  scope: "question" | "page";
+  questionId?: string;
+  pageNumber?: number;
+  xMm: number;
+  yMm: number;
+  widthMm: number;
+  heightMm: number;
+  lineStyle: "solid" | "dotted" | "dashed" | "blank-box";
+  lineCount: number;
+  lineSpacingMm: number;
+  strokeWidthMm: number;
+  zIndex?: number;
+  studentPaperOnly?: boolean;
+}
+
+export type ManualCanvasObject = ManualTextBoxObject | ManualAnswerLineObject;
+
 export interface QuestionAttachment {
   id: string;
   assetId: string;
   caption?: string;
+  secondaryCaption?: string;
   placement: "above" | "below" | "inline" | "side";
   maxWidthMm?: number;
   widthPercent?: number;
@@ -71,6 +130,14 @@ export interface QuestionAttachment {
   showBorder?: boolean;
   grayscale?: boolean;
   labels?: string[];
+  secondaryLabels?: string[];
+  translationMeta?: Record<string, FieldTranslationMeta>;
+  /** Optional manual position & size override in mm relative to question content region */
+  manualRegion?: ManualObjectPositionMm;
+  /** Whether figure caption moves together with image (default true) */
+  moveCaptionWithImage?: boolean;
+  /** Layer order for manual editing */
+  zIndex?: number;
 }
 
 export interface AnswerWritingSpace {
@@ -172,6 +239,10 @@ export interface QuestionBase<TType extends QuestionType> {
   /** When true, exam set shuffler keeps this question in its original position */
   lockedOrder?: boolean;
   metadata?: QuestionMetadata;
+  /** Translation metadata for plain-string fields on this question (e.g. trueLabel, caseTitle) */
+  secondaryFieldMeta?: Record<string, FieldTranslationMeta>;
+  /** Question-linked custom text boxes and answer lines (Phase 2 manual editing) */
+  manualObjects?: ManualCanvasObject[];
 }
 
 export type McqOptionLayout = "auto" | "horizontal" | "two-column" | "vertical";
@@ -198,6 +269,8 @@ export interface FillInBlanksQuestion extends QuestionBase<"fill-in-blanks"> {
 export interface TrueFalseQuestion extends QuestionBase<"true-false"> {
   trueLabel?: string;
   falseLabel?: string;
+  secondaryTrueLabel?: string;
+  secondaryFalseLabel?: string;
   responseFormat?: TrueFalseResponseFormat;
 }
 
@@ -236,12 +309,15 @@ export interface AssertionReasonQuestion extends QuestionBase<"assertion-reason"
 
 export interface ComprehensionQuestion extends QuestionBase<"comprehension"> {
   passageTitle?: string;
+  secondaryPassageTitle?: string;
   passage: RichContent;
   sourceAttribution?: string;
+  secondarySourceAttribution?: string;
 }
 
 export interface NumericalQuestion extends QuestionBase<"numerical"> {
   givenValues?: string;
+  secondaryGivenValues?: string;
   unit?: string;
   tolerance?: number;
   showFormulaHint?: boolean;
@@ -253,6 +329,7 @@ export interface ImageBasedQuestion extends QuestionBase<"image-based"> {
 
 export interface DiagramQuestion extends QuestionBase<"diagram"> {
   diagramInstruction?: string;
+  secondaryDiagramInstruction?: string;
   includeDrawingBox: boolean;
 }
 
@@ -266,6 +343,7 @@ export interface OneWordQuestion extends QuestionBase<"one-word"> {
 
 export interface CaseStudyQuestion extends QuestionBase<"case-study"> {
   caseTitle?: string;
+  secondaryCaseTitle?: string;
   caseText: RichContent;
   supportingTable?: {
     headers: string[];
@@ -275,6 +353,7 @@ export interface CaseStudyQuestion extends QuestionBase<"case-study"> {
 
 export interface CustomQuestion extends QuestionBase<"custom"> {
   customTypeLabel: string;
+  secondaryCustomTypeLabel?: string;
   options?: QuestionOption[];
 }
 
@@ -315,7 +394,9 @@ export interface QuestionSection {
   id: string;
   questionType: QuestionType;
   customTitle: string;
+  secondaryCustomTitle?: string;
   instructions: string;
+  secondaryInstructions?: string;
   defaultMarksPerQuestion: number;
   /** Null means all questions in this section must be attempted */
   questionsToAttempt: number | null;
@@ -325,16 +406,21 @@ export interface QuestionSection {
   defaultMcqOptionLayout?: McqOptionLayout;
   /** Tracks whether the section instruction is still an untouched default that may follow paperLanguage */
   usesDefaultInstruction?: boolean;
+  /** Translation metadata for customTitle and instructions */
+  translationMeta?: Record<string, FieldTranslationMeta>;
 }
 
 export interface InstitutionInfo {
   name: string;
+  secondaryName?: string;
   address: string;
+  secondaryAddress?: string;
   logoAssetId: string | null;
 }
 
 export interface ExaminationInfo {
   examinationName: string;
+  secondaryExaminationName?: string;
   /** Optional preset identifier (kept separate from custom user-entered examinationName) */
   examinationPresetId?: string;
   academicSession: string;
@@ -350,16 +436,20 @@ export interface ExaminationInfo {
   customYearOrSemesterLabel: string;
   department: string;
   subject: string;
+  secondarySubject?: string;
   subjectCode: string;
   examinationDate: string;
   durationMinutes: number | null;
   durationDisplay: string;
   customDurationLabel?: string;
   generalInstructions: string[];
+  secondaryGeneralInstructions?: string[];
   showGeneralInstructions?: boolean;
   /** Optional manual override for full marks; null uses derived calculation */
   manualFullMarks: number | null;
   passingMarks?: number | null;
+  /** Translation metadata for exam-level fields */
+  translationMeta?: Record<string, FieldTranslationMeta>;
 }
 
 export type StudentFieldsLayoutMode = "single-row" | "multi-row" | "boxed";
@@ -394,4 +484,8 @@ export interface QuestionPaperDocument {
   studentFieldsLayout?: StudentFieldsLayoutMode;
   assets: Record<string, EmbeddedAssetMetadata>;
   examSetConfig?: ExamSetConfiguration;
+  /** Workspace layout mode: "automatic" (default) or "manual" */
+  workspaceMode?: WorkspaceEditingMode;
+  /** Page-linked independent custom text boxes and answer lines */
+  manualPageObjects?: ManualCanvasObject[];
 }

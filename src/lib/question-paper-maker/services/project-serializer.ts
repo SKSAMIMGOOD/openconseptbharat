@@ -55,7 +55,16 @@ export function buildProjectPayloadV1(
       typography: clonedDoc.typography,
       template: clonedDoc.template,
       studentFields: clonedDoc.studentFields,
+      ...(clonedDoc.studentFieldsLayout !== undefined
+        ? { studentFieldsLayout: clonedDoc.studentFieldsLayout }
+        : {}),
       assets: clonedDoc.assets,
+      ...(clonedDoc.workspaceMode !== undefined
+        ? { workspaceMode: clonedDoc.workspaceMode }
+        : {}),
+      ...(clonedDoc.manualPageObjects !== undefined
+        ? { manualPageObjects: clonedDoc.manualPageObjects }
+        : {}),
     },
     answerKeyIncluded: clonedDoc.sections.some((s) =>
       s.questions.some((q) => q.answerKey !== null)

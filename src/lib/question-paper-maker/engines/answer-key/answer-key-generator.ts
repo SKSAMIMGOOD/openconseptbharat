@@ -99,6 +99,7 @@ export function extractQuestionAnswerText(params: {
   paperLangId: LanguageId;
   numeralMode: NumeralMode;
   mcqStyle?: QuestionPaperDocument["languageConfig"]["mcqOptionNumberingStyle"];
+  bilingualEnabled?: boolean;
 }): {
   answerText: string;
   explanationText?: string;
@@ -215,7 +216,14 @@ export function extractQuestionAnswerText(params: {
     isSpecified = true;
   }
 
-  const explanationText = question.answerKey?.explanation?.text?.trim() || undefined;
+  const primaryExpl = question.answerKey?.explanation?.text?.trim() || "";
+  const secExpl = params.bilingualEnabled
+    ? question.answerKey?.explanation?.secondaryText?.trim() || ""
+    : "";
+  const explanationText =
+    primaryExpl && secExpl && secExpl !== primaryExpl
+      ? `${primaryExpl} / ${secExpl}`
+      : primaryExpl || secExpl || undefined;
   const orAlternativeAnswerText =
     question.orAlternative?.answerKey?.summaryText?.trim() || undefined;
 
@@ -265,6 +273,7 @@ export function generateAnswerKeySummary(
         paperLangId,
         numeralMode,
         mcqStyle: document.languageConfig.mcqOptionNumberingStyle,
+        bilingualEnabled: Boolean(document.languageConfig.bilingual?.enabled),
       });
 
       const effectiveMarks =

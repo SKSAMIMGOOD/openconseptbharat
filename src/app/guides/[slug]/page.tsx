@@ -23,10 +23,13 @@ import {
   Layers,
   FileText,
   Lock,
+  AlertTriangle,
+  List,
 } from "lucide-react";
 import { GUIDES, getGuideBySlug } from "@/constants/guides";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
 import { Badge } from "@/components/common/Badge";
+import { VisualGuide } from "@/components/guides/VisualGuide";
 import {
   getGuideBreadcrumbSchema,
   getGuideArticleSchema,
@@ -57,6 +60,19 @@ export function generateMetadata({ params }: GuidePageProps): Metadata {
   }
 
   const guideUrl = `/guides/${guide.slug}`;
+  const ogImage = guide.visualGuide
+    ? {
+        url: guide.visualGuide.src,
+        width: guide.visualGuide.width,
+        height: guide.visualGuide.height,
+        alt: guide.visualGuide.alt,
+      }
+    : {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: guide.seoTitle,
+      };
 
   return {
     title: {
@@ -81,20 +97,13 @@ export function generateMetadata({ params }: GuidePageProps): Metadata {
       publishedTime: guide.publishedAt,
       modifiedTime: guide.updatedAt,
       authors: [guide.author],
-      images: [
-        {
-          url: "/og-image.png",
-          width: 1200,
-          height: 630,
-          alt: guide.seoTitle,
-        },
-      ],
+      images: [ogImage],
     },
     twitter: {
       card: "summary_large_image",
       title: guide.seoTitle,
       description: guide.metaDescription,
-      images: ["/og-image.png"],
+      images: [ogImage.url],
     },
   };
 }
@@ -173,6 +182,12 @@ export default function GuidePage({ params }: GuidePageProps) {
               {guide.category}
             </Badge>
 
+            {guide.difficulty && (
+              <Badge variant="neutral" size="sm">
+                {guide.difficulty}
+              </Badge>
+            )}
+
             <span className="flex items-center gap-1 text-surface-500 dark:text-surface-400 font-medium">
               <Clock className="w-3.5 h-3.5 text-surface-400" />
               <span>{guide.readTime}</span>
@@ -207,39 +222,221 @@ export default function GuidePage({ params }: GuidePageProps) {
 
       {/* Main Guide Content */}
       <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 w-full space-y-12">
-        {/* Top Companion Tool Launch Callout */}
-        <section
-          aria-label="Companion Utility"
-          className="rounded-2xl bg-gradient-to-r from-brand-50 to-indigo-50/70 dark:from-brand-950/50 dark:to-indigo-950/40 border border-brand-200 dark:border-brand-800/80 p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
-        >
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-700 dark:text-brand-300">
-              <Wrench className="w-3.5 h-3.5" />
-              <span>Official Free Online Tool</span>
-            </div>
-            <h2 className="text-base sm:text-lg font-bold text-surface-900 dark:text-surface-100">
-              {guide.relatedTool.name}
-            </h2>
-            <p className="text-xs sm:text-sm text-surface-600 dark:text-surface-300 max-w-xl leading-relaxed">
-              {guide.relatedTool.description}
-            </p>
-          </div>
-
-          <Link
-            href={guide.relatedTool.route}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs shadow-sm transition-all duration-150 shrink-0 w-full sm:w-auto"
+        {/* Top Companion Tool or Website Launch Callout */}
+        {guide.slug === "install-mobile-app" ? (
+          <section
+            aria-label="Open Print Ready Designs"
+            className="rounded-2xl bg-gradient-to-r from-brand-50 to-indigo-50/70 dark:from-brand-950/50 dark:to-indigo-950/40 border border-brand-200 dark:border-brand-800/80 p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
           >
-            <span>Open Tool Now</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </section>
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-700 dark:text-brand-300">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Print Ready Designs Web App</span>
+              </div>
+              <h2 className="text-base sm:text-lg font-bold text-surface-900 dark:text-surface-100">
+                Add Print Ready Designs to Your Home Screen
+              </h2>
+              <p className="text-xs sm:text-sm text-surface-600 dark:text-surface-300 max-w-xl leading-relaxed">
+                Add Print Ready Designs to your home screen today and keep your favorite free tools just one tap away.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0 w-full sm:w-auto">
+              <Link
+                href="/"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs shadow-sm transition-all duration-150 flex-1 sm:flex-initial"
+              >
+                <span>Open Print Ready Designs</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+              <Link
+                href="/tools"
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white dark:bg-surface-800 hover:bg-surface-50 dark:hover:bg-surface-700 text-surface-800 dark:text-surface-100 border border-surface-200 dark:border-surface-700 font-semibold text-xs transition-all duration-150"
+              >
+                <span>Explore All Free Tools</span>
+              </Link>
+            </div>
+          </section>
+        ) : (
+          <section
+            aria-label="Companion Utility"
+            className="rounded-2xl bg-gradient-to-r from-brand-50 to-indigo-50/70 dark:from-brand-950/50 dark:to-indigo-950/40 border border-brand-200 dark:border-brand-800/80 p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+          >
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-700 dark:text-brand-300">
+                <Wrench className="w-3.5 h-3.5" />
+                <span>Official Free Online Tool</span>
+              </div>
+              <h2 className="text-base sm:text-lg font-bold text-surface-900 dark:text-surface-100">
+                {guide.relatedTool.name}
+              </h2>
+              <p className="text-xs sm:text-sm text-surface-600 dark:text-surface-300 max-w-xl leading-relaxed">
+                {guide.relatedTool.description}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0 w-full sm:w-auto">
+              <Link
+                href={guide.relatedTool.route}
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs shadow-sm transition-all duration-150 flex-1 sm:flex-initial"
+              >
+                <span>
+                  {guide.slug === "whatsapp-image-to-clean-pdf"
+                    ? "Convert WhatsApp Images to PDF — Free"
+                    : guide.slug === "design-school-college-project-front-page"
+                      ? "Create Your Project Cover — Free"
+                      : "Open Tool Now"}
+                </span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+              {(guide.slug === "whatsapp-image-to-clean-pdf" ||
+                guide.slug === "design-school-college-project-front-page") && (
+                <Link
+                  href="/tools"
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white dark:bg-surface-800 hover:bg-surface-50 dark:hover:bg-surface-700 text-surface-800 dark:text-surface-100 border border-surface-200 dark:border-surface-700 font-semibold text-xs transition-all duration-150"
+                >
+                  <span>
+                    {guide.slug === "design-school-college-project-front-page"
+                      ? "Explore More Free Design Tools"
+                      : "Explore More Free Document Tools"}
+                  </span>
+                </Link>
+              )}
+            </div>
+          </section>
+        )}
 
         {/* Introduction */}
-        <section className="prose dark:prose-invert max-w-none">
-          <p className="text-base sm:text-lg text-surface-700 dark:text-surface-300 leading-relaxed font-normal">
-            {guide.introduction}
-          </p>
+        <section className="prose dark:prose-invert max-w-none space-y-3">
+          {guide.introductionHeading && (
+            <h2 className="text-xl sm:text-2xl font-bold text-surface-900 dark:text-surface-100 tracking-tight">
+              {guide.introductionHeading}
+            </h2>
+          )}
+          {guide.introductionParagraphs && guide.introductionParagraphs.length > 0 ? (
+            guide.introductionParagraphs.map((para, idx) => (
+              <p
+                key={idx}
+                className="text-base sm:text-lg text-surface-700 dark:text-surface-300 leading-relaxed font-normal"
+              >
+                {para}
+              </p>
+            ))
+          ) : (
+            <p className="text-base sm:text-lg text-surface-700 dark:text-surface-300 leading-relaxed font-normal">
+              {guide.introduction}
+            </p>
+          )}
         </section>
+
+        {/* Visual Step-by-Step Guide Image (After Intro — Default) */}
+        {guide.visualGuide && guide.visualGuidePlacement !== "after-specs" && (
+          <VisualGuide
+            src={guide.visualGuide.src}
+            width={guide.visualGuide.width}
+            height={guide.visualGuide.height}
+            alt={guide.visualGuide.alt}
+            heading={guide.visualGuide.heading}
+            description={guide.visualGuide.description}
+            caption={guide.visualGuide.caption}
+            enableFullscreen={guide.visualGuide.enableFullscreen}
+          />
+        )}
+
+        {/* Table of Contents (When Present) */}
+        {guide.tableOfContents && guide.tableOfContents.length > 0 && (
+          <nav
+            aria-label="Table of Contents"
+            className="bg-white dark:bg-surface-900 border border-surface-200/90 dark:border-surface-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-3"
+          >
+            <div className="flex items-center gap-2 text-sm font-bold text-surface-900 dark:text-surface-100">
+              <List className="w-4 h-4 text-brand-600 dark:text-brand-400" />
+              <span>On This Page</span>
+            </div>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm">
+              {guide.tableOfContents.map((item) => (
+                <li key={item.id}>
+                  <a
+                    href={`#${item.id}`}
+                    className="inline-flex items-center gap-1.5 text-surface-600 dark:text-surface-300 hover:text-brand-600 dark:hover:text-brand-400 transition-colors"
+                  >
+                    <ChevronRight className="w-3.5 h-3.5 text-brand-500 shrink-0" />
+                    <span>{item.label}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+
+        {/* What You Can Do With This Tool (When Present) */}
+        {guide.capabilities && guide.capabilities.length > 0 && (
+          <section
+            id="what-you-can-do"
+            aria-label="What You Can Do With This Tool"
+            className="bg-white dark:bg-surface-900 border border-surface-200/90 dark:border-surface-800 rounded-2xl p-6 shadow-xs space-y-4"
+          >
+            <h2 className="text-xl sm:text-2xl font-bold text-surface-900 dark:text-surface-100 tracking-tight">
+              What You Can Do With This Tool
+            </h2>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs sm:text-sm text-surface-700 dark:text-surface-300">
+              {guide.capabilities.map((cap, idx) => (
+                <li key={idx} className="flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                  <span>{cap}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {/* Before You Get Started (When Present) */}
+        {guide.beforeYouStart && (
+          <section
+            id="before-you-get-started"
+            aria-label="Before You Get Started"
+            className="bg-white dark:bg-surface-900 border border-surface-200/90 dark:border-surface-800 rounded-2xl p-6 shadow-xs space-y-4"
+          >
+            <h2 className="text-xl sm:text-2xl font-bold text-surface-900 dark:text-surface-100 tracking-tight">
+              Before You Get Started
+            </h2>
+            <p className="text-xs sm:text-sm text-surface-600 dark:text-surface-300 leading-relaxed">
+              {guide.beforeYouStart.summary}
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <div className="bg-surface-50 dark:bg-surface-800/60 p-3.5 rounded-xl border border-surface-200/60 dark:border-surface-700/60">
+                <dt className="text-[11px] uppercase tracking-wider font-semibold text-surface-400">
+                  Supported Image Formats
+                </dt>
+                <dd className="text-xs sm:text-sm font-semibold text-surface-900 dark:text-surface-100 mt-1">
+                  {guide.beforeYouStart.supportedFormats.join(", ")}
+                </dd>
+              </div>
+              <div className="bg-surface-50 dark:bg-surface-800/60 p-3.5 rounded-xl border border-surface-200/60 dark:border-surface-700/60">
+                <dt className="text-[11px] uppercase tracking-wider font-semibold text-surface-400">
+                  Maximum File Size
+                </dt>
+                <dd className="text-xs sm:text-sm font-semibold text-surface-900 dark:text-surface-100 mt-1">
+                  {guide.beforeYouStart.maxFileSize}
+                </dd>
+              </div>
+              <div className="bg-surface-50 dark:bg-surface-800/60 p-3.5 rounded-xl border border-surface-200/60 dark:border-surface-700/60">
+                <dt className="text-[11px] uppercase tracking-wider font-semibold text-surface-400">
+                  Maximum Batch
+                </dt>
+                <dd className="text-xs sm:text-sm font-semibold text-surface-900 dark:text-surface-100 mt-1">
+                  {guide.beforeYouStart.maxBatch}
+                </dd>
+              </div>
+            </div>
+            {guide.beforeYouStart.note && (
+              <p className="text-xs text-emerald-700 dark:text-emerald-400 font-medium flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 shrink-0" />
+                <span>{guide.beforeYouStart.note}</span>
+              </p>
+            )}
+          </section>
+        )}
 
         {/* Perspective Explanation Section (When Present) */}
         {guide.perspectiveExplanation && (
@@ -354,8 +551,64 @@ export default function GuidePage({ params }: GuidePageProps) {
           </section>
         )}
 
-        {/* Step-by-Step Instructions */}
-        <section aria-label="Step by Step Instructions" className="space-y-6">
+        {/* Visual Step-by-Step Guide Image (After Specs) */}
+        {guide.visualGuide && guide.visualGuidePlacement === "after-specs" && (
+          <VisualGuide
+            src={guide.visualGuide.src}
+            width={guide.visualGuide.width}
+            height={guide.visualGuide.height}
+            alt={guide.visualGuide.alt}
+            heading={guide.visualGuide.heading}
+            description={guide.visualGuide.description}
+            caption={guide.visualGuide.caption}
+            enableFullscreen={guide.visualGuide.enableFullscreen}
+          />
+        )}
+
+        {/* Platform-Specific Install Guides (When Present) */}
+        {guide.platformGuides && guide.platformGuides.length > 0 ? (
+          <div className="space-y-8">
+            {guide.platformGuides.map((platform, pIdx) => (
+              <section key={pIdx} aria-label={platform.heading} className="space-y-4">
+                <div className="space-y-1">
+                  <h2 className="text-xl sm:text-2xl font-bold text-surface-900 dark:text-surface-100 tracking-tight">
+                    {platform.heading}
+                  </h2>
+                  {platform.description && (
+                    <p className="text-xs sm:text-sm text-surface-500 dark:text-surface-400">
+                      {platform.description}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-4">
+                  {platform.steps.map((step, sIdx) => (
+                    <div
+                      key={sIdx}
+                      className="bg-white dark:bg-surface-900 border border-surface-200/90 dark:border-surface-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-2.5"
+                    >
+                      <h3 className="text-base sm:text-lg font-bold text-surface-900 dark:text-surface-100">
+                        {step.title}
+                      </h3>
+                      <p className="text-xs sm:text-sm text-surface-600 dark:text-surface-300 leading-relaxed">
+                        {step.description}
+                      </p>
+                      {step.bullets && step.bullets.length > 0 && (
+                        <ul className="list-disc list-inside space-y-1 text-xs sm:text-sm text-surface-600 dark:text-surface-300 pt-1">
+                          {step.bullets.map((b, bIdx) => (
+                            <li key={bIdx}>{b}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        ) : (
+          /* Step-by-Step Instructions */
+          <section id="step-by-step-instructions" aria-label="Step by Step Instructions" className="space-y-6">
           <div className="space-y-1">
             <h2 className="text-xl sm:text-2xl font-bold text-surface-900 dark:text-surface-100 tracking-tight">
               Step-by-Step Instructions
@@ -397,7 +650,422 @@ export default function GuidePage({ params }: GuidePageProps) {
               </div>
             ))}
           </div>
+
+          {guide.saveReminder && (
+            <div className="rounded-2xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 p-5 flex items-start gap-3">
+              <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <h3 className="text-sm font-bold text-amber-900 dark:text-amber-200">
+                  {guide.saveReminder.heading}
+                </h3>
+                <p className="text-xs sm:text-sm text-amber-800 dark:text-amber-300 leading-relaxed">
+                  {guide.saveReminder.description}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {guide.slug === "whatsapp-image-to-clean-pdf" && (
+            <div className="rounded-2xl bg-surface-100/80 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <p className="text-xs sm:text-sm font-medium text-surface-700 dark:text-surface-300">
+                Ready to try these six steps on your own WhatsApp document photos?
+              </p>
+              <Link
+                href={guide.relatedTool.route}
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs shadow-sm transition-all duration-150 shrink-0"
+              >
+                <span>Convert WhatsApp Images to PDF — Free</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          )}
         </section>
+        )}
+
+        {/* Printer Configuration Section (When Present) */}
+        {guide.printerSetupSection && (
+          <section
+            aria-label={guide.printerSetupSection.heading}
+            className="bg-white dark:bg-surface-900 border border-surface-200/90 dark:border-surface-800 rounded-2xl p-6 sm:p-8 shadow-xs space-y-6"
+          >
+            <h2 className="text-xl sm:text-2xl font-bold text-surface-900 dark:text-surface-100 tracking-tight">
+              {guide.printerSetupSection.heading}
+            </h2>
+
+            <div className="space-y-4">
+              {guide.printerSetupSection.steps.map((pStep, idx) => (
+                <div
+                  key={idx}
+                  className="bg-surface-50 dark:bg-surface-800/60 p-4 sm:p-5 rounded-xl border border-surface-200/70 dark:border-surface-700/70 space-y-1.5"
+                >
+                  <h3 className="text-sm sm:text-base font-bold text-surface-900 dark:text-surface-100">
+                    {pStep.title}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-surface-600 dark:text-surface-300 leading-relaxed">
+                    {pStep.description}
+                  </p>
+                  {pStep.note && (
+                    <p className="text-xs text-surface-500 dark:text-surface-400 italic pt-1">
+                      {pStep.note}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {/* Paper Size Matching Table */}
+            <div className="space-y-2">
+              <div className="overflow-x-auto rounded-xl border border-surface-200/80 dark:border-surface-800">
+                <table className="w-full text-left text-xs sm:text-sm">
+                  <thead className="bg-surface-100 dark:bg-surface-800/80 text-surface-700 dark:text-surface-300 font-bold border-b border-surface-200/80 dark:border-surface-800">
+                    <tr>
+                      <th scope="col" className="p-3.5 sm:p-4">Downloaded PDF sheet</th>
+                      <th scope="col" className="p-3.5 sm:p-4">Required printer paper size</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-surface-100 dark:divide-surface-800/60">
+                    {guide.printerSetupSection.paperSizeTable.rows.map((row, idx) => (
+                      <tr
+                        key={idx}
+                        className={idx % 2 === 0 ? "bg-white dark:bg-surface-900" : "bg-surface-50/60 dark:bg-surface-850"}
+                      >
+                        <td className="p-3.5 sm:p-4 font-semibold text-surface-900 dark:text-surface-100">
+                          {row.pdfSheet}
+                        </td>
+                        <td className="p-3.5 sm:p-4 text-surface-600 dark:text-surface-300">
+                          {row.printerPaperSize}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {guide.printerSetupSection.paperSizeTable.note && (
+                <p className="text-xs text-surface-500 dark:text-surface-400">
+                  {guide.printerSetupSection.paperSizeTable.note}
+                </p>
+              )}
+            </div>
+
+            {/* Final Printing Check */}
+            <div className="bg-surface-50 dark:bg-surface-800/60 p-5 rounded-xl border border-surface-200/70 dark:border-surface-700/70 space-y-3">
+              <h3 className="text-sm sm:text-base font-bold text-surface-900 dark:text-surface-100">
+                {guide.printerSetupSection.finalChecklist.heading}
+              </h3>
+              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm text-surface-700 dark:text-surface-300">
+                {guide.printerSetupSection.finalChecklist.items.map((item, idx) => (
+                  <li key={idx} className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+              {guide.printerSetupSection.finalChecklist.notes.length > 0 && (
+                <div className="pt-2 border-t border-surface-200/70 dark:border-surface-700/70 space-y-1 text-xs text-surface-600 dark:text-surface-400">
+                  {guide.printerSetupSection.finalChecklist.notes.map((n, idx) => (
+                    <p key={idx}>{n}</p>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Important Printing Tip */}
+            <div className="flex items-start gap-2.5 p-4 rounded-xl bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-800/60 text-xs sm:text-sm text-amber-900 dark:text-amber-300 leading-relaxed">
+              <Lightbulb className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+              <div>
+                <strong className="font-semibold">{guide.printerSetupSection.importantTip.title}: </strong>
+                <span>{guide.printerSetupSection.importantTip.description}</span>
+              </div>
+            </div>
+
+            {/* Official Printing References */}
+            <div className="pt-2 border-t border-surface-100 dark:border-surface-800 space-y-1.5 text-xs">
+              <p className="font-semibold text-surface-700 dark:text-surface-300">
+                Official Printing References:
+              </p>
+              <ul className="space-y-1">
+                {guide.printerSetupSection.references.map((ref, idx) => (
+                  <li key={idx}>
+                    <a
+                      href={ref.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-brand-600 dark:text-brand-400 hover:underline"
+                    >
+                      {ref.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        )}
+
+        {/* Benefits Feature Cards (When Present) */}
+        {guide.benefits && guide.benefits.items.length > 0 && (
+          <section aria-label={guide.benefits.heading} className="space-y-4">
+            <h2 className="text-xl sm:text-2xl font-bold text-surface-900 dark:text-surface-100 tracking-tight">
+              {guide.benefits.heading}
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {guide.benefits.items.map((item, idx) => (
+                <div
+                  key={idx}
+                  className="bg-white dark:bg-surface-900 border border-surface-200/90 dark:border-surface-800 rounded-2xl p-5 shadow-xs space-y-1.5"
+                >
+                  <h3 className="text-sm font-bold text-surface-900 dark:text-surface-100 flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0" />
+                    <span>{item.title}</span>
+                  </h3>
+                  <p className="text-xs sm:text-sm text-surface-600 dark:text-surface-400 leading-relaxed pl-6">
+                    {item.description}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Quick Edit vs Advanced Design Comparison (When Present) */}
+        {guide.modeComparison && (
+          <section
+            aria-label={guide.modeComparison.heading}
+            className="bg-white dark:bg-surface-900 border border-surface-200/90 dark:border-surface-800 rounded-2xl p-6 sm:p-8 shadow-xs space-y-4"
+          >
+            <div className="space-y-1">
+              <h2 className="text-xl sm:text-2xl font-bold text-surface-900 dark:text-surface-100 tracking-tight">
+                {guide.modeComparison.heading}
+              </h2>
+              {guide.modeComparison.description && (
+                <p className="text-xs sm:text-sm text-surface-500 dark:text-surface-400 leading-relaxed">
+                  {guide.modeComparison.description}
+                </p>
+              )}
+            </div>
+
+            <div className="overflow-x-auto rounded-xl border border-surface-200/80 dark:border-surface-800">
+              <table className="w-full text-left text-xs sm:text-sm">
+                <thead className="bg-surface-100 dark:bg-surface-800/80 text-surface-700 dark:text-surface-300 font-bold border-b border-surface-200/80 dark:border-surface-800">
+                  <tr>
+                    <th scope="col" className="p-3.5 sm:p-4">{guide.modeComparison.leftTitle}</th>
+                    <th scope="col" className="p-3.5 sm:p-4 text-brand-600 dark:text-brand-400">
+                      {guide.modeComparison.rightTitle}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-surface-100 dark:divide-surface-800/60">
+                  {guide.modeComparison.rows.map((row, idx) => (
+                    <tr
+                      key={idx}
+                      className={idx % 2 === 0 ? "bg-white dark:bg-surface-900" : "bg-surface-50/60 dark:bg-surface-850"}
+                    >
+                      <td className="p-3.5 sm:p-4 text-surface-700 dark:text-surface-200">
+                        {row.left}
+                      </td>
+                      <td className="p-3.5 sm:p-4 text-surface-700 dark:text-surface-200">
+                        {row.right}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
+        {/* Supported Use Cases (When Present) */}
+        {guide.useCases && guide.useCases.items.length > 0 && (
+          <section
+            aria-label={guide.useCases.heading}
+            className="bg-white dark:bg-surface-900 border border-surface-200/90 dark:border-surface-800 rounded-2xl p-6 sm:p-8 shadow-xs space-y-4"
+          >
+            <div className="space-y-1">
+              <h2 className="text-xl sm:text-2xl font-bold text-surface-900 dark:text-surface-100 tracking-tight">
+                {guide.useCases.heading}
+              </h2>
+              {guide.useCases.description && (
+                <p className="text-xs sm:text-sm text-surface-500 dark:text-surface-400">
+                  {guide.useCases.description}
+                </p>
+              )}
+            </div>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs sm:text-sm text-surface-700 dark:text-surface-300">
+              {guide.useCases.items.map((item, idx) => (
+                <li key={idx} className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {/* Helpful Design & Printing Tips (When Present) */}
+        {guide.helpfulTips && guide.helpfulTips.items.length > 0 && (
+          <section
+            aria-label={guide.helpfulTips.heading}
+            className="bg-white dark:bg-surface-900 border border-surface-200/90 dark:border-surface-800 rounded-2xl p-6 sm:p-8 shadow-xs space-y-4"
+          >
+            <div className="flex items-center gap-2">
+              <Lightbulb className="w-5 h-5 text-amber-500 shrink-0" />
+              <h2 className="text-xl sm:text-2xl font-bold text-surface-900 dark:text-surface-100 tracking-tight">
+                {guide.helpfulTips.heading}
+              </h2>
+            </div>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs sm:text-sm text-surface-700 dark:text-surface-300">
+              {guide.helpfulTips.items.map((tip, idx) => (
+                <li key={idx} className="flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                  <span>{tip}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {/* Multilingual Design Support (When Present) */}
+        {guide.multilingualSupport && (
+          <section
+            aria-label={guide.multilingualSupport.heading}
+            className="bg-white dark:bg-surface-900 border border-surface-200/90 dark:border-surface-800 rounded-2xl p-6 shadow-xs space-y-2"
+          >
+            <h2 className="text-lg sm:text-xl font-bold text-surface-900 dark:text-surface-100 tracking-tight">
+              {guide.multilingualSupport.heading}
+            </h2>
+            <p className="text-xs sm:text-sm text-surface-600 dark:text-surface-300 leading-relaxed">
+              {guide.multilingualSupport.description}
+            </p>
+          </section>
+        )}
+
+        {/* Best Settings for Different Document Types (When Present) */}
+        {guide.documentTypeSettings && (
+          <section
+            id="best-settings-document-types"
+            aria-label={guide.documentTypeSettings.heading}
+            className="bg-white dark:bg-surface-900 border border-surface-200/90 dark:border-surface-800 rounded-2xl p-6 sm:p-8 shadow-xs space-y-4"
+          >
+            <div className="space-y-1">
+              <h2 className="text-xl sm:text-2xl font-bold text-surface-900 dark:text-surface-100 tracking-tight">
+                {guide.documentTypeSettings.heading}
+              </h2>
+              {guide.documentTypeSettings.description && (
+                <p className="text-xs sm:text-sm text-surface-500 dark:text-surface-400 leading-relaxed">
+                  {guide.documentTypeSettings.description}
+                </p>
+              )}
+            </div>
+
+            <div className="overflow-x-auto rounded-xl border border-surface-200/80 dark:border-surface-800">
+              <table className="w-full text-left text-xs sm:text-sm">
+                <thead className="bg-surface-100 dark:bg-surface-800/80 text-surface-700 dark:text-surface-300 font-bold border-b border-surface-200/80 dark:border-surface-800">
+                  <tr>
+                    <th scope="col" className="p-3.5 sm:p-4">Document type</th>
+                    <th scope="col" className="p-3.5 sm:p-4">Recommended approach</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-surface-100 dark:divide-surface-800/60">
+                  {guide.documentTypeSettings.rows.map((row, idx) => (
+                    <tr
+                      key={idx}
+                      className={idx % 2 === 0 ? "bg-white dark:bg-surface-900" : "bg-surface-50/60 dark:bg-surface-850"}
+                    >
+                      <td className="p-3.5 sm:p-4 font-semibold text-surface-900 dark:text-surface-100">
+                        {row.documentType}
+                      </td>
+                      <td className="p-3.5 sm:p-4 text-surface-600 dark:text-surface-300">
+                        {row.recommendedApproach}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
+        {/* Original PDF vs Compressed PDF (When Present) */}
+        {guide.pdfComparison && (
+          <section
+            id="original-vs-compressed-pdf"
+            aria-label={guide.pdfComparison.heading}
+            className="bg-white dark:bg-surface-900 border border-surface-200/90 dark:border-surface-800 rounded-2xl p-6 sm:p-8 shadow-xs space-y-5"
+          >
+            <div className="space-y-1">
+              <h2 className="text-xl sm:text-2xl font-bold text-surface-900 dark:text-surface-100 tracking-tight">
+                {guide.pdfComparison.heading}
+              </h2>
+              {guide.pdfComparison.description && (
+                <p className="text-xs sm:text-sm text-surface-500 dark:text-surface-400">
+                  {guide.pdfComparison.description}
+                </p>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="bg-surface-50 dark:bg-surface-800/60 p-5 rounded-xl border border-surface-200/70 dark:border-surface-700/70 space-y-3">
+                <h3 className="text-base font-bold text-surface-900 dark:text-surface-100">
+                  {guide.pdfComparison.original.title}
+                </h3>
+                <p className="text-xs font-semibold uppercase tracking-wider text-surface-500 dark:text-surface-400">
+                  Best for:
+                </p>
+                <ul className="space-y-1.5 text-xs sm:text-sm text-surface-600 dark:text-surface-300">
+                  {guide.pdfComparison.original.bestFor.map((item, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0 mt-0.5" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="bg-surface-50 dark:bg-surface-800/60 p-5 rounded-xl border border-surface-200/70 dark:border-surface-700/70 space-y-3">
+                <h3 className="text-base font-bold text-surface-900 dark:text-surface-100">
+                  {guide.pdfComparison.compressed.title}
+                </h3>
+                <p className="text-xs font-semibold uppercase tracking-wider text-surface-500 dark:text-surface-400">
+                  Best for:
+                </p>
+                <ul className="space-y-1.5 text-xs sm:text-sm text-surface-600 dark:text-surface-300">
+                  {guide.pdfComparison.compressed.bestFor.map((item, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-xs text-surface-500 dark:text-surface-400 pt-2 border-t border-surface-200/70 dark:border-surface-700/70 leading-relaxed">
+                  {guide.pdfComparison.compressed.note}
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Common Problems & Solutions (When Present) */}
+        {guide.troubleshooting && guide.troubleshooting.items.length > 0 && (
+          <section id="common-problems-solutions" aria-label={guide.troubleshooting.heading} className="space-y-4">
+            <h2 className="text-xl sm:text-2xl font-bold text-surface-900 dark:text-surface-100 tracking-tight">
+              {guide.troubleshooting.heading}
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {guide.troubleshooting.items.map((item, idx) => (
+                <div
+                  key={idx}
+                  className="bg-white dark:bg-surface-900 border border-surface-200/90 dark:border-surface-800 rounded-2xl p-5 shadow-xs space-y-2"
+                >
+                  <h3 className="text-sm font-bold text-surface-900 dark:text-surface-100">
+                    {item.problem}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-surface-600 dark:text-surface-400 leading-relaxed">
+                    {item.solution}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Supported Documents & Use Cases (When Present) */}
         {guide.supportedDocuments && (
@@ -583,6 +1251,7 @@ export default function GuidePage({ params }: GuidePageProps) {
         {/* Privacy & In-Browser Processing (When Present) */}
         {guide.privacyAndProcessing && (
           <section
+            id="privacy-and-security"
             aria-label="Client-Side Privacy"
             className="bg-white dark:bg-surface-900 border border-surface-200/90 dark:border-surface-800 rounded-2xl p-6 sm:p-8 shadow-xs space-y-5"
           >
@@ -614,12 +1283,22 @@ export default function GuidePage({ params }: GuidePageProps) {
                 </div>
               ))}
             </div>
+
+            {guide.slug === "whatsapp-image-to-clean-pdf" && (
+              <p className="text-xs text-surface-500 dark:text-surface-400 pt-2 border-t border-surface-100 dark:border-surface-800 leading-relaxed">
+                Local document processing applies to the converter workspace itself and is distinct from standard website navigation or third-party scripts. Read our{" "}
+                <Link href="/privacy" className="font-semibold text-brand-600 dark:text-brand-400 hover:underline">
+                  Privacy Policy
+                </Link>{" "}
+                for full details.
+              </p>
+            )}
           </section>
         )}
 
         {/* Frequently Asked Questions */}
         {guide.faqs && guide.faqs.length > 0 && (
-          <section aria-label="Frequently Asked Questions" className="space-y-5">
+          <section id="frequently-asked-questions" aria-label="Frequently Asked Questions" className="space-y-5">
             <div className="flex items-center gap-2">
               <HelpCircle className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
               <h2 className="text-xl sm:text-2xl font-bold text-surface-900 dark:text-surface-100 tracking-tight">
@@ -647,27 +1326,142 @@ export default function GuidePage({ params }: GuidePageProps) {
         )}
 
         {/* Bottom CTA Block */}
-        <section
-          aria-label="Ready to Start"
-          className="rounded-2xl bg-gradient-to-r from-brand-600 to-indigo-600 text-white p-6 sm:p-8 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-6"
-        >
-          <div className="space-y-1.5 text-center sm:text-left">
-            <h2 className="text-lg sm:text-xl font-bold">
-              Ready to process your {guide.category.toLowerCase()}?
-            </h2>
-            <p className="text-xs sm:text-sm text-brand-100 max-w-lg leading-relaxed">
-              Use our 100% free, private online tool. No account required, zero software installation, and zero file uploads.
-            </p>
-          </div>
-
-          <Link
-            href={guide.relatedTool.route}
-            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white hover:bg-surface-50 text-brand-700 font-bold text-xs sm:text-sm shadow-xs transition-all duration-150 shrink-0"
+        {guide.slug === "install-mobile-app" ? (
+          <section
+            aria-label="Open Print Ready Designs"
+            className="rounded-2xl bg-gradient-to-r from-brand-600 to-indigo-600 text-white p-6 sm:p-8 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-6"
           >
-            <span>Launch {guide.relatedTool.name}</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-        </section>
+            <div className="space-y-1.5 text-center sm:text-left">
+              <h2 className="text-lg sm:text-xl font-bold">
+                Add Print Ready Designs to your home screen today
+              </h2>
+              <p className="text-xs sm:text-sm text-brand-100 max-w-lg leading-relaxed">
+                Add Print Ready Designs to your home screen today and keep your favorite free tools just one tap away.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
+              <Link
+                href="/"
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white hover:bg-surface-50 text-brand-700 font-bold text-xs sm:text-sm shadow-xs transition-all duration-150 shrink-0"
+              >
+                <span>Open Print Ready Designs</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                href="/tools"
+                className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-xs sm:text-sm transition-all duration-150 shrink-0"
+              >
+                <span>Explore All Free Tools</span>
+              </Link>
+            </div>
+          </section>
+        ) : (
+          <section
+            aria-label="Ready to Start"
+            className="rounded-2xl bg-gradient-to-r from-brand-600 to-indigo-600 text-white p-6 sm:p-8 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-6"
+          >
+            <div className="space-y-1.5 text-center sm:text-left">
+              <h2 className="text-lg sm:text-xl font-bold">
+                Ready to process your {guide.category.toLowerCase()}?
+              </h2>
+              <p className="text-xs sm:text-sm text-brand-100 max-w-lg leading-relaxed">
+                Use our 100% free, private online tool. No account required, zero software installation, and zero file uploads.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
+              <Link
+                href={guide.relatedTool.route}
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white hover:bg-surface-50 text-brand-700 font-bold text-xs sm:text-sm shadow-xs transition-all duration-150 shrink-0"
+              >
+                <span>
+                  {guide.slug === "whatsapp-image-to-clean-pdf"
+                    ? "Convert WhatsApp Images to PDF — Free"
+                    : guide.slug === "design-school-college-project-front-page"
+                      ? "Create Your Project Cover — Free"
+                      : `Launch ${guide.relatedTool.name}`}
+                </span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              {(guide.slug === "whatsapp-image-to-clean-pdf" ||
+                guide.slug === "design-school-college-project-front-page") && (
+                <Link
+                  href="/tools"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-xs sm:text-sm transition-all duration-150 shrink-0"
+                >
+                  <span>
+                    {guide.slug === "design-school-college-project-front-page"
+                      ? "Explore More Free Design Tools"
+                      : "Explore More Free Document Tools"}
+                  </span>
+                </Link>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* Official Supporting References (When Present) */}
+        {guide.supportingReferences && guide.supportingReferences.links.length > 0 && (
+          <section
+            aria-label={guide.supportingReferences.heading}
+            className="bg-white dark:bg-surface-900 border border-surface-200/90 dark:border-surface-800 rounded-2xl p-6 shadow-xs space-y-3"
+          >
+            <h2 className="text-base sm:text-lg font-bold text-surface-900 dark:text-surface-100">
+              {guide.supportingReferences.heading}
+            </h2>
+            <ul className="space-y-2 text-xs sm:text-sm">
+              {guide.supportingReferences.links.map((refLink, idx) => (
+                <li key={idx}>
+                  <a
+                    href={refLink.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-brand-600 dark:text-brand-400 hover:underline font-medium"
+                  >
+                    {refLink.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+            {guide.supportingReferences.note && (
+              <p className="text-xs text-surface-500 dark:text-surface-400">
+                {guide.supportingReferences.note}
+              </p>
+            )}
+          </section>
+        )}
+
+        {/* Related Tools List (When Present) */}
+        {guide.relatedToolsList && guide.relatedToolsList.length > 0 && (
+          <section aria-label="Related Document Tools" className="space-y-4">
+            <h2 className="text-lg sm:text-xl font-bold text-surface-900 dark:text-surface-100">
+              Related Document Tools
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {guide.relatedToolsList.map((tool) => (
+                <Link
+                  key={tool.id}
+                  href={tool.route}
+                  className="group bg-white dark:bg-surface-900 border border-surface-200/90 dark:border-surface-800 hover:border-brand-500 rounded-2xl p-5 shadow-xs transition-all duration-200 flex flex-col justify-between space-y-2"
+                >
+                  <div>
+                    <h3 className="text-sm font-bold text-surface-900 dark:text-surface-100 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
+                      {tool.name}
+                    </h3>
+                    <p className="text-xs text-surface-500 dark:text-surface-400 mt-1 leading-relaxed">
+                      {tool.description}
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 dark:text-brand-400">
+                    <span>Open Tool</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Related Guides / Next Reading */}
         {relatedGuideItems.length > 0 && (

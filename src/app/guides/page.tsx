@@ -108,11 +108,18 @@ export default function GuidesIndexPage() {
               <div>
                 {/* Meta Header */}
                 <div className="flex items-center justify-between gap-2 mb-4">
-                  <Badge variant="brand" size="sm">
-                    {guide.category}
-                  </Badge>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Badge variant="brand" size="sm">
+                      {guide.category}
+                    </Badge>
+                    {guide.difficulty && (
+                      <Badge variant="neutral" size="sm">
+                        {guide.difficulty}
+                      </Badge>
+                    )}
+                  </div>
 
-                  <div className="flex items-center gap-1 text-[11px] font-medium text-surface-500 dark:text-surface-400">
+                  <div className="flex items-center gap-1 text-[11px] font-medium text-surface-500 dark:text-surface-400 shrink-0">
                     <Clock className="w-3 h-3 text-surface-400" />
                     <span>{guide.readTime}</span>
                   </div>

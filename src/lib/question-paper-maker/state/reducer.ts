@@ -56,6 +56,12 @@ export function questionPaperHistoryReducer(
     case "COMMIT_HISTORY_TRANSACTION":
       return commitHistoryTransaction(state);
 
+    case "APPLY_DOCUMENT_PATCH": {
+      const nextDoc = action.updater(state.present);
+      if (nextDoc === state.present) return state;
+      return pushDocumentHistory(state, nextDoc, action.history);
+    }
+
     case "UPDATE_INSTITUTION_INFO": {
       const nextDoc: QuestionPaperDocument = {
         ...state.present,

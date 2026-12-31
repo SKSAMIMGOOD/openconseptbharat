@@ -10,13 +10,16 @@ import type {
   EmbeddedAssetMetadata,
   ExaminationInfo,
   InstitutionInfo,
+  ManualCanvasObject,
   QuestionAnswerKey,
   QuestionDifficulty,
   QuestionPaperDocument,
   QuestionRecord,
   QuestionSection,
   QuestionType,
+  StudentFieldsLayoutMode,
   StudentInfoField,
+  WorkspaceEditingMode,
 } from "./document.ts";
 import type { LanguageConfiguration, LanguageId } from "./language.ts";
 import type {
@@ -50,7 +53,10 @@ export interface QuestionPaperProjectFileV1 {
     typography: TypographyConfig;
     template: TemplateConfig;
     studentFields: StudentInfoField[];
+    studentFieldsLayout?: StudentFieldsLayoutMode;
     assets: Record<string, EmbeddedAssetMetadata>;
+    workspaceMode?: WorkspaceEditingMode;
+    manualPageObjects?: ManualCanvasObject[];
   };
   /** Optional standalone answer key summary derived at export time */
   answerKeyIncluded: boolean;

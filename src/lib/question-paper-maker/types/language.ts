@@ -122,6 +122,43 @@ export interface LanguageDefinition {
   readonly defaultLabels: LanguageDefaultLabels;
 }
 
+export type TranslationDisplayOrder = "primary-first" | "secondary-first";
+
+export type FieldTranslationStatus =
+  | "not-translated"
+  | "translating"
+  | "translated"
+  | "manually-edited"
+  | "source-updated"
+  | "review-required"
+  | "failed"
+  | "unsupported";
+
+export interface FieldTranslationMeta {
+  status: FieldTranslationStatus;
+  /** Target language for which this translation was generated or edited */
+  targetLanguage?: LanguageId;
+  /** Deterministic fingerprint of the primary source text when translated */
+  sourceFingerprint?: string;
+  /** Human-readable error or limitation detail if failed or unsupported */
+  errorMessage?: string;
+  /** Last update epoch timestamp (ms) */
+  updatedAt?: number;
+}
+
+export interface BilingualConfig {
+  /** Whether bilingual mode is active (single-language mode is default: false) */
+  enabled: boolean;
+  /** Secondary language (must differ from paperLanguage) */
+  secondaryLanguage: LanguageId;
+  /** Display order in live preview & export (default: "primary-first") */
+  displayOrder?: TranslationDisplayOrder;
+  /** Secondary language font scale relative to primary (0.8 to 1.15, default 0.95) */
+  secondaryFontScale?: number;
+  /** Vertical spacing in mm between primary and secondary text (default 1.0) */
+  secondarySpacingMm?: number;
+}
+
 /**
  * Independent language & numbering settings on a Question Paper document.
  * Changing interfaceLanguage or paperLanguage must never overwrite or auto-translate
@@ -144,4 +181,6 @@ export interface LanguageConfiguration {
   questionNumberingStyle?: QuestionNumberingStyle;
   /** MCQ option label style */
   mcqOptionNumberingStyle?: McqOptionNumberingStyle;
+  /** Optional bilingual question paper settings (Phase 1 automatic translation) */
+  bilingual?: BilingualConfig;
 }

@@ -12,7 +12,9 @@ import {
 } from "lucide-react";
 import {
   validateQuestionRecord,
+  type BilingualConfig,
   type EmbeddedAssetMetadata,
+  type LanguageId,
   type QuestionRecord,
 } from "@/lib/question-paper-maker";
 import { RegionalNumericInput } from "../inputs/RegionalNumericInput";
@@ -23,6 +25,7 @@ import { MatchColumnsEditor } from "./MatchColumnsEditor";
 import { DescriptiveQuestionEditor } from "./DescriptiveQuestionEditor";
 import { AdvancedQuestionEditor } from "./AdvancedQuestionEditors";
 import { OrAlternativeEditor } from "./OrAlternativeEditor";
+import { QuestionBilingualPanel } from "./QuestionBilingualPanel";
 
 export interface QuestionCardProps {
   question: QuestionRecord;
@@ -44,6 +47,11 @@ export interface QuestionCardProps {
   onMoveDown: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
+  primaryLanguage?: LanguageId;
+  bilingualConfig?: BilingualConfig;
+  isTranslating?: boolean;
+  onChangeSecondaryLanguage?: (lang: LanguageId) => void;
+  onTranslateQuestion?: (questionId: string) => void;
 }
 
 export const QuestionCard: React.FC<QuestionCardProps> = ({
@@ -61,6 +69,11 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
   onMoveDown,
   onDuplicate,
   onDelete,
+  primaryLanguage = "en",
+  bilingualConfig,
+  isTranslating = false,
+  onChangeSecondaryLanguage,
+  onTranslateQuestion,
 }) => {
   const issues = validateQuestionRecord(question);
   const nonEmptyIssues = issues.filter((i) => i.code !== "EMPTY_PROMPT");
@@ -246,6 +259,19 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
               assets={assets}
               onUploadAsset={onUploadAsset}
               getAssetObjectUrl={getAssetObjectUrl}
+              onUpdate={onUpdate}
+            />
+          )}
+
+          {/* Bilingual Automatic Translation & Manual Override */}
+          {onChangeSecondaryLanguage && onTranslateQuestion && (
+            <QuestionBilingualPanel
+              question={question}
+              primaryLanguage={primaryLanguage}
+              bilingualConfig={bilingualConfig}
+              isTranslating={isTranslating}
+              onChangeSecondaryLanguage={onChangeSecondaryLanguage}
+              onTranslateQuestion={onTranslateQuestion}
               onUpdate={onUpdate}
             />
           )}

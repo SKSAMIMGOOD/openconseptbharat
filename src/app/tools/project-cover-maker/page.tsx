@@ -17,6 +17,7 @@ import { getToolSeoData } from "@/constants/tool-seo";
 import { PROJECT_COVER_TEMPLATES } from "@/lib/design-studio/template-registry";
 import { LANGUAGE_REGISTRY } from "@/lib/question-paper-maker/constants/languages";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
+import { EducationalGuideBanner } from "@/components/seo/EducationalGuideBanner";
 import {
   getToolBreadcrumbListSchema,
   getToolVisualBreadcrumbs,
@@ -356,6 +357,14 @@ export default function ProjectCoverMakerLandingPage() {
             </Link>
           </div>
         </div>
+      </section>
+
+      {/* Educational Guide Banner */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10">
+        <EducationalGuideBanner
+          slug="design-school-college-project-front-page"
+          title="How to Create a School & College Project Cover Page Online"
+        />
       </section>
 
       {/* Frequently Asked Questions */}

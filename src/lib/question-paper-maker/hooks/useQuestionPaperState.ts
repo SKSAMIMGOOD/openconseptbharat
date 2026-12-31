@@ -54,7 +54,8 @@ export function useQuestionPaperState(options?: UseQuestionPaperStateOptions) {
     undefined,
     () =>
       createInitialHistoryState(
-        options?.initialDocument ?? createBlankQuestionPaper(),
+        options?.initialDocument ??
+          createBlankQuestionPaper({ deterministicInitialIds: true }),
         options?.maxHistoryLength ?? DEFAULT_MAX_HISTORY_LENGTH
       )
   );
@@ -97,6 +98,16 @@ export function useQuestionPaperState(options?: UseQuestionPaperStateOptions) {
       getLanguageDefinition(history.present.languageConfig.paperLanguage)
         .fontConfig.primaryFontFamily
     );
+    if (
+      history.present.languageConfig.bilingual?.enabled &&
+      history.present.languageConfig.bilingual.secondaryLanguage
+    ) {
+      familiesToLoad.add(
+        getLanguageDefinition(
+          history.present.languageConfig.bilingual.secondaryLanguage
+        ).fontConfig.primaryFontFamily
+      );
+    }
     familiesToLoad.add(
       getLanguageDefinition(uiState.interfaceLanguage).fontConfig
         .primaryFontFamily
@@ -107,6 +118,12 @@ export function useQuestionPaperState(options?: UseQuestionPaperStateOptions) {
       Deva: "Noto Sans Devanagari",
       Orya: "Noto Sans Oriya",
       Arab: "Noto Nastaliq Urdu",
+      Taml: "Noto Sans Tamil",
+      Telu: "Noto Sans Telugu",
+      Gujr: "Noto Sans Gujarati",
+      Knda: "Noto Sans Kannada",
+      Mlym: "Noto Sans Malayalam",
+      Guru: "Noto Sans Gurmukhi",
     };
     detectedScripts.forEach((script) => {
       const f = scriptToFont[script];
@@ -127,6 +144,8 @@ export function useQuestionPaperState(options?: UseQuestionPaperStateOptions) {
   }, [
     history.present.typography.fontFamily,
     history.present.languageConfig.paperLanguage,
+    history.present.languageConfig.bilingual?.enabled,
+    history.present.languageConfig.bilingual?.secondaryLanguage,
     uiState.interfaceLanguage,
     detectedScripts,
   ]);

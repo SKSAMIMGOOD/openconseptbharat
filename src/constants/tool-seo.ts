@@ -1475,7 +1475,7 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
     h1: "Free Online Question Paper Maker",
     seoTitle: "Free Online Question Paper Maker – PDF Export | Print Ready Designs",
     metaDescription:
-      "Create school, college, and university exam papers with 16 question types, 6 templates, 15 languages, math equations, answer keys, and print-ready PDF, PNG, or ZIP export.",
+      "Create school, college, and university exam papers with 16 question types, automatic bilingual translation, manual drag-and-resize layout editing, 6 templates, 15 languages, math equations, answer keys, and print-ready PDF, PNG, or ZIP export.",
     primaryKeyword: "Free Question Paper Maker",
     keywords: [
       "Free Question Paper Maker",
@@ -1491,6 +1491,12 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
       "Bengali Question Paper Maker",
       "Hindi Question Paper Maker",
       "Maths Question Paper Maker",
+      "Bilingual Question Paper Maker",
+      "Automatic Question Paper Translation",
+      "Hindi and English Question Paper Maker",
+      "Printable Question Paper Maker",
+      "Kids Worksheet Maker",
+      "Image-Based Question Paper Maker",
     ],
     intro:
       "Create professional school, college and university examination papers with customizable templates, multilingual typing, automatic marks calculation and print-ready downloads.",
@@ -1581,6 +1587,16 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
         question: "Is my question paper uploaded or automatically saved?",
         answer:
           "No. All question authoring, marks calculation, phonetic typing, and PDF/image rendering run locally in temporary browser memory. Examination content is never uploaded to a server or stored automatically in LocalStorage, SessionStorage, or IndexedDB.",
+      },
+      {
+        question: "Can I create a bilingual question paper (e.g., English and Hindi or Bengali)?",
+        answer:
+          "Yes. Enable Bilingual Question Paper in the Language tab to pair a primary and secondary language. Where your browser supports the on-device Translator API for that language pair, you can auto-translate individual questions, sections, or the entire paper while preserving math expressions and numbers; in all browsers, you can manually enter or edit secondary-language text.",
+      },
+      {
+        question: "Can I manually move images, edit text directly, or add answer lines?",
+        answer:
+          "Yes. Switch the live preview from Auto Layout to Manual Edit to drag and resize images, double-click text to edit inline, insert custom text boxes, and add printable answer lines—all while preserving automatic pagination and PDF/PNG/JPG export accuracy.",
       },
       {
         question: "Can I reopen a downloaded editable project?",

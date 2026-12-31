@@ -102,6 +102,9 @@ export interface ExamHeaderBlock extends PositionedBlockBase {
   headerStyle?: TemplateHeaderStyle;
   logoPlacement?: "inline-left" | "top-center";
   departmentLine?: string;
+  secondaryInstitutionName?: string;
+  secondaryExamTitleLines?: string[];
+  secondarySubjectLine?: string;
 }
 
 export interface StudentFieldsBlock extends PositionedBlockBase {
@@ -114,6 +117,8 @@ export interface InstructionsBlock extends PositionedBlockBase {
   kind: "instructions";
   heading: string;
   lines: string[];
+  secondaryHeading?: string;
+  secondaryLines?: string[];
   fontSizePt: number;
   lineHeightMm: number;
 }
@@ -123,10 +128,12 @@ export interface SectionHeaderBlock extends PositionedBlockBase {
   sectionId: string;
   heading: string;
   headingLines?: string[];
+  secondaryHeadingLines?: string[];
   headingLineHeightMm?: number;
   attemptLabel: string;
   marksExpression: string;
   instructionLines: string[];
+  secondaryInstructionLines?: string[];
   instructionFontSizePt?: number;
   fontSizePt: number;
   lineHeightMm: number;
@@ -135,6 +142,7 @@ export interface SectionHeaderBlock extends PositionedBlockBase {
 export interface McqOptionLayoutItem {
   label: string;
   lines: string[];
+  secondaryLines?: string[];
   xOffsetMm: number;
   yOffsetMm: number;
   widthMm: number;
@@ -154,6 +162,7 @@ export interface SubQuestionLayoutItem {
   id: string;
   label: string;
   promptLines: string[];
+  secondaryPromptLines?: string[];
   marksLabel: string;
   mcqOptions?: McqOptionLayoutItem[];
   mathItems?: MathLayoutItem[];
@@ -167,15 +176,30 @@ export interface QuestionBlock extends PositionedBlockBase {
   numberLabel: string;
   numberColumnWidthMm: number;
   promptLines: string[];
+  secondaryPromptLines?: string[];
   marksLabel: string;
   fontSizePt: number;
   lineHeightMm: number;
+  secondaryFontSizePt?: number;
+  secondaryLineHeightMm?: number;
+  secondarySpacingMm?: number;
+  secondaryDirection?: TextDirection;
+  secondaryLangBcp47?: string;
+  bilingualDisplayOrder?: "primary-first" | "secondary-first";
   mcqOptions?: McqOptionLayoutItem[];
   trueFalseLabel?: string;
+  secondaryTrueFalseLabel?: string;
   assertionLines?: string[];
+  secondaryAssertionLines?: string[];
   reasonLines?: string[];
+  secondaryReasonLines?: string[];
   givenValuesLines?: string[];
-  arrangeItems?: Array<{ label: string; lines: string[] }>;
+  secondaryGivenValuesLines?: string[];
+  arrangeItems?: Array<{
+    label: string;
+    lines: string[];
+    secondaryLines?: string[];
+  }>;
   mathItems?: MathLayoutItem[];
   subQuestions?: SubQuestionLayoutItem[];
   isOrAlternative?: boolean;
@@ -185,14 +209,65 @@ export interface ImageLayoutBlock extends PositionedBlockBase {
   kind: "image-block";
   sectionId: string;
   questionId: string;
+  attachmentId?: string;
   assetId: string;
   caption?: string;
+  secondaryCaption?: string;
   labels?: string[];
+  secondaryLabels?: string[];
   imageWidthMm: number;
   imageHeightMm: number;
   alignment: "left" | "center" | "right";
   showBorder: boolean;
   grayscale: boolean;
+  isManualPosition?: boolean;
+  manualRelativeXMm?: number;
+  manualRelativeYMm?: number;
+  questionRegionOriginXMm?: number;
+  questionRegionOriginYMm?: number;
+  zIndex?: number;
+}
+
+export interface ManualTextLayoutBlock extends PositionedBlockBase {
+  kind: "manual-text";
+  objectId: string;
+  scope: "question" | "page";
+  sectionId?: string;
+  questionId?: string;
+  pageNumber?: number;
+  relativeXMm: number;
+  relativeYMm: number;
+  regionOriginXMm: number;
+  regionOriginYMm: number;
+  text: string;
+  lines: string[];
+  fontFamily: string;
+  fontSizePt: number;
+  lineHeightMm: number;
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
+  color: string;
+  align: "left" | "center" | "right";
+  zIndex: number;
+}
+
+export interface ManualAnswerLineLayoutBlock extends PositionedBlockBase {
+  kind: "manual-answer-line";
+  objectId: string;
+  scope: "question" | "page";
+  sectionId?: string;
+  questionId?: string;
+  pageNumber?: number;
+  relativeXMm: number;
+  relativeYMm: number;
+  regionOriginXMm: number;
+  regionOriginYMm: number;
+  lineStyle: "solid" | "dotted" | "dashed" | "blank-box";
+  lineCount: number;
+  lineSpacingMm: number;
+  strokeWidthMm: number;
+  zIndex: number;
 }
 
 export interface PassageLayoutBlock extends PositionedBlockBase {
@@ -200,7 +275,9 @@ export interface PassageLayoutBlock extends PositionedBlockBase {
   sectionId: string;
   questionId: string;
   title?: string;
+  secondaryTitle?: string;
   lines: string[];
+  secondaryLines?: string[];
   sourceAttribution?: string;
   isContinuation?: boolean;
   fontSizePt: number;
@@ -232,8 +309,10 @@ export interface MatchTableBlock extends PositionedBlockBase {
   rows: Array<{
     leftLabel: string;
     leftLines: string[];
+    secondaryLeftLines?: string[];
     rightLabel: string;
     rightLines: string[];
+    secondaryRightLines?: string[];
     rowHeightMm: number;
   }>;
   fontSizePt: number;
@@ -264,6 +343,8 @@ export type LayoutBlock =
   | SupportingTableBlock
   | OrSeparatorBlock
   | AnswerSpaceBlock
+  | ManualTextLayoutBlock
+  | ManualAnswerLineLayoutBlock
   | EndOfPaperBlock;
 
 export interface PageFooterLayout {
@@ -297,6 +378,13 @@ export interface DocumentLayout {
   textColor: string;
   showWorksheetBorder?: boolean;
   headerStyle?: TemplateHeaderStyle;
+  bilingualEnabled?: boolean;
+  secondaryBcp47?: string;
+  secondaryDirection?: TextDirection;
+  bilingualDisplayOrder?: "primary-first" | "secondary-first";
+  secondaryFontSizePt?: number;
+  secondaryLineHeightMm?: number;
+  secondarySpacingMm?: number;
   pages: PageLayout[];
   warnings: LayoutWarning[];
 }

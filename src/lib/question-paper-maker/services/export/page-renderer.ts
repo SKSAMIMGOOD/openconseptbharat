@@ -285,6 +285,14 @@ async function drawLayoutBlock(params: {
     ctx.fillText(instTitle, alignX, curY);
     curY += ptToPx(block.institutionFontSizePt) * 1.25;
 
+    if (block.secondaryInstitutionName) {
+      ctx.font = `600 ${ptToPx(block.institutionFontSizePt * 0.85)}px ${layout.fontFallbackStack}`;
+      ctx.fillStyle = "#262626";
+      ctx.fillText(block.secondaryInstitutionName, alignX, curY);
+      curY += ptToPx(block.institutionFontSizePt * 0.85) * 1.25;
+      ctx.fillStyle = layout.textColor || "#000000";
+    }
+
     if (block.departmentLine) {
       ctx.font = `bold ${ptToPx(10)}px ${layout.fontFallbackStack}`;
       ctx.fillText(block.departmentLine, alignX, curY);
@@ -315,6 +323,17 @@ async function drawLayoutBlock(params: {
       curY += 1.5 * pxPerMm;
     }
 
+    if (block.secondaryExamTitleLines && block.secondaryExamTitleLines.length > 0) {
+      const secExamPt = block.examFontSizePt * 0.92;
+      ctx.font = `600 ${ptToPx(secExamPt)}px ${layout.fontFallbackStack}`;
+      const secExamLinePx = ptToPx(secExamPt) * 1.25;
+      for (const seLine of block.secondaryExamTitleLines) {
+        ctx.fillText(seLine, alignX, curY);
+        curY += secExamLinePx;
+      }
+      curY += 1 * pxPerMm;
+    }
+
     const subLines =
       block.academicSublineLines && block.academicSublineLines.length > 0
         ? block.academicSublineLines
@@ -329,6 +348,14 @@ async function drawLayoutBlock(params: {
         curY += subLinePx;
       }
       curY += 1 * pxPerMm;
+    }
+
+    if (block.secondarySubjectLine) {
+      ctx.font = `normal ${ptToPx(9.5)}px ${layout.fontFallbackStack}`;
+      ctx.fillStyle = "#404040";
+      ctx.fillText(block.secondarySubjectLine, alignX, curY);
+      curY += ptToPx(9.5) * 1.3;
+      ctx.fillStyle = layout.textColor || "#000000";
     }
 
     if (block.metadataRows && block.metadataRows.length > 0) {
@@ -423,6 +450,22 @@ async function drawLayoutBlock(params: {
         y + (5.5 + idx * block.lineHeightMm) * pxPerMm
       );
     });
+    if (block.secondaryLines && block.secondaryLines.length > 0) {
+      const secStartY =
+        y + (5.5 + block.lines.length * block.lineHeightMm + 1.5) * pxPerMm;
+      const secFontPt = layout.secondaryFontSizePt ?? block.fontSizePt * 0.95;
+      const secLineMm = layout.secondaryLineHeightMm ?? block.lineHeightMm;
+      let curInstY = secStartY;
+      if (block.secondaryHeading) {
+        ctx.font = `bold ${ptToPx(secFontPt)}px ${layout.fontFallbackStack}`;
+        ctx.fillText(`${block.secondaryHeading}:`, textX, curInstY);
+        curInstY += 4.5 * pxPerMm;
+      }
+      ctx.font = `normal ${ptToPx(secFontPt)}px ${layout.fontFallbackStack}`;
+      block.secondaryLines.forEach((line, idx) => {
+        ctx.fillText(line, textX, curInstY + idx * secLineMm * pxPerMm);
+      });
+    }
     return;
   }
 
@@ -489,12 +532,47 @@ async function drawLayoutBlock(params: {
     ctx.font = `normal ${fontPx}px ${layout.fontFallbackStack}`;
     ctx.textAlign = isRtl ? "right" : "left";
     const textX = isRtl ? x + w - numColPx : x + numColPx;
+    const secFontPx = ptToPx(block.secondaryFontSizePt ?? block.fontSizePt * 0.95);
+    const secLinePx =
+      (block.secondaryLineHeightMm ?? block.lineHeightMm) * pxPerMm;
+    const secSpacingPx = (block.secondarySpacingMm ?? 1) * pxPerMm;
 
-    block.promptLines.forEach((line, idx) => {
-      ctx.fillText(line, textX, y + idx * linePx);
-    });
-
-    let extraY = y + block.promptLines.length * linePx;
+    let extraY = y;
+    if (
+      block.bilingualDisplayOrder === "secondary-first" &&
+      block.secondaryPromptLines &&
+      block.secondaryPromptLines.length > 0
+    ) {
+      ctx.font = `normal ${secFontPx}px ${layout.fontFallbackStack}`;
+      ctx.fillStyle = "#262626";
+      block.secondaryPromptLines.forEach((line) => {
+        ctx.fillText(line, textX, extraY);
+        extraY += secLinePx;
+      });
+      extraY += secSpacingPx;
+      ctx.fillStyle = layout.textColor || "#000000";
+      ctx.font = `normal ${fontPx}px ${layout.fontFallbackStack}`;
+      block.promptLines.forEach((line) => {
+        ctx.fillText(line, textX, extraY);
+        extraY += linePx;
+      });
+    } else {
+      block.promptLines.forEach((line) => {
+        ctx.fillText(line, textX, extraY);
+        extraY += linePx;
+      });
+      if (block.secondaryPromptLines && block.secondaryPromptLines.length > 0) {
+        extraY += secSpacingPx;
+        ctx.font = `normal ${secFontPx}px ${layout.fontFallbackStack}`;
+        ctx.fillStyle = "#262626";
+        block.secondaryPromptLines.forEach((line) => {
+          ctx.fillText(line, textX, extraY);
+          extraY += secLinePx;
+        });
+        ctx.fillStyle = layout.textColor || "#000000";
+        ctx.font = `normal ${fontPx}px ${layout.fontFallbackStack}`;
+      }
+    }
 
     if (block.mathItems && block.mathItems.length > 0) {
       for (const m of block.mathItems) {
@@ -606,9 +684,20 @@ async function drawLayoutBlock(params: {
           ? x + w - numColPx - opt.xOffsetMm * pxPerMm
           : x + numColPx + opt.xOffsetMm * pxPerMm;
         const oy = optBaseY + opt.yOffsetMm * pxPerMm;
+        ctx.font = `normal ${fontPx}px ${layout.fontFallbackStack}`;
+        ctx.fillStyle = layout.textColor || "#000000";
         opt.lines.forEach((l, lIdx) => {
           ctx.fillText(l, ox, oy + lIdx * linePx);
         });
+        if (opt.secondaryLines && opt.secondaryLines.length > 0) {
+          const secOptY = oy + opt.lines.length * linePx + 0.3 * pxPerMm;
+          ctx.font = `normal ${secFontPx}px ${layout.fontFallbackStack}`;
+          ctx.fillStyle = "#404040";
+          opt.secondaryLines.forEach((sl, sIdx) => {
+            ctx.fillText(sl, ox, secOptY + sIdx * secLinePx);
+          });
+          ctx.fillStyle = layout.textColor || "#000000";
+        }
       });
     }
 
@@ -806,6 +895,76 @@ async function drawLayoutBlock(params: {
       const ly = y + i * block.lineSpacingMm * pxPerMm;
       ctx.beginPath();
       ctx.setLineDash([2 * pxPerMm, 1.5 * pxPerMm]);
+      ctx.moveTo(x, ly);
+      ctx.lineTo(x + w, ly);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    return;
+  }
+
+  if (block.kind === "manual-text") {
+    const fontPx = ptToPx(block.fontSizePt);
+    const linePx = block.lineHeightMm * pxPerMm;
+    const styleStr = `${block.italic ? "italic " : ""}${
+      block.bold ? "bold " : "normal "
+    }`;
+    ctx.font = `${styleStr}${fontPx}px ${block.fontFamily || layout.fontFallbackStack}`;
+    ctx.fillStyle = block.color || layout.textColor || "#000000";
+    ctx.textAlign =
+      block.align === "center"
+        ? "center"
+        : block.align === "right"
+        ? "right"
+        : "left";
+    const textX =
+      block.align === "center"
+        ? x + w / 2
+        : block.align === "right"
+        ? x + w - 1 * pxPerMm
+        : x + 1 * pxPerMm;
+
+    block.lines.forEach((line, idx) => {
+      const ly = y + 1 * pxPerMm + idx * linePx;
+      ctx.fillText(line, textX, ly);
+      if (block.underline && line.trim()) {
+        const tw = ctx.measureText(line).width;
+        const ux =
+          block.align === "center"
+            ? textX - tw / 2
+            : block.align === "right"
+            ? textX - tw
+            : textX;
+        ctx.strokeStyle = block.color || layout.textColor || "#000000";
+        ctx.lineWidth = Math.max(0.75, 0.2 * pxPerMm);
+        ctx.beginPath();
+        ctx.moveTo(ux, ly + fontPx * 1.05);
+        ctx.lineTo(ux + tw, ly + fontPx * 1.05);
+        ctx.stroke();
+      }
+    });
+    ctx.fillStyle = layout.textColor || "#000000";
+    return;
+  }
+
+  if (block.kind === "manual-answer-line") {
+    ctx.strokeStyle = "#404040";
+    ctx.lineWidth = Math.max(0.75, block.strokeWidthMm * pxPerMm);
+    if (block.lineStyle === "blank-box") {
+      ctx.strokeRect(x, y, w, block.heightMm * pxPerMm);
+      return;
+    }
+    if (block.lineStyle === "dotted") {
+      ctx.setLineDash([0.8 * pxPerMm, 1.4 * pxPerMm]);
+    } else if (block.lineStyle === "dashed") {
+      ctx.setLineDash([3 * pxPerMm, 1.8 * pxPerMm]);
+    } else {
+      ctx.setLineDash([]);
+    }
+    for (let i = 0; i < block.lineCount; i++) {
+      const ly = y + (i + 1) * block.lineSpacingMm * pxPerMm;
+      if (ly > y + block.heightMm * pxPerMm + 0.5) break;
+      ctx.beginPath();
       ctx.moveTo(x, ly);
       ctx.lineTo(x + w, ly);
       ctx.stroke();

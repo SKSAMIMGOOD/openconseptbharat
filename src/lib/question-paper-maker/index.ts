@@ -8,6 +8,7 @@ export * from "./engines/math/index.ts";
 export * from "./engines/answer-key/index.ts";
 export * from "./engines/sets/index.ts";
 export * from "./engines/transliteration/index.ts";
+export * from "./engines/translation/index.ts";
 export * from "./engines/voice/index.ts";
 export * from "./state/index.ts";
 export * from "./factories/index.ts";

@@ -391,12 +391,25 @@ export function createQuestionSection(
 export function createBlankQuestionPaper(options?: {
   paperLanguage?: LanguageId;
   interfaceLanguage?: LanguageId;
+  deterministicInitialIds?: boolean;
 }): QuestionPaperDocument {
   const paperLang = options?.paperLanguage ?? "en";
   const interfaceLang = options?.interfaceLanguage ?? "en";
+  const det = Boolean(options?.deterministicInitialIds);
+
+  const initialSection = createQuestionSection("mcq", {
+    customTitle: "Section A — Multiple Choice Questions",
+    defaultMarksPerQuestion: 1,
+  });
+  if (det) {
+    initialSection.id = "sec-initial-1";
+    if (initialSection.questions[0]) {
+      initialSection.questions[0].id = "q-initial-1";
+    }
+  }
 
   return {
-    id: createStableId("qpaper"),
+    id: det ? "qpaper-initial-1" : createStableId("qpaper"),
     schemaVersion: QUESTION_PAPER_SCHEMA_VERSION,
     institution: {
       name: "",
@@ -432,12 +445,7 @@ export function createBlankQuestionPaper(options?: {
       manualFullMarks: null,
       passingMarks: null,
     },
-    sections: [
-      createQuestionSection("mcq", {
-        customTitle: "Section A — Multiple Choice Questions",
-        defaultMarksPerQuestion: 1,
-      }),
-    ],
+    sections: [initialSection],
     languageConfig: createDefaultLanguageConfig({
       interfaceLanguage: interfaceLang,
       paperLanguage: paperLang,
@@ -467,6 +475,14 @@ export function cloneQuestionWithNewId(question: QuestionRecord): QuestionRecord
     cloned.attachments = cloned.attachments.map((att) => ({
       ...att,
       id: createStableId("att"),
+    }));
+  }
+
+  if (cloned.manualObjects?.length) {
+    cloned.manualObjects = cloned.manualObjects.map((mo) => ({
+      ...mo,
+      id: createStableId("mo"),
+      questionId: cloned.id,
     }));
   }
 

@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   buildPaperFilename,
   calculatePaperMarks,
+  clearDocumentTranslations,
   cloneQuestionWithNewId,
   cloneSectionWithNewIds,
   composeAnswerKeyDocumentLayout,
@@ -29,6 +30,7 @@ import {
   createQuestionSection,
   createSamplePaperForTemplate,
   createSanskritSamplePaper,
+  createStableId,
   createTamilSamplePaper,
   createTeluguSamplePaper,
   createUniversitySamplePaper,
@@ -42,17 +44,27 @@ import {
   PRINT_INSTRUCTION_TEXT,
   printFromSnapshot,
   serializeProjectToBlob,
+  translateEntirePaper,
+  translateQuestionInDocument,
+  translateSectionInDocument,
   triggerBlobDownload,
+  updateRichContentPrimaryText,
   useQuestionPaperState,
   validateForExport,
   type AnswerKeyLayoutMode,
   type ExportFormat,
+  type LanguageId,
+  type ManualAnswerLineObject,
+  type ManualCanvasObject,
+  type ManualTextBoxObject,
   type QuestionBankItemV1,
   type QuestionPaperDocument,
   type QuestionRecord,
   type QuestionSection,
   type QuestionType,
   type SessionAssetReference,
+  type TranslationProgressInfo,
+  type WorkspaceEditingMode,
 } from "@/lib/question-paper-maker";
 import { WorkspaceHeader } from "./WorkspaceHeader";
 import { PrivacyNotice } from "./PrivacyNotice";
@@ -71,6 +83,7 @@ import { ExportDialog } from "./ExportDialog";
 import { QuestionBankDialog } from "./QuestionBankDialog";
 import { ExamSetsDialog } from "./ExamSetsDialog";
 import type { SamplePaperChoice } from "./ExportToolbar";
+import type { PreviewSelectionTarget } from "./ManualEditingToolbar";
 import { TransliterationProvider } from "./transliteration/TransliterationProvider";
 import { LanguageInputToolbar } from "./transliteration/LanguageInputToolbar";
 
@@ -78,6 +91,9 @@ type PendingConfirmAction =
   | { type: "new-paper" }
   | { type: "load-sample"; sample: SamplePaperChoice }
   | { type: "delete-section"; sectionId: string }
+  | { type: "retranslate-all" }
+  | { type: "clear-translations" }
+  | { type: "reset-all-manual" }
   | {
       type: "import-project";
       document: QuestionPaperDocument;
@@ -139,12 +155,29 @@ export const QuestionPaperWorkspace: React.FC = () => {
       )
   );
   const [isFullscreenPreview, setIsFullscreenPreview] = useState(false);
+  const [leftWidthPct, setLeftWidthPct] = useState<number>(22);
+  const [rightWidthPct, setRightWidthPct] = useState<number>(22);
+  const [leftCollapsed, setLeftCollapsed] = useState<boolean>(false);
+  const [rightCollapsed, setRightCollapsed] = useState<boolean>(false);
+  const [isResizingPanels, setIsResizingPanels] = useState<boolean>(false);
+  const workspaceContainerRef = useRef<HTMLDivElement | null>(null);
   const [pendingConfirm, setPendingConfirm] =
     useState<PendingConfirmAction>(null);
   const [exportDialogFormat, setExportDialogFormat] =
     useState<ExportFormat | null>(null);
   const [isSavingProject, setIsSavingProject] = useState(false);
   const [isPrinting, setIsPrinting] = useState(false);
+  const [isTranslating, setIsTranslating] = useState(false);
+  const [translatingQuestionId, setTranslatingQuestionId] = useState<string | null>(null);
+  const [translatingSectionId, setTranslatingSectionId] = useState<string | null>(null);
+  const [translationProgress, setTranslationProgress] =
+    useState<TranslationProgressInfo | null>(null);
+  const translationAbortRef = useRef<AbortController | null>(null);
+  const [manualInsertScope, setManualInsertScope] = useState<"question" | "page">("question");
+  const [selectedPreviewTarget, setSelectedPreviewTarget] =
+    useState<PreviewSelectionTarget | null>(null);
+  const [editingPreviewTarget, setEditingPreviewTarget] =
+    useState<PreviewSelectionTarget | null>(null);
   const [workspaceNotice, setWorkspaceNotice] = useState<{
     kind: "info" | "error";
     message: string;
@@ -238,7 +271,7 @@ export const QuestionPaperWorkspace: React.FC = () => {
     setExpandedSectionIds(
       new Set(freshDoc.sections[0]?.id ? [freshDoc.sections[0].id] : [])
     );
-  }, [paperDoc.languageConfig.paperLanguage, dispatch]);
+  }, [dispatch]);
 
   const applyLoadSample = useCallback(
     (sampleChoice: SamplePaperChoice) => {
@@ -289,7 +322,7 @@ export const QuestionPaperWorkspace: React.FC = () => {
         new Set(sample.sections[0]?.id ? [sample.sections[0].id] : [])
       );
     },
-    [dispatch]
+    [dispatch, paperDoc.languageConfig.paperLanguage]
   );
 
   const handleSelectTemplate = useCallback(
@@ -429,6 +462,42 @@ export const QuestionPaperWorkspace: React.FC = () => {
             ? `Project loaded with notices: ${pendingConfirm.warnings.join(" ")}`
             : "Project file loaded into temporary browser memory.",
       });
+    } else if (pendingConfirm.type === "retranslate-all") {
+      void executeTranslateEntirePaper("all");
+    } else if (pendingConfirm.type === "clear-translations") {
+      dispatch({
+        type: "APPLY_DOCUMENT_PATCH",
+        updater: (doc) => clearDocumentTranslations(doc),
+      });
+      setWorkspaceNotice({
+        kind: "info",
+        message: "All secondary-language translations removed.",
+      });
+    } else if (pendingConfirm.type === "reset-all-manual") {
+      dispatch({
+        type: "APPLY_DOCUMENT_PATCH",
+        updater: (doc) => ({
+          ...doc,
+          manualPageObjects: [],
+          sections: doc.sections.map((sec) => ({
+            ...sec,
+            questions: sec.questions.map((q) => ({
+              ...q,
+              manualObjects: [],
+              attachments: q.attachments.map((att) => {
+                const { manualRegion: _mr, zIndex: _z, ...rest } = att;
+                return rest;
+              }),
+            })),
+          })),
+        }),
+      });
+      setSelectedPreviewTarget(null);
+      setEditingPreviewTarget(null);
+      setWorkspaceNotice({
+        kind: "info",
+        message: "All manual layout overrides and custom objects cleared.",
+      });
     }
     setPendingConfirm(null);
   }, [
@@ -438,6 +507,666 @@ export const QuestionPaperWorkspace: React.FC = () => {
     dispatch,
     replaceProjectDocument,
   ]);
+
+  const resolveSecondaryLanguage = useCallback((): LanguageId => {
+    const primary = paperDoc.languageConfig.paperLanguage;
+    const configured = paperDoc.languageConfig.bilingual?.secondaryLanguage;
+    if (configured && configured !== primary) return configured;
+    return primary === "hi" ? "en" : "hi";
+  }, [paperDoc.languageConfig]);
+
+  const handleChangeSecondaryLanguage = useCallback(
+    (lang: LanguageId) => {
+      if (lang === paperDoc.languageConfig.paperLanguage) return;
+      const prev = paperDoc.languageConfig.bilingual;
+      dispatch({
+        type: "UPDATE_LANGUAGE_SETTINGS",
+        patch: {
+          bilingual: {
+            enabled: prev?.enabled ?? true,
+            secondaryLanguage: lang,
+            displayOrder: prev?.displayOrder ?? "primary-first",
+            secondaryFontScale: prev?.secondaryFontScale ?? 0.95,
+            secondarySpacingMm: prev?.secondarySpacingMm ?? 1.0,
+          },
+        },
+      });
+    },
+    [dispatch, paperDoc.languageConfig]
+  );
+
+  const executeTranslateEntirePaper = useCallback(
+    async (mode: "all" | "missing-only") => {
+      const sourceLanguage = paperDoc.languageConfig.paperLanguage;
+      const targetLanguage = resolveSecondaryLanguage();
+      translationAbortRef.current?.abort();
+      const controller = new AbortController();
+      translationAbortRef.current = controller;
+      setIsTranslating(true);
+      try {
+        const { updatedDocument, summary } = await translateEntirePaper({
+          document: paperDoc,
+          sourceLanguage,
+          targetLanguage,
+          mode,
+          signal: controller.signal,
+          onProgress: (info) => setTranslationProgress(info),
+        });
+        if (summary.translatedCount > 0) {
+          dispatch({
+            type: "APPLY_DOCUMENT_PATCH",
+            updater: () => ({
+              ...updatedDocument,
+              languageConfig: {
+                ...updatedDocument.languageConfig,
+                bilingual: {
+                  ...updatedDocument.languageConfig.bilingual,
+                  enabled: true,
+                  secondaryLanguage: targetLanguage,
+                },
+              },
+            }),
+          });
+        }
+        if (summary.status === "unsupported") {
+          setWorkspaceNotice({
+            kind: "error",
+            message:
+              summary.unsupportedReason ??
+              "Automatic translation is not supported for this browser or language pair. You can still enter secondary-language text manually.",
+          });
+        } else if (summary.status === "cancelled") {
+          setWorkspaceNotice({
+            kind: "info",
+            message: `Translation cancelled. ${summary.translatedCount} completed fields were preserved.`,
+          });
+        } else {
+          setWorkspaceNotice({
+            kind: "info",
+            message: `Translated ${summary.translatedCount} field(s)${
+              summary.failedCount > 0 ? ` (${summary.failedCount} failed)` : ""
+            }. Please review before printing.`,
+          });
+        }
+      } finally {
+        setIsTranslating(false);
+        translationAbortRef.current = null;
+      }
+    },
+    [dispatch, paperDoc, resolveSecondaryLanguage]
+  );
+
+  const handleRequestTranslateEntirePaper = useCallback(
+    (mode: "all" | "missing-only") => {
+      if (mode === "all") {
+        const hasExisting = paperDoc.sections.some((sec) =>
+          sec.questions.some(
+            (q) =>
+              Boolean(q.prompt.secondaryText?.trim()) ||
+              q.prompt.translationMeta?.status === "manually-edited"
+          )
+        );
+        if (hasExisting) {
+          setPendingConfirm({ type: "retranslate-all" });
+          return;
+        }
+      }
+      void executeTranslateEntirePaper(mode);
+    },
+    [executeTranslateEntirePaper, paperDoc.sections]
+  );
+
+  const handleTranslateQuestion = useCallback(
+    async (sectionId: string, questionId: string) => {
+      const sourceLanguage = paperDoc.languageConfig.paperLanguage;
+      const targetLanguage = resolveSecondaryLanguage();
+      setTranslatingQuestionId(questionId);
+      try {
+        const { updatedDocument, summary } = await translateQuestionInDocument({
+          document: paperDoc,
+          sectionId,
+          questionId,
+          sourceLanguage,
+          targetLanguage,
+          mode: "all",
+        });
+        dispatch({
+          type: "APPLY_DOCUMENT_PATCH",
+          updater: () => ({
+            ...updatedDocument,
+            languageConfig: {
+              ...updatedDocument.languageConfig,
+              bilingual: {
+                ...updatedDocument.languageConfig.bilingual,
+                enabled: true,
+                secondaryLanguage: targetLanguage,
+              },
+            },
+          }),
+        });
+        if (summary.status === "unsupported") {
+          setWorkspaceNotice({
+            kind: "error",
+            message:
+              summary.unsupportedReason ??
+              "Automatic translation is not supported in this browser. Expand the Bilingual panel to enter secondary text manually.",
+          });
+        }
+      } finally {
+        setTranslatingQuestionId(null);
+      }
+    },
+    [dispatch, paperDoc, resolveSecondaryLanguage]
+  );
+
+  const workspaceMode: WorkspaceEditingMode =
+    paperDoc.workspaceMode ?? "automatic";
+
+  const manualObjectsById = useMemo(() => {
+    const map = new Map<string, ManualCanvasObject>();
+    (paperDoc.manualPageObjects ?? []).forEach((mo) => map.set(mo.id, mo));
+    paperDoc.sections.forEach((sec) => {
+      sec.questions.forEach((q) => {
+        (q.manualObjects ?? []).forEach((mo) => map.set(mo.id, mo));
+      });
+    });
+    return map;
+  }, [paperDoc.manualPageObjects, paperDoc.sections]);
+
+  const activeQuestionLocation = useMemo(() => {
+    if (
+      selectedPreviewTarget &&
+      "sectionId" in selectedPreviewTarget &&
+      selectedPreviewTarget.sectionId &&
+      "questionId" in selectedPreviewTarget &&
+      selectedPreviewTarget.questionId
+    ) {
+      return {
+        sectionId: selectedPreviewTarget.sectionId,
+        questionId: selectedPreviewTarget.questionId,
+      };
+    }
+    for (const sec of paperDoc.sections) {
+      for (const q of sec.questions) {
+        if (expandedQuestionIds.has(q.id)) {
+          return { sectionId: sec.id, questionId: q.id };
+        }
+      }
+    }
+    const firstSec = paperDoc.sections[0];
+    const firstQ = firstSec?.questions[0];
+    if (firstSec && firstQ) {
+      return { sectionId: firstSec.id, questionId: firstQ.id };
+    }
+    return null;
+  }, [expandedQuestionIds, paperDoc.sections, selectedPreviewTarget]);
+
+  const handleChangeWorkspaceMode = useCallback(
+    (mode: WorkspaceEditingMode) => {
+      dispatch({
+        type: "APPLY_DOCUMENT_PATCH",
+        updater: (doc) => ({ ...doc, workspaceMode: mode }),
+      });
+      if (mode === "automatic") {
+        setSelectedPreviewTarget(null);
+        setEditingPreviewTarget(null);
+      }
+    },
+    [dispatch, paperDoc.languageConfig.paperLanguage]
+  );
+
+  const handleAddManualObject = useCallback(
+    (kind: "text-box" | "answer-line") => {
+      const targetQ =
+        manualInsertScope === "question" ? activeQuestionLocation : null;
+      const scope: "question" | "page" = targetQ ? "question" : "page";
+      const pageNum = uiState.currentPageIndex + 1;
+      const id = createStableId("mo");
+
+      const newObj: ManualCanvasObject =
+        kind === "text-box"
+          ? ({
+              id,
+              kind: "text-box",
+              scope,
+              questionId: targetQ?.questionId,
+              pageNumber: scope === "page" ? pageNum : undefined,
+              xMm: 10,
+              yMm: 12,
+              widthMm: 60,
+              heightMm: 10,
+              text: "Custom note",
+              fontSizePt: paperDoc.typography.fontSizePt || 11,
+              align: "left",
+              color: paperDoc.typography.textColor || "#000000",
+              zIndex: 4,
+              studentPaperOnly: true,
+            } satisfies ManualTextBoxObject)
+          : ({
+              id,
+              kind: "answer-line",
+              scope,
+              questionId: targetQ?.questionId,
+              pageNumber: scope === "page" ? pageNum : undefined,
+              xMm: 10,
+              yMm: 14,
+              widthMm: 80,
+              heightMm: 16,
+              lineStyle: "solid",
+              lineCount: 2,
+              lineSpacingMm: 7,
+              strokeWidthMm: 0.3,
+              zIndex: 3,
+              studentPaperOnly: true,
+            } satisfies ManualAnswerLineObject);
+
+      dispatch({
+        type: "APPLY_DOCUMENT_PATCH",
+        updater: (doc) => {
+          if (scope === "question" && targetQ) {
+            return {
+              ...doc,
+              sections: doc.sections.map((sec) =>
+                sec.id !== targetQ.sectionId
+                  ? sec
+                  : {
+                      ...sec,
+                      questions: sec.questions.map((q) =>
+                        q.id !== targetQ.questionId
+                          ? q
+                          : {
+                              ...q,
+                              manualObjects: [...(q.manualObjects ?? []), newObj],
+                            }
+                      ),
+                    }
+              ),
+            };
+          }
+          return {
+            ...doc,
+            manualPageObjects: [...(doc.manualPageObjects ?? []), newObj],
+          };
+        },
+      });
+
+      setSelectedPreviewTarget(
+        newObj.kind === "text-box"
+          ? {
+              kind: "manual-text",
+              scope,
+              sectionId: targetQ?.sectionId,
+              questionId: targetQ?.questionId,
+              object: newObj,
+            }
+          : {
+              kind: "manual-answer-line",
+              scope,
+              sectionId: targetQ?.sectionId,
+              questionId: targetQ?.questionId,
+              object: newObj,
+            }
+      );
+    },
+    [
+      activeQuestionLocation,
+      dispatch,
+      manualInsertScope,
+      paperDoc.typography.fontSizePt,
+      paperDoc.typography.textColor,
+      uiState.currentPageIndex,
+    ]
+  );
+
+  const handleCommitImageTransform = useCallback(
+    (
+      sectionId: string,
+      questionId: string,
+      attachmentId: string,
+      region: { xMm: number; yMm: number; widthMm: number; heightMm: number },
+      zIndex?: number
+    ) => {
+      dispatch({
+        type: "UPDATE_QUESTION",
+        sectionId,
+        questionId,
+        updater: (q) => ({
+          ...q,
+          attachments: q.attachments.map((att) =>
+            att.id === attachmentId
+              ? {
+                  ...att,
+                  manualRegion: region,
+                  ...(zIndex !== undefined ? { zIndex } : {}),
+                }
+              : att
+          ),
+        }),
+      });
+      setSelectedPreviewTarget((prev) =>
+        prev?.kind === "image" && prev.attachmentId === attachmentId
+          ? {
+              ...prev,
+              ...region,
+              ...(zIndex !== undefined ? { zIndex } : {}),
+            }
+          : prev
+      );
+    },
+    [dispatch, paperDoc.languageConfig.paperLanguage]
+  );
+
+  const handleCommitManualObjectTransform = useCallback(
+    (
+      scope: "question" | "page",
+      sectionId: string | undefined,
+      questionId: string | undefined,
+      objectId: string,
+      patch: Partial<ManualTextBoxObject> | Partial<ManualAnswerLineObject>
+    ) => {
+      dispatch({
+        type: "APPLY_DOCUMENT_PATCH",
+        updater: (doc) => {
+          if (scope === "question" && sectionId && questionId) {
+            return {
+              ...doc,
+              sections: doc.sections.map((sec) =>
+                sec.id !== sectionId
+                  ? sec
+                  : {
+                      ...sec,
+                      questions: sec.questions.map((q) =>
+                        q.id !== questionId
+                          ? q
+                          : {
+                              ...q,
+                              manualObjects: (q.manualObjects ?? []).map((mo) =>
+                                mo.id === objectId
+                                  ? ({ ...mo, ...patch } as ManualCanvasObject)
+                                  : mo
+                              ),
+                            }
+                      ),
+                    }
+              ),
+            };
+          }
+          return {
+            ...doc,
+            manualPageObjects: (doc.manualPageObjects ?? []).map((mo) =>
+              mo.id === objectId
+                ? ({ ...mo, ...patch } as ManualCanvasObject)
+                : mo
+            ),
+          };
+        },
+      });
+      setSelectedPreviewTarget((prev) => {
+        if (
+          prev &&
+          (prev.kind === "manual-text" || prev.kind === "manual-answer-line") &&
+          prev.object.id === objectId
+        ) {
+          return {
+            ...prev,
+            object: { ...prev.object, ...patch } as typeof prev.object,
+          } as PreviewSelectionTarget;
+        }
+        return prev;
+      });
+    },
+    [dispatch, paperDoc.languageConfig.paperLanguage]
+  );
+
+  const handleCommitDirectTextEdit = useCallback(
+    (target: PreviewSelectionTarget, newText: string) => {
+      setEditingPreviewTarget(null);
+      if (target.kind === "manual-text") {
+        handleCommitManualObjectTransform(
+          target.scope,
+          target.sectionId,
+          target.questionId,
+          target.object.id,
+          { text: newText }
+        );
+        return;
+      }
+      if (target.kind !== "editable-text") return;
+      if (target.fieldKind === "section-title") {
+        dispatch({
+          type: "UPDATE_SECTION",
+          sectionId: target.sectionId,
+          patch: { customTitle: newText },
+        });
+      } else if (
+        target.fieldKind === "question-prompt" &&
+        target.questionId
+      ) {
+        dispatch({
+          type: "UPDATE_QUESTION",
+          sectionId: target.sectionId,
+          questionId: target.questionId,
+          updater: (q) => ({
+            ...q,
+            prompt: updateRichContentPrimaryText(q.prompt, newText),
+          }),
+        });
+      }
+    },
+    [dispatch, handleCommitManualObjectTransform]
+  );
+
+  const handleDuplicateSelectedManualObject = useCallback(() => {
+    if (
+      !selectedPreviewTarget ||
+      (selectedPreviewTarget.kind !== "manual-text" &&
+        selectedPreviewTarget.kind !== "manual-answer-line")
+    ) {
+      return;
+    }
+    const clone: ManualCanvasObject = {
+      ...selectedPreviewTarget.object,
+      id: createStableId("mo"),
+      xMm: selectedPreviewTarget.object.xMm + 4,
+      yMm: selectedPreviewTarget.object.yMm + 4,
+    };
+    const { scope, sectionId, questionId } = selectedPreviewTarget;
+    dispatch({
+      type: "APPLY_DOCUMENT_PATCH",
+      updater: (doc) => {
+        if (scope === "question" && sectionId && questionId) {
+          return {
+            ...doc,
+            sections: doc.sections.map((sec) =>
+              sec.id !== sectionId
+                ? sec
+                : {
+                    ...sec,
+                    questions: sec.questions.map((q) =>
+                      q.id !== questionId
+                        ? q
+                        : { ...q, manualObjects: [...(q.manualObjects ?? []), clone] }
+                    ),
+                  }
+            ),
+          };
+        }
+        return {
+          ...doc,
+          manualPageObjects: [...(doc.manualPageObjects ?? []), clone],
+        };
+      },
+    });
+  }, [dispatch, selectedPreviewTarget]);
+
+  const handleDeleteSelectedManualObject = useCallback(() => {
+    if (
+      !selectedPreviewTarget ||
+      (selectedPreviewTarget.kind !== "manual-text" &&
+        selectedPreviewTarget.kind !== "manual-answer-line")
+    ) {
+      return;
+    }
+    const { scope, sectionId, questionId, object } = selectedPreviewTarget;
+    dispatch({
+      type: "APPLY_DOCUMENT_PATCH",
+      updater: (doc) => {
+        if (scope === "question" && sectionId && questionId) {
+          return {
+            ...doc,
+            sections: doc.sections.map((sec) =>
+              sec.id !== sectionId
+                ? sec
+                : {
+                    ...sec,
+                    questions: sec.questions.map((q) =>
+                      q.id !== questionId
+                        ? q
+                        : {
+                            ...q,
+                            manualObjects: (q.manualObjects ?? []).filter(
+                              (mo) => mo.id !== object.id
+                            ),
+                          }
+                    ),
+                  }
+            ),
+          };
+        }
+        return {
+          ...doc,
+          manualPageObjects: (doc.manualPageObjects ?? []).filter(
+            (mo) => mo.id !== object.id
+          ),
+        };
+      },
+    });
+    setSelectedPreviewTarget(null);
+    setEditingPreviewTarget(null);
+  }, [dispatch, selectedPreviewTarget]);
+
+  useEffect(() => {
+    if (workspaceMode !== "manual" || !selectedPreviewTarget || editingPreviewTarget) {
+      return;
+    }
+    const handleManualKey = (e: KeyboardEvent) => {
+      if (e.isComposing || e.keyCode === 229) return;
+      if (isNativeTextEditingTarget(e.target)) return;
+
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setSelectedPreviewTarget(null);
+        return;
+      }
+
+      if (
+        (e.key === "Delete" || e.key === "Backspace") &&
+        (selectedPreviewTarget.kind === "manual-text" ||
+          selectedPreviewTarget.kind === "manual-answer-line")
+      ) {
+        e.preventDefault();
+        handleDeleteSelectedManualObject();
+        return;
+      }
+
+      const step = e.shiftKey ? 0.5 : 2;
+      let dx = 0;
+      let dy = 0;
+      if (e.key === "ArrowLeft") dx = -step;
+      else if (e.key === "ArrowRight") dx = step;
+      else if (e.key === "ArrowUp") dy = -step;
+      else if (e.key === "ArrowDown") dy = step;
+      else return;
+
+      e.preventDefault();
+      if (selectedPreviewTarget.kind === "image") {
+        handleCommitImageTransform(
+          selectedPreviewTarget.sectionId,
+          selectedPreviewTarget.questionId,
+          selectedPreviewTarget.attachmentId,
+          {
+            xMm: Math.max(0, selectedPreviewTarget.xMm + dx),
+            yMm: Math.max(0, selectedPreviewTarget.yMm + dy),
+            widthMm: selectedPreviewTarget.widthMm,
+            heightMm: selectedPreviewTarget.heightMm,
+          }
+        );
+      } else if (
+        selectedPreviewTarget.kind === "manual-text" ||
+        selectedPreviewTarget.kind === "manual-answer-line"
+      ) {
+        handleCommitManualObjectTransform(
+          selectedPreviewTarget.scope,
+          selectedPreviewTarget.sectionId,
+          selectedPreviewTarget.questionId,
+          selectedPreviewTarget.object.id,
+          {
+            xMm: Math.max(0, selectedPreviewTarget.object.xMm + dx),
+            yMm: Math.max(0, selectedPreviewTarget.object.yMm + dy),
+          }
+        );
+      }
+    };
+    window.addEventListener("keydown", handleManualKey);
+    return () => window.removeEventListener("keydown", handleManualKey);
+  }, [
+    workspaceMode,
+    selectedPreviewTarget,
+    editingPreviewTarget,
+    handleDeleteSelectedManualObject,
+    handleCommitImageTransform,
+    handleCommitManualObjectTransform,
+  ]);
+
+  const handleTranslateSection = useCallback(
+    async (sectionId: string) => {
+      const sourceLanguage = paperDoc.languageConfig.paperLanguage;
+      const targetLanguage = resolveSecondaryLanguage();
+      setTranslatingSectionId(sectionId);
+      try {
+        const { updatedDocument, summary } = await translateSectionInDocument({
+          document: paperDoc,
+          sectionId,
+          sourceLanguage,
+          targetLanguage,
+          mode: "all",
+          onProgress: (info) => setTranslationProgress(info),
+        });
+        if (summary.translatedCount > 0) {
+          dispatch({
+            type: "APPLY_DOCUMENT_PATCH",
+            updater: () => ({
+              ...updatedDocument,
+              languageConfig: {
+                ...updatedDocument.languageConfig,
+                bilingual: {
+                  ...updatedDocument.languageConfig.bilingual,
+                  enabled: true,
+                  secondaryLanguage: targetLanguage,
+                },
+              },
+            }),
+          });
+        }
+        if (summary.status === "unsupported") {
+          setWorkspaceNotice({
+            kind: "error",
+            message:
+              summary.unsupportedReason ??
+              "Automatic translation is not supported in this browser.",
+          });
+        } else {
+          setWorkspaceNotice({
+            kind: "info",
+            message: `Section translated (${summary.translatedCount} fields). Please review before printing.`,
+          });
+        }
+      } finally {
+        setTranslatingSectionId(null);
+      }
+    },
+    [dispatch, paperDoc, resolveSecondaryLanguage]
+  );
 
   const handleSaveProject = useCallback(async () => {
     setIsSavingProject(true);
@@ -606,9 +1335,9 @@ export const QuestionPaperWorkspace: React.FC = () => {
       setIsPrinting(false);
     }
   }, [
-    paperDoc,
-    paperMarks,
-    documentLayout,
+    activePreviewDoc,
+    activePreviewMarks,
+    activePreviewLayout,
     getSessionAssetsMap,
     uiState.currentPageIndex,
   ]);
@@ -639,7 +1368,7 @@ export const QuestionPaperWorkspace: React.FC = () => {
           ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
       });
     },
-    [dispatch]
+    [dispatch, paperDoc.languageConfig.paperLanguage]
   );
 
   const handleToggleQuestionExpand = useCallback((questionId: string) => {
@@ -670,7 +1399,7 @@ export const QuestionPaperWorkspace: React.FC = () => {
     (fromIndex: number, toIndex: number) => {
       dispatch({ type: "REORDER_SECTIONS", fromIndex, toIndex });
     },
-    [dispatch]
+    [dispatch, paperDoc.languageConfig.paperLanguage]
   );
 
   const handleDuplicateSection = useCallback(
@@ -724,7 +1453,7 @@ export const QuestionPaperWorkspace: React.FC = () => {
         history: transactionId ? { transactionId } : undefined,
       });
     },
-    [dispatch]
+    [dispatch, paperDoc.languageConfig.paperLanguage]
   );
 
   const handleAddQuestion = useCallback(
@@ -770,7 +1499,7 @@ export const QuestionPaperWorkspace: React.FC = () => {
         history: transactionId ? { transactionId } : undefined,
       });
     },
-    [dispatch]
+    [dispatch, paperDoc.languageConfig.paperLanguage]
   );
 
   const handleMoveQuestion = useCallback(
@@ -782,7 +1511,7 @@ export const QuestionPaperWorkspace: React.FC = () => {
         toIndex,
       });
     },
-    [dispatch]
+    [dispatch, paperDoc.languageConfig.paperLanguage]
   );
 
   const handleDuplicateQuestion = useCallback(
@@ -816,7 +1545,7 @@ export const QuestionPaperWorkspace: React.FC = () => {
         return next;
       });
     },
-    [dispatch]
+    [dispatch, paperDoc.languageConfig.paperLanguage]
   );
 
   return (
@@ -844,7 +1573,7 @@ export const QuestionPaperWorkspace: React.FC = () => {
           onRedo={() => dispatch({ type: "REDO" })}
         />
 
-        <main className="flex-1 w-full max-w-[1920px] mx-auto px-2.5 sm:px-4 py-2.5 flex flex-col gap-2.5 min-h-0">
+        <main className="flex-1 w-full max-w-[1920px] mx-auto px-2 sm:px-3 py-1.5 flex flex-col gap-1.5 min-h-0">
           <PrivacyNotice />
           {workspaceNotice && (
             <div
@@ -873,17 +1602,39 @@ export const QuestionPaperWorkspace: React.FC = () => {
           sectionCount={paperDoc.sections.length}
         />
 
-        {/* Desktop 3-panel grid (~29% / 44% / 27%) & Mobile/Tablet single active panel */}
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(280px,29%)_minmax(0,44%)_minmax(260px,27%)] gap-3 min-h-0 lg:flex-none lg:h-[clamp(520px,calc(100dvh-13.25rem),920px)] lg:max-h-[clamp(520px,calc(100dvh-13.25rem),920px)]">
+        {/* Desktop 3-panel resizable workspace (~22% / 56% / 22%) & Mobile/Tablet single active panel */}
+        <div
+          ref={workspaceContainerRef}
+          className={`flex flex-col lg:flex-row items-stretch gap-1.5 min-h-0 lg:flex-none lg:h-[calc(100dvh-5.5rem)] lg:min-h-[680px] ${
+            isResizingPanels ? "select-none" : ""
+          }`}
+        >
           {/* Left Panel: Question Editor */}
-          <div
-            className={
-              mobileTab === "questions"
-                ? "block min-h-[540px] lg:min-h-0 lg:min-w-0 lg:h-full overflow-hidden"
-                : "hidden lg:block lg:min-h-0 lg:min-w-0 lg:h-full overflow-hidden"
-            }
-          >
-            <QuestionEditorPanel
+          {leftCollapsed ? (
+            <div className="hidden lg:flex flex-col items-center py-2 px-1 bg-white dark:bg-surface-900 rounded-xl border border-slate-200/90 dark:border-surface-800 shadow-subtle shrink-0">
+              <button
+                type="button"
+                onClick={() => setLeftCollapsed(false)}
+                aria-label="Expand Question Editor panel"
+                title="Expand Question Editor"
+                className="p-1.5 rounded-lg text-surface-600 dark:text-surface-300 hover:bg-surface-100 dark:hover:bg-surface-800 text-xs font-medium"
+              >
+                ›
+              </button>
+              <span className="[writing-mode:vertical-rl] rotate-180 text-[10px] font-semibold uppercase tracking-wider text-surface-400 mt-2">
+                Questions
+              </span>
+            </div>
+          ) : (
+            <div
+              style={{ "--qpm-left-w": `${leftWidthPct}%` } as React.CSSProperties}
+              className={
+                mobileTab === "questions"
+                  ? "block min-h-[540px] lg:min-h-0 lg:h-full lg:w-[var(--qpm-left-w)] lg:min-w-[230px] lg:max-w-[38%] lg:shrink-0 overflow-hidden"
+                  : "hidden lg:block lg:min-h-0 lg:h-full lg:w-[var(--qpm-left-w)] lg:min-w-[230px] lg:max-w-[38%] lg:shrink-0 overflow-hidden"
+              }
+            >
+              <QuestionEditorPanel
               sections={paperDoc.sections}
               paperMarks={paperMarks}
               expandedSectionIds={expandedSectionIds}
@@ -906,15 +1657,71 @@ export const QuestionPaperWorkspace: React.FC = () => {
               onDeleteQuestion={handleDeleteQuestion}
               onBulkReplaceSectionQuestions={handleBulkReplaceSectionQuestions}
               onAddQuestionsToBank={handleAddQuestionsToBank}
+              primaryLanguage={paperDoc.languageConfig.paperLanguage}
+              bilingualConfig={paperDoc.languageConfig.bilingual}
+              translatingQuestionId={translatingQuestionId}
+              translatingSectionId={translatingSectionId}
+              onChangeSecondaryLanguage={handleChangeSecondaryLanguage}
+              onTranslateQuestion={handleTranslateQuestion}
+              onTranslateSection={handleTranslateSection}
             />
-          </div>
+            </div>
+          )}
+
+          {/* Left-Centre Resizable Divider */}
+          {!leftCollapsed && (
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Resize Question Editor panel"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowLeft") {
+                  e.preventDefault();
+                  setLeftWidthPct((p) => Math.max(16, p - 1.5));
+                } else if (e.key === "ArrowRight") {
+                  e.preventDefault();
+                  setLeftWidthPct((p) => Math.min(36, p + 1.5));
+                }
+              }}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                const container = workspaceContainerRef.current;
+                if (!container) return;
+                const totalW = container.getBoundingClientRect().width;
+                if (totalW <= 0) return;
+                const startX = e.clientX;
+                const startPct = leftWidthPct;
+                setIsResizingPanels(true);
+                const onMove = (ev: PointerEvent) => {
+                  const dx = ev.clientX - startX;
+                  const next = Math.max(
+                    16,
+                    Math.min(36, startPct + (dx / totalW) * 100)
+                  );
+                  setLeftWidthPct(Math.round(next * 10) / 10);
+                };
+                const onUp = () => {
+                  setIsResizingPanels(false);
+                  window.removeEventListener("pointermove", onMove);
+                  window.removeEventListener("pointerup", onUp);
+                };
+                window.addEventListener("pointermove", onMove);
+                window.addEventListener("pointerup", onUp);
+              }}
+              className="hidden lg:flex w-1.5 cursor-col-resize items-center justify-center group shrink-0 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded"
+              title="Drag to resize Question Editor"
+            >
+              <div className="w-0.5 h-10 rounded-full bg-slate-300 dark:bg-surface-700 group-hover:bg-indigo-500 transition-colors" />
+            </div>
+          )}
 
           {/* Centre Panel: Live Paper Preview */}
           <div
             className={
               mobileTab === "preview"
-                ? "block min-h-[540px] lg:min-h-0 lg:min-w-0 lg:h-full overflow-hidden"
-                : "hidden lg:block lg:min-h-0 lg:min-w-0 lg:h-full overflow-hidden"
+                ? "block min-h-[540px] lg:flex-1 lg:min-w-0 lg:min-h-0 lg:h-full overflow-hidden"
+                : "hidden lg:block lg:flex-1 lg:min-w-0 lg:min-h-0 lg:h-full overflow-hidden"
             }
           >
             <PaperPreviewPanel
@@ -930,6 +1737,75 @@ export const QuestionPaperWorkspace: React.FC = () => {
               answerKeyMode={answerKeyMode}
               answerKeySummary={activeAnswerKeySummary}
               activeSetLabel={previewSetDoc?.template.setLabel ?? null}
+              workspaceMode={workspaceMode}
+              onChangeWorkspaceMode={handleChangeWorkspaceMode}
+              insertScope={manualInsertScope}
+              hasActiveQuestion={activeQuestionLocation !== null}
+              selectedTarget={selectedPreviewTarget}
+              editingTarget={editingPreviewTarget}
+              manualObjectsById={manualObjectsById}
+              onChangeInsertScope={setManualInsertScope}
+              onAddTextBox={() => handleAddManualObject("text-box")}
+              onAddAnswerLine={() => handleAddManualObject("answer-line")}
+              onRequestResetAllManual={() =>
+                setPendingConfirm({ type: "reset-all-manual" })
+              }
+              onSelectTarget={setSelectedPreviewTarget}
+              onStartDirectTextEdit={setEditingPreviewTarget}
+              onCommitDirectTextEdit={handleCommitDirectTextEdit}
+              onCancelDirectTextEdit={() => setEditingPreviewTarget(null)}
+              onCommitImageTransform={handleCommitImageTransform}
+              onCommitManualObjectTransform={handleCommitManualObjectTransform}
+              onUpdateSelectedImage={(patch) => {
+                if (selectedPreviewTarget?.kind !== "image") return;
+                handleCommitImageTransform(
+                  selectedPreviewTarget.sectionId,
+                  selectedPreviewTarget.questionId,
+                  selectedPreviewTarget.attachmentId,
+                  {
+                    xMm: patch.xMm ?? selectedPreviewTarget.xMm,
+                    yMm: patch.yMm ?? selectedPreviewTarget.yMm,
+                    widthMm: patch.widthMm ?? selectedPreviewTarget.widthMm,
+                    heightMm: patch.heightMm ?? selectedPreviewTarget.heightMm,
+                  },
+                  patch.zIndex
+                );
+              }}
+              onResetSelectedImage={() => {
+                if (selectedPreviewTarget?.kind !== "image") return;
+                dispatch({
+                  type: "UPDATE_QUESTION",
+                  sectionId: selectedPreviewTarget.sectionId,
+                  questionId: selectedPreviewTarget.questionId,
+                  updater: (q) => ({
+                    ...q,
+                    attachments: q.attachments.map((att) => {
+                      if (att.id !== selectedPreviewTarget.attachmentId) return att;
+                      const { manualRegion: _mr, zIndex: _z, ...rest } = att;
+                      return rest;
+                    }),
+                  }),
+                });
+                setSelectedPreviewTarget(null);
+              }}
+              onUpdateSelectedManualObject={(patch) => {
+                if (
+                  !selectedPreviewTarget ||
+                  (selectedPreviewTarget.kind !== "manual-text" &&
+                    selectedPreviewTarget.kind !== "manual-answer-line")
+                ) {
+                  return;
+                }
+                handleCommitManualObjectTransform(
+                  selectedPreviewTarget.scope,
+                  selectedPreviewTarget.sectionId,
+                  selectedPreviewTarget.questionId,
+                  selectedPreviewTarget.object.id,
+                  patch
+                );
+              }}
+              onDuplicateSelectedManualObject={handleDuplicateSelectedManualObject}
+              onDeleteSelectedManualObject={handleDeleteSelectedManualObject}
               onChangeOutputMode={setOutputMode}
               onChangeAnswerKeyMode={setAnswerKeyMode}
               onExitSetPreview={() => setPreviewSetDoc(null)}
@@ -944,18 +1820,99 @@ export const QuestionPaperWorkspace: React.FC = () => {
               onOpenExport={(format) => setExportDialogFormat(format)}
               onPrint={handlePrint}
               isPrinting={isPrinting}
+              leftCollapsed={leftCollapsed}
+              rightCollapsed={rightCollapsed}
+              onToggleLeftCollapse={() => setLeftCollapsed((v) => !v)}
+              onToggleRightCollapse={() => setRightCollapsed((v) => !v)}
+              isLayoutCustomized={
+                leftCollapsed ||
+                rightCollapsed ||
+                leftWidthPct !== 22 ||
+                rightWidthPct !== 22
+              }
+              onResetWorkspaceLayout={() => {
+                setLeftCollapsed(false);
+                setRightCollapsed(false);
+                setLeftWidthPct(22);
+                setRightWidthPct(22);
+              }}
             />
           </div>
 
+          {/* Centre-Right Resizable Divider */}
+          {!rightCollapsed && (
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Resize Exam Settings panel"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowLeft") {
+                  e.preventDefault();
+                  setRightWidthPct((p) => Math.min(36, p + 1.5));
+                } else if (e.key === "ArrowRight") {
+                  e.preventDefault();
+                  setRightWidthPct((p) => Math.max(16, p - 1.5));
+                }
+              }}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                const container = workspaceContainerRef.current;
+                if (!container) return;
+                const totalW = container.getBoundingClientRect().width;
+                if (totalW <= 0) return;
+                const startX = e.clientX;
+                const startPct = rightWidthPct;
+                setIsResizingPanels(true);
+                const onMove = (ev: PointerEvent) => {
+                  const dx = ev.clientX - startX;
+                  const next = Math.max(
+                    16,
+                    Math.min(36, startPct - (dx / totalW) * 100)
+                  );
+                  setRightWidthPct(Math.round(next * 10) / 10);
+                };
+                const onUp = () => {
+                  setIsResizingPanels(false);
+                  window.removeEventListener("pointermove", onMove);
+                  window.removeEventListener("pointerup", onUp);
+                };
+                window.addEventListener("pointermove", onMove);
+                window.addEventListener("pointerup", onUp);
+              }}
+              className="hidden lg:flex w-1.5 cursor-col-resize items-center justify-center group shrink-0 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded"
+              title="Drag to resize Exam Settings"
+            >
+              <div className="w-0.5 h-10 rounded-full bg-slate-300 dark:bg-surface-700 group-hover:bg-indigo-500 transition-colors" />
+            </div>
+          )}
+
           {/* Right Panel: Exam Settings */}
-          <div
-            className={
-              mobileTab === "settings"
-                ? "block min-h-[540px] lg:min-h-0 lg:min-w-0 lg:h-full overflow-hidden"
-                : "hidden lg:block lg:min-h-0 lg:min-w-0 lg:h-full overflow-hidden"
-            }
-          >
-            <ExamSettingsPanel
+          {rightCollapsed ? (
+            <div className="hidden lg:flex flex-col items-center py-2 px-1 bg-white dark:bg-surface-900 rounded-xl border border-slate-200/90 dark:border-surface-800 shadow-subtle shrink-0">
+              <button
+                type="button"
+                onClick={() => setRightCollapsed(false)}
+                aria-label="Expand Exam Settings panel"
+                title="Expand Exam Settings"
+                className="p-1.5 rounded-lg text-surface-600 dark:text-surface-300 hover:bg-surface-100 dark:hover:bg-surface-800 text-xs font-medium"
+              >
+                ‹
+              </button>
+              <span className="[writing-mode:vertical-rl] text-[10px] font-semibold uppercase tracking-wider text-surface-400 mt-2">
+                Settings
+              </span>
+            </div>
+          ) : (
+            <div
+              style={{ "--qpm-right-w": `${rightWidthPct}%` } as React.CSSProperties}
+              className={
+                mobileTab === "settings"
+                  ? "block min-h-[540px] lg:min-h-0 lg:h-full lg:w-[var(--qpm-right-w)] lg:min-w-[230px] lg:max-w-[38%] lg:shrink-0 overflow-hidden"
+                  : "hidden lg:block lg:min-h-0 lg:h-full lg:w-[var(--qpm-right-w)] lg:min-w-[230px] lg:max-w-[38%] lg:shrink-0 overflow-hidden"
+              }
+            >
+              <ExamSettingsPanel
               document={paperDoc}
               paperMarks={paperMarks}
               activeTab={settingsTab}
@@ -1020,8 +1977,16 @@ export const QuestionPaperWorkspace: React.FC = () => {
               }
               onUploadLogo={uploadInstitutionLogo}
               onRemoveLogo={removeInstitutionLogo}
+              isTranslating={isTranslating}
+              translationProgress={translationProgress}
+              onTranslateEntirePaper={handleRequestTranslateEntirePaper}
+              onCancelTranslation={() => translationAbortRef.current?.abort()}
+              onClearAllTranslations={() =>
+                setPendingConfirm({ type: "clear-translations" })
+              }
             />
-          </div>
+            </div>
+          )}
         </div>
       </main>
 
@@ -1034,16 +1999,34 @@ export const QuestionPaperWorkspace: React.FC = () => {
             ? "Delete this section?"
             : pendingConfirm?.type === "import-project"
             ? "Open project and replace current paper?"
+            : pendingConfirm?.type === "retranslate-all"
+            ? "Retranslate entire paper?"
+            : pendingConfirm?.type === "clear-translations"
+            ? "Delete all secondary-language translations?"
+            : pendingConfirm?.type === "reset-all-manual"
+            ? "Reset all manual layout overrides?"
             : "Replace current paper with sample?"
         }
         description={
           pendingConfirm?.type === "delete-section"
             ? "This section contains questions. You can still restore it using Undo."
+            : pendingConfirm?.type === "retranslate-all"
+            ? "Existing translations and manual edits will be overwritten. Use 'Translate Missing' if you want to keep manual edits."
+            : pendingConfirm?.type === "clear-translations"
+            ? "This will permanently remove all secondary-language text from the paper. You can restore it with Undo."
+            : pendingConfirm?.type === "reset-all-manual"
+            ? "This will reset all manually positioned images and remove custom text boxes and answer lines. You can restore them with Undo."
             : "Your current examination content is only stored in temporary browser memory and will be discarded if you continue."
         }
         confirmLabel={
           pendingConfirm?.type === "delete-section"
             ? "Delete Section"
+            : pendingConfirm?.type === "retranslate-all"
+            ? "Retranslate All"
+            : pendingConfirm?.type === "clear-translations"
+            ? "Delete All"
+            : pendingConfirm?.type === "reset-all-manual"
+            ? "Reset All"
             : "Discard & Continue"
         }
         cancelLabel="Cancel"

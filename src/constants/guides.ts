@@ -48,9 +48,108 @@ export interface GuideVisualDiagram {
   badge: string;
 }
 
+export interface GuideVisualGuideConfig {
+  src: string;
+  width: number;
+  height: number;
+  alt: string;
+  heading: string;
+  description?: string;
+  caption?: string;
+  enableFullscreen?: boolean;
+}
+
+export interface GuideTocItem {
+  id: string;
+  label: string;
+}
+
+export interface GuideBeforeYouStart {
+  summary: string;
+  supportedFormats: string[];
+  maxFileSize: string;
+  maxBatch: string;
+  note?: string;
+}
+
+export interface GuideDocumentTypeSettingRow {
+  documentType: string;
+  recommendedApproach: string;
+}
+
+export interface GuidePdfComparison {
+  heading: string;
+  description?: string;
+  original: {
+    title: string;
+    bestFor: string[];
+  };
+  compressed: {
+    title: string;
+    bestFor: string[];
+    note: string;
+  };
+}
+
+export interface GuideTroubleshootingItem {
+  problem: string;
+  solution: string;
+}
+
+export interface GuideRelatedToolLink {
+  id: string;
+  name: string;
+  route: string;
+  description: string;
+}
+
+export interface GuideModeComparison {
+  heading: string;
+  description?: string;
+  leftTitle: string;
+  rightTitle: string;
+  rows: { left: string; right: string }[];
+}
+
+export interface GuidePlatformSection {
+  heading: string;
+  description?: string;
+  steps: { title: string; description: string; bullets?: string[] }[];
+}
+
+export interface GuideBenefitCard {
+  title: string;
+  description: string;
+}
+
+export interface GuideReferenceLink {
+  label: string;
+  url: string;
+}
+
+export interface GuidePrinterSetupSection {
+  heading: string;
+  steps: { title: string; description: string; note?: string }[];
+  paperSizeTable: {
+    rows: { pdfSheet: string; printerPaperSize: string }[];
+    note?: string;
+  };
+  finalChecklist: {
+    heading: string;
+    items: string[];
+    notes: string[];
+  };
+  importantTip: {
+    title: string;
+    description: string;
+  };
+  references: { label: string; url: string }[];
+}
+
 export interface GuideItem {
   slug: string;
   title: string;
+  shortTitle?: string;
   seoTitle: string;
   metaDescription: string;
   primaryKeyword: string;
@@ -58,19 +157,70 @@ export interface GuideItem {
     | "ID Card Printing"
     | "Passport Photos"
     | "Document Processing"
+    | "Document Tools"
+    | "Design Studio"
+    | "Getting Started"
     | "Career Tools"
     | "Education Tools";
+  difficulty?: string;
   readTime: string;
   publishedAt: string;
   updatedAt: string;
   author: string;
   summary: string;
   introduction: string;
+  introductionHeading?: string;
+  introductionParagraphs?: string[];
+  visualGuide?: GuideVisualGuideConfig;
+  visualGuidePlacement?: "after-intro" | "after-specs";
+  printerSetupSection?: GuidePrinterSetupSection;
+  platformGuides?: GuidePlatformSection[];
+  benefits?: {
+    heading: string;
+    items: GuideBenefitCard[];
+  };
+  supportingReferences?: {
+    heading: string;
+    note?: string;
+    links: GuideReferenceLink[];
+  };
+  tableOfContents?: GuideTocItem[];
+  capabilities?: string[];
+  beforeYouStart?: GuideBeforeYouStart;
+  saveReminder?: {
+    heading: string;
+    description: string;
+  };
   keySpecs: GuideKeySpec[];
   steps: GuideStep[];
   commonMistakes: GuideMistake[];
+  modeComparison?: GuideModeComparison;
+  useCases?: {
+    heading: string;
+    description?: string;
+    items: string[];
+  };
+  helpfulTips?: {
+    heading: string;
+    items: string[];
+  };
+  multilingualSupport?: {
+    heading: string;
+    description: string;
+  };
+  documentTypeSettings?: {
+    heading: string;
+    description?: string;
+    rows: GuideDocumentTypeSettingRow[];
+  };
+  pdfComparison?: GuidePdfComparison;
+  troubleshooting?: {
+    heading: string;
+    items: GuideTroubleshootingItem[];
+  };
   faqs: GuideFaq[];
   relatedTool: GuideRelatedTool;
+  relatedToolsList?: GuideRelatedToolLink[];
   relatedGuides: string[]; // slugs
   perspectiveExplanation?: {
     heading: string;
@@ -429,12 +579,25 @@ export const GUIDES: GuideItem[] = [
     category: "Passport Photos",
     readTime: "5 min read",
     publishedAt: "2026-10-25",
-    updatedAt: "2026-11-21",
+    updatedAt: "2026-12-30",
     author: "Print Ready Designs Editorial Team",
     summary:
       "Step-by-step instructions to tile identical passport copies on A4, 4×6, and 5×7 photo sheets with custom spacing, cutting guidelines, and 1:1 scale printer settings.",
     introduction:
       "Commercial photo studios frequently charge premium rates for a set of 8 passport photos, even though a standard 4×6 inch photo print costs only a few rupees at any digital lab or home printer. By tiling your own passport photos onto standard paper sheets with calibrated spacing and cutting guide marks, you can print high-volume batches at a fraction of the cost. Here is how to configure, tile, and print multiple passport photos on A4 and 4×6 inch paper.",
+    visualGuide: {
+      src: "/guides/passport-photo-print-sheet-setup-guide.webp",
+      width: 1491,
+      height: 1055,
+      alt: "Five-step passport photo printing guide showing how to arrange photos on a print sheet, download a PDF, open the print dialog, access printer properties and select the correct A4 or 4×6 paper size.",
+      heading: "Visual Print Sheet Setup Guide",
+      description:
+        "Follow this five-step visual guide to arrange your passport photos on a print sheet, download the PDF and configure your printer for accurate physical photo dimensions.",
+      caption:
+        "Match your downloaded PDF sheet size with your printer paper size and print at 100% scale for accurate photo dimensions.",
+      enableFullscreen: true,
+    },
+    visualGuidePlacement: "after-specs",
     keySpecs: [
       { label: "4×6 Inch Sheet Capacity", value: "6 to 8 photos (35 × 45 mm) comfortably with cutting margins" },
       { label: "A4 Sheet Capacity", value: "30 to 35 photos in an optimized 5×7 grid" },
@@ -480,6 +643,76 @@ export const GUIDES: GuideItem[] = [
         tip: "If your print dialog shows 'Fit to Page' or 'Scale to Fit Media', turn it off immediately to avoid shrunken photos.",
       },
     ],
+    printerSetupSection: {
+      heading: "How to Configure Your Printer After Downloading the PDF",
+      steps: [
+        {
+          title: "Step 1 — Arrange Photos on a Print Sheet",
+          description:
+            "After preparing your cropped passport photograph, use the Arrange on Print Sheet option where available. Select your required sheet format and review the photo arrangement, or open the Free Multiple Photo Maker and upload your prepared photograph.",
+        },
+        {
+          title: "Step 2 — Download the PDF",
+          description:
+            "Check the selected paper size and photo layout, then click Download PDF to save the print-ready sheet. Remember which paper format you selected.",
+        },
+        {
+          title: "Step 3 — Open the PDF and Select Print",
+          description:
+            "Open the downloaded PDF in Adobe Acrobat Reader or another compatible PDF viewer. Click the Print icon or press Ctrl + P on Windows, and select your actual physical printer.",
+        },
+        {
+          title: "Step 4 — Open Printer Properties",
+          description:
+            "From the print dialog, open Properties, Preferences or Page Setup, depending on your printer and PDF viewer. If available, open the Advanced settings to access paper size and output configuration.",
+          note: "The provided instructional image uses Microsoft Print to PDF as a settings demonstration. Users who want physical prints must select their connected physical printer instead. Printer settings and menu names may vary by manufacturer, operating system and driver version.",
+        },
+        {
+          title: "Step 5 — Select the Correct Paper Size",
+          description:
+            "Choose the paper size that matches the downloaded PDF and the physical paper loaded into the printer.",
+          note: "Some printer drivers may label 4×6 paper as North America 4×6 or Photo 4×6.",
+        },
+      ],
+      paperSizeTable: {
+        rows: [
+          { pdfSheet: "A4", printerPaperSize: "A4 — 210 × 297 mm" },
+          { pdfSheet: "4×6 inch", printerPaperSize: "4×6 inch — 101.6 × 152.4 mm" },
+        ],
+        note: "Only paper sizes supported by the Multiple Photo Maker (A4 and 4×6 inch) are listed above.",
+      },
+      finalChecklist: {
+        heading: "Final Printing Check",
+        items: [
+          "The correct physical printer is selected.",
+          "The PDF page size matches the loaded paper.",
+          "Paper orientation is correct.",
+          "Actual Size or 100% scaling is selected.",
+          "Fit to Page and automatic shrinking are disabled.",
+          "The selected media type matches the paper being used.",
+          "The print preview does not show clipped photographs.",
+        ],
+        notes: [
+          "If borderless printing automatically enlarges the image, disable that enlargement where supported.",
+          "Print one test sheet and measure an individual photograph using a ruler before printing multiple copies.",
+        ],
+      },
+      importantTip: {
+        title: "Always Match Your Paper Size",
+        description:
+          "If you download a 4×6 inch PDF, select 4×6 inch paper in your printer settings. If you download an A4 PDF, select A4 paper. Use Actual Size or 100% scaling to prevent unwanted enlargement or shrinking of your photographs.",
+      },
+      references: [
+        {
+          label: "Adobe Acrobat Help — Set up and print PDFs (Page size & scaling)",
+          url: "https://helpx.adobe.com/acrobat/desktop/print-documents/set-up-and-print-pdfs/page-size.html",
+        },
+        {
+          label: "Adobe Reader Help — Print PDFs",
+          url: "https://helpx.adobe.com/uk/reader/desktop/print-pdfs.html",
+        },
+      ],
+    },
     commonMistakes: [
       {
         mistake: "Allowing printer driver to scale or shrink the sheet",
@@ -492,6 +725,18 @@ export const GUIDES: GuideItem[] = [
       {
         mistake: "Placing photos right against the outer sheet edge",
         fix: "Most consumer inkjet printers cannot print right to the edge without borderless mode. Leave at least 5 mm of outer margin to prevent edge clipping.",
+      },
+      {
+        mistake: "Selecting the Wrong Printer Paper Size",
+        fix: "Match the downloaded PDF dimensions, printer paper settings and physical paper.",
+      },
+      {
+        mistake: "Selecting a Virtual Printer",
+        fix: "Choose your connected physical printer instead of Microsoft Print to PDF when printing photographs on physical paper.",
+      },
+      {
+        mistake: "Borderless Printing Enlarges the Photographs",
+        fix: "Disable automatic expansion where possible and verify the physical photograph dimensions using a test print.",
       },
     ],
     faqs: [
@@ -514,6 +759,21 @@ export const GUIDES: GuideItem[] = [
         question: "Can I tile mixed photos of different family members on one sheet?",
         answer:
           "Our Multiple Photo Maker tiles identical copies. To combine photos of different family members onto one A4 sheet, use our Free Document Studio workspace.",
+      },
+      {
+        question: "Why are my printed passport photos the wrong size?",
+        answer:
+          "Check whether the printer is using automatic scaling or an incorrect paper size. Match the downloaded PDF sheet size and select Actual Size or 100% scaling. Measure a test print to verify the result.",
+      },
+      {
+        question: "What paper size should I select for a 4×6 PDF?",
+        answer:
+          "Select 4×6 inch photo paper in your printer settings and load matching physical paper into the printer.",
+      },
+      {
+        question: "Why does my printer ask me to save another PDF instead of printing?",
+        answer:
+          "You may have selected Microsoft Print to PDF or another virtual printer. Select your connected physical printer instead.",
       },
     ],
     relatedTool: {
@@ -986,9 +1246,9 @@ export const GUIDES: GuideItem[] = [
       },
       {
         stepNumber: 4,
-        title: "Choose a Template & Export PDF",
+        title: "Translate (Optional), Adjust Layout & Export PDF",
         description:
-          "Pick from Classic School, Compact Exam, University, Kids Worksheet, Coaching Test, or Modern Exam, review the live paginated preview, and download print-ready PDF, PNG, JPG, ZIP, or an editable .qpaper project file.",
+          "Optionally enable Bilingual Mode in Language settings for on-device translation (where supported by your browser) or manual secondary-language editing, switch to Manual Edit to drag images or add text boxes/answer lines, inspect in Fit Page or Fullscreen, and export PDF, PNG, JPG, ZIP, or .qpaper.",
       },
     ],
     commonMistakes: [
@@ -1020,6 +1280,16 @@ export const GUIDES: GuideItem[] = [
         question: "Is there any limit on the number of questions or pages?",
         answer:
           "No artificial limit is enforced. The pagination engine flows multi-page papers cleanly across A4, A5, A3, Letter, and Legal paper sizes.",
+      },
+      {
+        question: "How does automatic bilingual translation work?",
+        answer:
+          "In the Language tab, enable Bilingual Question Paper and choose a secondary language. In browsers supporting the on-device Translator API for your language pair, you can translate individual questions, sections, or the full paper locally without uploading questions; in other browsers, you can still enter and edit secondary-language text manually.",
+      },
+      {
+        question: "How do I move images, add answer lines, or view fullscreen?",
+        answer:
+          "Use the Auto Layout / Manual Edit toggle in the preview header to drag and resize images, double-click text to edit inline, or insert custom text boxes and answer lines. Use Fit Page, Fit Width, or Fullscreen to inspect the full page before printing or downloading.",
       },
     ],
     relatedTool: {
@@ -1606,52 +1876,144 @@ export const GUIDES: GuideItem[] = [
   },
   {
     slug: "design-school-college-project-front-page",
-    title: "How to Design a School or College Project Cover Page (A4)",
-    seoTitle: "How to Design a School & College Project Cover Page (A4 PDF) | Print Ready Designs",
+    title: "How to Create a School & College Project Cover Page Online",
+    shortTitle: "School & College Project Cover Maker — Step-by-Step Guide",
+    seoTitle: "How to Create a School Project Cover Page | Step-by-Step Guide | Print Ready Designs",
     metaDescription:
-      "Create A4 school project front pages, college assignment covers, and practical file title sheets in 15 languages with Quick Edit, borders, logos, and PDF download.",
-    primaryKeyword: "how to design school project cover page",
-    category: "Education Tools",
-    readTime: "4 min read",
+      "Learn to create school project front pages and college assignment covers using free editable templates, custom borders, photos and PDF export.",
+    primaryKeyword: "how to create a school project cover page online",
+    category: "Design Studio",
+    difficulty: "Beginner Friendly",
+    readTime: "3–5 min read",
     publishedAt: "2026-12-27",
-    updatedAt: "2026-12-27",
+    updatedAt: "2026-12-30",
     author: "Print Ready Designs Editorial Team",
     summary:
-      "Build clean A4 project front pages and practical file covers with 16 templates, 15-language typing, Quick Edit form sync, Ink Saver Mode, and 1:1 A4 PDF export.",
+      "Learn how to create professional school project front pages, college assignment covers and practical file title pages using editable templates, custom text, borders, images and creative design elements.",
     introduction:
-      "Whether you are submitting a school science project, a college practical file, or a university assignment, a neat A4 front page sets the tone for your report. With Quick Edit and 16 ready-made templates, you can format your institution header, topic, and student details in minutes without losing text when switching styles.",
+      "Create professional school project front pages, college assignment covers, practical file title pages and academic report covers in minutes using the Free School & College Project Cover Maker from Print Ready Designs. Choose from ready-made templates or start with a blank canvas, personalize student details, institution names, school logos, photographs, decorative borders, shapes and creative text effects, and export in your preferred format for printing, submission or sharing.",
+    introductionParagraphs: [
+      "Create professional school project front pages, college assignment covers, practical file title pages and academic report covers in minutes using the Free School & College Project Cover Maker from Print Ready Designs.",
+      "Choose from ready-made templates or start with a blank canvas. Personalize your project cover with student details, institution names, school logos, photographs, decorative borders, shapes and creative text effects.",
+      "Use Quick Edit for fast customization or Advanced Design for greater control over individual design elements. Once your design is complete, export it in your preferred format for printing, submission or sharing. No design experience is required.",
+    ],
+    visualGuide: {
+      src: "/guides/school-college-project-cover-maker-guide.webp",
+      width: 1055,
+      height: 1491,
+      alt: "Eight-step visual guide showing how to create a school and college project cover page using Print Ready Designs, including template selection, Quick Edit, Advanced Design, image uploads, element arrangement, border customization and PDF or image export.",
+      heading: "Visual Step-by-Step Guide",
+      description:
+        "Follow this eight-step visual guide to create, customize and download your school or college project cover page.",
+      caption: "Create a personalized school or college project cover page in eight easy steps.",
+      enableFullscreen: true,
+    },
     keySpecs: [
       { label: "Standard Size", value: "ISO A4 Portrait (210 × 297 mm) with safe binding margins" },
       { label: "Templates", value: "16 editable A4 templates across school & college themes" },
-      { label: "Languages", value: "15 languages with offline phonetic typing" },
-      { label: "Print Modes", value: "Full-color or Ink Saver Mode + 1:1 A4 PDF" },
+      { label: "Languages", value: "15 languages including English, Bengali & Hindi" },
+      { label: "Export Formats", value: "PDF, PNG & JPG with Ink Saver Mode option" },
     ],
     steps: [
       {
         stepNumber: 1,
-        title: "Choose a Project Cover Template",
+        title: "Start Designing",
         description:
-          "Open Project Cover Maker and pick one of 16 A4 templates suited for school, science, mathematics, geography, computer science, or formal university submissions.",
+          "Open the Free School & College Project Cover Maker and click Start Designing to launch the design workspace. You can also browse the available ready-made templates before starting.",
       },
       {
         stepNumber: 2,
-        title: "Fill Quick Edit Details",
+        title: "Choose a Template",
         description:
-          "Enter your school or college name, academic session, subject, project topic, student name, class, roll number, and teacher submission details.",
+          "Select a suitable ready-made project cover template according to your subject, institution or design preference, or start with a blank canvas for a completely customized design. Use the available page-size options according to your requirements.",
       },
       {
         stepNumber: 3,
-        title: "Add Logo, Photo & Language Styling",
+        title: "Quick Edit or Advanced Design",
         description:
-          "Upload your school emblem or student photo into the placeholders, switch among 15 supported languages if needed, or customize curved headings and borders in Advanced Design.",
+          "Choose Quick Edit to quickly enter student information, institution details, subject, project title and other available fields using a simple form, or switch to Advanced Design to customize individual text layers, borders, shapes, images and decorative elements with greater flexibility.",
       },
       {
         stepNumber: 4,
-        title: "Export 1:1 A4 PDF or PNG",
+        title: "Use Objects, Elements & Text Effects",
         description:
-          "Optionally toggle Ink Saver Mode for black-and-white printing, then download an exact 210 × 297 mm A4 PDF or high-resolution PNG.",
+          "Customize your project cover using the available Design Studio tools. Add text and headings, banners, photo frames, shapes and icons, decorative elements, and straight, curved, circular, wave or other available text effects in suitable colors and styles.",
+      },
+      {
+        stepNumber: 5,
+        title: "Upload Your Image",
+        description:
+          "Upload your school or college logo, student photograph or another relevant design image. Select the image and use Image Properties to choose supported shapes—such as original, rounded or square—and adjust image size, crop and position.",
+      },
+      {
+        stepNumber: 6,
+        title: "Drag & Arrange",
+        description:
+          "Select and drag individual design elements directly on the canvas. Move text, images, shapes, logos and decorative objects until the layout matches your requirements, maintaining suitable spacing so all important information remains readable.",
+      },
+      {
+        stepNumber: 7,
+        title: "Edit Text & Borders",
+        description:
+          "Manually customize text fields including school or college name, project title, subject, student name, class or semester, section, roll number, registration number, teacher or supervisor name, and academic session. Select a border preset (single, double, triple, rounded, dashed or dotted) and adjust text styles, colors and decorative properties.",
+      },
+      {
+        stepNumber: 8,
+        title: "Download in Your Preferred Format",
+        description:
+          "Review your completed project cover and verify that all student and institution details are correct. Open the Download / Export panel, select PDF (for printing and academic submissions), PNG (for high-quality digital images) or JPG (for general image sharing), choose an available quality setting and click Export.",
       },
     ],
+    modeComparison: {
+      heading: "Quick Edit vs Advanced Design",
+      description:
+        "Both modes use the existing Design Studio functionality, letting you switch seamlessly between fast form-based entry and full canvas control.",
+      leftTitle: "Quick Edit",
+      rightTitle: "Advanced Design",
+      rows: [
+        { left: "Fast form-based customization", right: "Individual element customization" },
+        { left: "Suitable for beginners", right: "Suitable for detailed designs" },
+        { left: "Enter student and school details", right: "Add and rearrange objects" },
+        { left: "Quickly personalize templates", right: "Customize text effects and borders" },
+        { left: "Minimal manual adjustments", right: "Greater creative flexibility" },
+      ],
+    },
+    useCases: {
+      heading: "Supported Project Cover Types",
+      description: "Choose a suitable template or customize your own design for any academic submission:",
+      items: [
+        "School project front pages",
+        "College assignment cover pages",
+        "Practical file covers",
+        "Laboratory record covers",
+        "Science project covers",
+        "Mathematics project covers",
+        "Geography project covers",
+        "Computer science project covers",
+        "Academic report covers",
+        "Thesis and university assignment covers",
+      ],
+    },
+    helpfulTips: {
+      heading: "Helpful Design & Printing Tips",
+      items: [
+        "Choose a template that matches your subject.",
+        "Keep the project title prominent and readable.",
+        "Use consistent fonts and colors.",
+        "Avoid overcrowding the cover page.",
+        "Use clear school logos and photographs.",
+        "Maintain adequate margins for printing and binding.",
+        "Use Ink Saver Mode when suitable for monochrome printing.",
+        "Preview the completed design before downloading.",
+        "Choose PDF for standard print-ready output.",
+        "Download your completed design before closing or refreshing the page.",
+      ],
+    },
+    multilingualSupport: {
+      heading: "Multilingual Design Support",
+      description:
+        "The Project Cover Maker supports multilingual design and typing options across 15 supported languages—including English, Bengali, Hindi and other Indian languages—with offline phonetic typing directly inside the workspace.",
+    },
     commonMistakes: [
       {
         mistake: "Printing with Shrink-to-Fit enabled",
@@ -1668,31 +2030,104 @@ export const GUIDES: GuideItem[] = [
     ],
     faqs: [
       {
-        question: "Will switching templates erase my student details?",
+        question: "Is the School & College Project Cover Maker free?",
         answer:
-          "No. Quick Edit preserves your institution, subject, topic, student details, and uploaded images when switching templates.",
+          "Yes. The tool provides free access to available project cover templates, editing features and supported export options.",
       },
       {
-        question: "Can I create project covers in Bengali, Hindi, or other Indian languages?",
+        question: "Can I create an A4 project cover page?",
         answer:
-          "Yes. Both Design Language and Typing Language support 15 languages with offline phonetic typing.",
+          "Yes. The ready-made project cover templates are designed for standard A4 portrait dimensions of 210 × 297 mm. Other canvas sizes can be used where supported by the existing Design Studio.",
       },
       {
-        question: "What paper size do Project Cover Maker exports use?",
+        question: "Can I create my own project cover design?",
         answer:
-          "All 16 project cover templates are calibrated to standard ISO A4 portrait dimensions (210 × 297 mm) with 1:1 PDF scaling.",
+          "Yes. You can customize an existing template or start with a blank canvas.",
+      },
+      {
+        question: "Can I add my school logo and student photograph?",
+        answer:
+          "Yes. Use the image upload controls to insert photographs and logos, then adjust their appearance using the available image properties.",
+      },
+      {
+        question: "Can I manually edit text and design elements?",
+        answer:
+          "Yes. Advanced Design provides controls for selecting, editing, dragging and arranging individual design elements.",
+      },
+      {
+        question: "Can I change the project cover border?",
+        answer:
+          "Yes. Choose from the available border presets and customize supported border properties.",
+      },
+      {
+        question: "Can I create project covers in Bengali or Hindi?",
+        answer:
+          "Yes. The multilingual design and typing options support Bengali, Hindi, English and other available languages across 15 supported languages.",
+      },
+      {
+        question: "What file formats can I download?",
+        answer:
+          "The existing Design Studio supports PDF, PNG and JPG export options with selectable quality settings.",
+      },
+      {
+        question: "Can I print my project cover?",
+        answer:
+          "Yes. Download the completed design as a print-ready PDF and print it using the appropriate paper size and print settings.",
+      },
+      {
+        question: "Can I change templates without entering my details again?",
+        answer:
+          "Yes. The Quick Edit workflow preserves your entered student and institution information during compatible template changes.",
+      },
+      {
+        question: "Are my uploaded photographs stored on a server?",
+        answer:
+          "The existing tool processes uploaded design images locally in the browser without uploading your design photos to a processing server.",
       },
     ],
     relatedTool: {
       id: "project-cover-maker",
       name: "Free School & College Project Cover Maker",
       route: "/tools/project-cover-maker",
-      description: "Design A4 school and college project covers in 15 languages with PDF/PNG export.",
+      description: "Design A4 school and college project covers in 15 languages with PDF, PNG & JPG export.",
       badge: "A4 Print Ready",
     },
+    relatedToolsList: [
+      {
+        id: "design-studio",
+        name: "Free Design Studio",
+        route: "/tools/design-studio",
+        description: "Full-featured canvas editor for cards, covers, certificates, and custom print layouts.",
+      },
+      {
+        id: "question-paper-maker",
+        name: "Question Paper Maker",
+        route: "/question-paper-maker",
+        description: "Create formatted exam and test papers in 15 languages with answer keys.",
+      },
+      {
+        id: "resume-maker",
+        name: "Resume & CV Maker",
+        route: "/tools/resume-maker",
+        description: "Build clean, ATS-friendly resumes with instant PDF export.",
+      },
+      {
+        id: "image-resizer-compressor",
+        name: "Image Resize & Compressor",
+        route: "/tools/image-resizer-compressor",
+        description: "Resize and compress logos, photos, and signatures to exact dimensions.",
+      },
+      {
+        id: "raw-image-to-pdf",
+        name: "WhatsApp Image to Clean PDF Converter",
+        route: "/tools/whatsapp-image-to-clean-pdf",
+        description: "Crop, straighten, enhance, and combine WhatsApp document photos into a clean PDF.",
+      },
+    ],
     relatedGuides: [
       "how-to-make-question-paper-online-free",
       "create-company-school-letterhead-online",
+      "whatsapp-image-to-clean-pdf",
     ],
   },
   {
@@ -1784,6 +2219,697 @@ export const GUIDES: GuideItem[] = [
     relatedGuides: [
       "crop-aadhaar-card-pvc-printing",
       "create-company-school-letterhead-online",
+    ],
+  },
+  {
+    slug: "whatsapp-image-to-clean-pdf",
+    title: "How to Convert WhatsApp Images to Clean, Printable PDF Online",
+    shortTitle: "WhatsApp Image to Clean PDF — Step-by-Step Guide",
+    seoTitle: "How to Convert WhatsApp Images to Clean PDF | Step-by-Step Guide | Print Ready Designs",
+    metaDescription:
+      "Learn to convert WhatsApp images into clean PDFs. Crop, straighten, enhance and combine document photos with this free step-by-step online guide.",
+    primaryKeyword: "how to convert whatsapp images to clean pdf",
+    category: "Document Tools",
+    difficulty: "Beginner Friendly",
+    readTime: "5–7 min read",
+    publishedAt: "2026-12-30",
+    updatedAt: "2026-12-30",
+    author: "Print Ready Designs Editorial Team",
+    summary:
+      "Learn how to convert WhatsApp document photos, handwritten notes, bills and receipts into clean, straightened and printable PDFs using free browser-based tools.",
+    introduction:
+      "Have you ever received important documents, handwritten notes, school assignments, bills or receipts through WhatsApp, only to discover that the photos are tilted, dark or difficult to print? Ordinary image-to-PDF converters often place photographs directly onto PDF pages without correcting perspective, removing unwanted backgrounds or improving readability. The Free WhatsApp Image to Clean PDF Converter from Print Ready Designs helps you crop, straighten, enhance and organize document images before converting them into a printable A4 PDF directly inside your browser.",
+    introductionParagraphs: [
+      "Have you ever received important documents, handwritten notes, school assignments, bills or receipts through WhatsApp, only to discover that the photos are tilted, dark or difficult to print?",
+      "Ordinary image-to-PDF converters often place photographs directly onto PDF pages without correcting perspective, removing unwanted backgrounds or improving readability.",
+      "The Free WhatsApp Image to Clean PDF Converter from Print Ready Designs helps you crop, straighten, enhance and organize document images before converting them into a printable A4 PDF.",
+      "The entire document-processing workflow takes place directly inside your browser, without uploading your document images to a processing server. You can use saved WhatsApp images, photographs from your gallery or live images captured using a supported device camera.",
+    ],
+    visualGuide: {
+      src: "/guides/whatsapp-image-to-clean-pdf-guide.webp",
+      width: 1448,
+      height: 1086,
+      alt: "Six-step visual guide to converting WhatsApp images into clean PDFs using Print Ready Designs, including uploading, cropping, enhancing and downloading documents.",
+      heading: "Visual Step-by-Step Guide",
+      description:
+        "Follow this visual guide to upload, crop, straighten, enhance and convert WhatsApp document images into a clean, printable PDF.",
+      caption: "From raw WhatsApp document photos to a clean, printable PDF in six easy steps.",
+      enableFullscreen: true,
+    },
+    tableOfContents: [
+      { id: "visual-step-by-step-guide", label: "Visual Step-by-Step Guide" },
+      { id: "what-you-can-do", label: "What You Can Do With This Tool" },
+      { id: "before-you-get-started", label: "Before You Get Started" },
+      { id: "step-by-step-instructions", label: "Step-by-Step Instructions" },
+      { id: "best-settings-document-types", label: "Best Settings for Different Document Types" },
+      { id: "original-vs-compressed-pdf", label: "Original PDF vs Compressed PDF" },
+      { id: "common-problems-solutions", label: "Common Problems and Solutions" },
+      { id: "privacy-and-security", label: "Privacy and Security" },
+      { id: "frequently-asked-questions", label: "Frequently Asked Questions" },
+    ],
+    capabilities: [
+      "Convert up to 20 document images into one PDF.",
+      "Straighten tilted or uneven document photographs.",
+      "Crop unwanted surrounding backgrounds.",
+      "Correct perspective using adjustable crop handles.",
+      "Improve brightness, contrast and document readability.",
+      "Apply filters and document enhancement settings.",
+      "Erase unwanted marks.",
+      "Highlight important information.",
+      "Add text, images, signatures and watermarks.",
+      "Reorder PDF pages.",
+      "Download original or compressed PDFs.",
+      "Print documents directly.",
+      "Share PDF files through supported applications.",
+    ],
+    beforeYouStart: {
+      summary:
+        "Save the document images from WhatsApp to your device, or keep your camera ready if you want to capture a physical document.",
+      supportedFormats: ["JPG / JPEG", "PNG", "WebP"],
+      maxFileSize: "20 MB per image",
+      maxBatch: "20 images per PDF",
+      note: "No account registration or software installation is required.",
+    },
+    keySpecs: [
+      { label: "Supported Formats", value: "JPG / JPEG, PNG, WebP" },
+      { label: "Maximum File Size", value: "20 MB per image" },
+      { label: "Maximum Batch", value: "20 images per PDF" },
+      { label: "Paper Output", value: "A4, A5, Letter & Legal PDF" },
+      { label: "Account Required", value: "None — 100% free in browser" },
+      { label: "Processing Location", value: "Local browser memory (no image upload)" },
+    ],
+    steps: [
+      {
+        stepNumber: 1,
+        title: "Upload Images or Capture Documents",
+        description:
+          "Open the Free WhatsApp Image to Clean PDF Converter. Click Select Image Files to choose saved WhatsApp images, downloaded photos, gallery pictures or scanned documents from your device, or click Open Camera to capture a physical document directly using your mobile camera or supported desktop webcam. You can also drag and drop supported image files into the upload area on compatible devices.",
+        tip: "For better results, capture the complete document under good lighting and avoid unnecessary shadows.",
+      },
+      {
+        stepNumber: 2,
+        title: "Resume Cropping",
+        description:
+          "After uploading your images, the selected documents appear in the page collection. Review the uploaded pages before proceeding. If the cropping process is paused, click Resume Cropping to continue and open the selected document in its cropping workspace. If the cropping workspace opens automatically, continue directly to the next step.",
+      },
+      {
+        stepNumber: 3,
+        title: "Crop and Straighten the Document",
+        description:
+          "Use the interactive perspective cropping handles—four corner handles and four edge midpoint handles—to position the selection around the actual edges of your document. This removes unwanted backgrounds and straightens tilted or angled photographs. Once satisfied, click Apply Crop and repeat for remaining pages, or use Keep Original if a document is already properly aligned.",
+      },
+      {
+        stepNumber: 4,
+        title: "Open the Enhancement Workspace",
+        description:
+          "After completing the cropping process, your documents appear in the final editing workspace. Click Enhance & Annotate to access the document editing tools. If you need to adjust the framing of any page, use Re-crop Pages before exporting. The enhancement workspace lets you improve document appearance without permanently modifying your original source files.",
+      },
+      {
+        stepNumber: 5,
+        title: "Enhance and Annotate Your Documents",
+        description:
+          "Use Enhance to adjust brightness, contrast and sharpness, Filter to apply readability presets, Eraser to remove unwanted marks, Highlighter to mark important dates or text, Add Text to insert labels, Image / Sign to add signatures or stamps, and Watermark to add a custom watermark. Review every page after applying changes and click Done to return to the final editing workspace.",
+        tip: "For handwritten notes, avoid excessive contrast or aggressive filters because they may make faint handwriting difficult to read.",
+      },
+      {
+        stepNumber: 6,
+        title: "Download, Print or Share Your PDF",
+        description:
+          "Arrange your document pages in the correct sequence and open the Print & Export Studio. Choose Download Original PDF when retaining document detail and quality is your priority, Download Compressed PDF for smaller files suitable for sharing or web uploads, Print Document to open the browser print dialog, or Share PDF via WhatsApp / Apps on supported devices. If direct sharing is unavailable, download the PDF and share it manually.",
+      },
+    ],
+    saveReminder: {
+      heading: "Important: Save Before Closing",
+      description:
+        "Your document images and editing data are processed in temporary browser memory. Download or share your completed PDF before refreshing the page or closing the browser tab, as unsaved work may be lost because document-processing data is not permanently stored on a processing server.",
+    },
+    documentTypeSettings: {
+      heading: "Best Settings for Different Document Types",
+      description:
+        "Use moderate adjustments tailored to each document category. Enhancement improves visibility of existing details, though it cannot reconstruct missing or completely unreadable text.",
+      rows: [
+        {
+          documentType: "Handwritten notes",
+          recommendedApproach: "Moderate brightness and contrast; preserve faint handwriting",
+        },
+        {
+          documentType: "Printed documents",
+          recommendedApproach: "Correct perspective and improve text contrast",
+        },
+        {
+          documentType: "Receipts and bills",
+          recommendedApproach: "Preserve small text and avoid aggressive filters",
+        },
+        {
+          documentType: "School assignments",
+          recommendedApproach: "Crop page edges and maintain the correct page order",
+        },
+        {
+          documentType: "Certificates",
+          recommendedApproach: "Preserve original colors and fine details",
+        },
+        {
+          documentType: "Multiple-page documents",
+          recommendedApproach: "Review all pages and arrange them before export",
+        },
+        {
+          documentType: "Dark document photos",
+          recommendedApproach: "Gradually adjust brightness and contrast",
+        },
+      ],
+    },
+    pdfComparison: {
+      heading: "Original PDF vs Compressed PDF",
+      description:
+        "Choose between maximum visual detail and compact file size depending on how you plan to use your document.",
+      original: {
+        title: "Original PDF",
+        bestFor: [
+          "Printing documents.",
+          "Preserving fine details.",
+          "Handwritten notes.",
+          "Documents containing small text.",
+          "Archiving important files.",
+        ],
+      },
+      compressed: {
+        title: "Compressed PDF",
+        bestFor: [
+          "Sharing through WhatsApp.",
+          "Sending files through email.",
+          "Uploading to websites with file-size limits.",
+          "Reducing storage requirements.",
+        ],
+        note: "Compressed output may reduce image quality depending on the selected compression preset (High Quality, Balanced, or Small File). Always preview the downloaded file to confirm text remains readable.",
+      },
+    },
+    troubleshooting: {
+      heading: "Common Problems and Solutions",
+      items: [
+        {
+          problem: "My document photo is tilted.",
+          solution:
+            "Use the perspective crop handles to align the document edges before applying the crop.",
+        },
+        {
+          problem: "My handwritten text becomes difficult to read after enhancement.",
+          solution:
+            "Reduce the intensity of brightness, contrast or filters. Preview the changes before exporting.",
+        },
+        {
+          problem: "My document has unwanted background areas.",
+          solution:
+            "Adjust the corner and edge crop handles around the actual document boundaries.",
+        },
+        {
+          problem: "My PDF file is too large.",
+          solution:
+            "Try downloading the compressed PDF and verify that the text remains readable.",
+        },
+        {
+          problem: "My camera does not open.",
+          solution:
+            "Check camera permissions, browser compatibility and whether a supported camera is available. Alternatively, upload saved document photos.",
+        },
+        {
+          problem: "Direct WhatsApp sharing is unavailable.",
+          solution:
+            "Download the completed PDF and manually attach it to your WhatsApp conversation.",
+        },
+        {
+          problem: "My unsaved documents disappeared after refreshing.",
+          solution:
+            "The tool uses temporary browser processing. Always download your completed document before refreshing or closing the page.",
+        },
+      ],
+    },
+    commonMistakes: [
+      {
+        mistake: "Applying excessive contrast or aggressive filters to faint handwritten notes.",
+        fix: "Use moderate brightness and contrast adjustments and preview each page before exporting.",
+      },
+      {
+        mistake: "Leaving desk, bedsheet, or table backgrounds inside the crop boundary.",
+        fix: "Align the four corner handles and four edge midpoint handles snugly to the paper corners before clicking Apply Crop.",
+      },
+      {
+        mistake: "Refreshing or closing the browser tab before downloading the final PDF.",
+        fix: "Always download or share your completed PDF before leaving, since processing stays in temporary browser memory.",
+      },
+    ],
+    privacyAndProcessing: {
+      heading: "Privacy and Security",
+      description:
+        "Document processing takes place locally in your browser without uploading document images to a processing server.",
+      points: [
+        {
+          title: "Local Browser Processing",
+          detail:
+            "Cropping, perspective correction, enhancement, annotations, and PDF compilation run locally in your browser memory without uploading your document images to a processing server.",
+        },
+        {
+          title: "No Account Required",
+          detail:
+            "You can convert WhatsApp images into clean PDFs without creating an account or installing third-party software.",
+        },
+        {
+          title: "Temporary Session Memory",
+          detail:
+            "Temporary editing data is cleared when the session ends or the tab refreshes, so always download your final PDF before leaving.",
+        },
+      ],
+    },
+    faqs: [
+      {
+        question: "Can I convert multiple WhatsApp images into one PDF?",
+        answer:
+          "Yes. You can combine up to 20 supported document images into a single multi-page PDF.",
+      },
+      {
+        question: "Is the WhatsApp Image to Clean PDF Converter free?",
+        answer:
+          "Yes. The converter is free to use without account registration or software installation.",
+      },
+      {
+        question: "Can I straighten crooked WhatsApp document photos?",
+        answer:
+          "Yes. The perspective cropping workspace allows you to adjust document boundaries and correct tilted photographs.",
+      },
+      {
+        question: "Can I improve dark or blurry document photos?",
+        answer:
+          "You can improve visibility using available enhancement controls. However, enhancement cannot reliably recover missing information or completely unreadable text.",
+      },
+      {
+        question: "Can I convert handwritten notes into a PDF?",
+        answer:
+          "Yes. Upload or capture handwritten notes, adjust document boundaries, improve readability where needed and export them as a PDF.",
+      },
+      {
+        question: "Does the tool access my WhatsApp conversations?",
+        answer:
+          "No. You manually select images saved on your device. The converter does not access your WhatsApp conversations.",
+      },
+      {
+        question: "Are my documents uploaded to a server?",
+        answer:
+          "The document-processing workflow operates locally in your browser without uploading document images to a processing server.",
+      },
+      {
+        question: "Can I use this converter on a mobile phone?",
+        answer:
+          "Yes. The tool supports compatible mobile browsers, image uploads and camera capture where available.",
+      },
+      {
+        question: "Can I reduce the PDF file size?",
+        answer:
+          "Yes. Use the compressed PDF download option and review the resulting quality before sharing.",
+      },
+      {
+        question: "Do I need to install an application?",
+        answer:
+          "No. The converter works directly in a compatible web browser.",
+      },
+    ],
+    relatedTool: {
+      id: "raw-image-to-pdf",
+      name: "Free WhatsApp Image to Clean PDF",
+      route: "/tools/whatsapp-image-to-clean-pdf",
+      description:
+        "Upload up to 20 WhatsApp document photos, straighten perspective, enhance readability, annotate, and export a clean printable A4 PDF directly in your browser.",
+      badge: "Multi-Image PDF",
+    },
+    relatedToolsList: [
+      {
+        id: "document-straightener",
+        name: "Free Document Straightener",
+        route: "/tools/document-straightener",
+        description: "Straighten tilted or angled single and dual-side document photos with 4-corner homography.",
+      },
+      {
+        id: "document-studio",
+        name: "Free Document Studio",
+        route: "/tools/document-studio",
+        description: "Process identity documents and card sides in browser memory with preset dimensions.",
+      },
+      {
+        id: "image-resizer-compressor",
+        name: "Image Resize & Compress Tool",
+        route: "/tools/image-resizer-compressor",
+        description: "Resize and compress photos or signatures to exact KB limits and pixel dimensions.",
+      },
+      {
+        id: "multiple-photo-maker",
+        name: "Free Multiple Photo Maker",
+        route: "/tools/multiple-photo-maker",
+        description: "Arrange multiple passport or stamp-size photos onto printable A4 and 4×6 sheets.",
+      },
+    ],
+    relatedGuides: [
+      "straighten-crooked-document-photo",
+      "resize-compress-photos-signatures-online",
+      "print-multiple-passport-photos-a4",
+    ],
+  },
+  {
+    slug: "install-mobile-app",
+    title: "How to Install Print Ready Designs as a Mobile App",
+    shortTitle: "Install Print Ready Designs on Your Phone",
+    seoTitle: "Install Print Ready Designs as a Mobile App | Setup Guide | Print Ready Designs",
+    metaDescription:
+      "Learn how to install Print Ready Designs on Android and iPhone. Add our free photo, PDF and design tools to your home screen in a few easy steps.",
+    primaryKeyword: "how to install print ready designs as a mobile app",
+    category: "Getting Started",
+    difficulty: "Beginner Friendly",
+    readTime: "2–3 min read",
+    publishedAt: "2026-12-30",
+    updatedAt: "2026-12-30",
+    author: "Print Ready Designs Editorial Team",
+    summary:
+      "Add Print Ready Designs to your phone's home screen and access free photo, document and design tools like a regular mobile app without searching for the website every time.",
+    introductionHeading: "Your Favorite Free Tools, Now on Your Home Screen",
+    introduction:
+      "Did you know that you can access Print Ready Designs like a regular mobile app? Add Print Ready Designs to your phone's home screen and quickly access your favorite photo editing, document processing, PDF conversion and printable design tools without searching for the website every time. Using your supported mobile browser, you can install the website as a web app or create a home-screen shortcut in just a few steps—no separate APK download or app store installation is required.",
+    introductionParagraphs: [
+      "Did you know that you can access Print Ready Designs like a regular mobile app?",
+      "Add Print Ready Designs to your phone's home screen and quickly access your favorite photo editing, document processing, PDF conversion and printable design tools. You do not need to search for the website every time you want to use it.",
+      "Using your supported mobile browser, you can install the website as a web app or create a home-screen shortcut in just a few steps. No separate APK download or app store installation is required for this method.",
+    ],
+    visualGuide: {
+      src: "/guides/install-print-ready-designs-mobile-app-guide.webp",
+      width: 1448,
+      height: 1086,
+      alt: "Three-step visual guide showing how to install Print Ready Designs as a mobile web app using the Google Chrome browser menu and installation options on Android.",
+      heading: "Install Print Ready Designs in 3 Easy Steps",
+      description:
+        "Follow this visual guide to add Print Ready Designs to your Android phone and access your favorite tools directly from your home screen.",
+      caption:
+        "Add Print Ready Designs to your phone and access your favorite free tools directly from your home screen.",
+      enableFullscreen: true,
+    },
+    keySpecs: [
+      { label: "Installation Type", value: "Browser Web App / Home-Screen Shortcut" },
+      { label: "Android Browser", value: "Google Chrome (Install app / Install and create shortcut)" },
+      { label: "iPhone & iPad Browser", value: "Safari (Share → Add to Home Screen)" },
+      { label: "APK / App Store", value: "Not required — installs directly from browser" },
+    ],
+    steps: [
+      {
+        stepNumber: 1,
+        title: "Open the Website and Browser Menu (Android)",
+        description:
+          "Open Google Chrome on your Android phone, visit https://www.printreadydesigns.in, and tap the three-dot menu located near the browser's address bar.",
+      },
+      {
+        stepNumber: 2,
+        title: "Choose the Installation Option (Android)",
+        description:
+          "Find and select the Install and create shortcut option (depending on your browser version, this may appear as Install app, Install page as app, Add to Home screen, or Install and create shortcut).",
+      },
+      {
+        stepNumber: 3,
+        title: "Install or Open the Web App (Android)",
+        description:
+          "If installing for the first time, select Install and confirm. If already installed, Chrome may display 'This app is already installed'—select it to open your existing web app, or use Create shortcut to add a browser shortcut.",
+      },
+      {
+        stepNumber: 4,
+        title: "Install on iPhone or iPad (Safari)",
+        description:
+          "Open Safari on your iPhone or iPad, visit https://www.printreadydesigns.in, open the Share menu, select Add to Home Screen, enable Open as Web App if available, and tap Add.",
+      },
+    ],
+    platformGuides: [
+      {
+        heading: "How to Install on Android",
+        description: "Follow these three steps in Google Chrome on your Android phone:",
+        steps: [
+          {
+            title: "Step 1 — Open the Website and Browser Menu",
+            description:
+              "Open Google Chrome on your Android phone, visit https://www.printreadydesigns.in, and tap the three-dot menu located near the browser's address bar.",
+          },
+          {
+            title: "Step 2 — Choose the Installation Option",
+            description:
+              "Find and select the Install and create shortcut option. Depending on your browser version, the option may appear as:",
+            bullets: [
+              "Install app",
+              "Install page as app",
+              "Add to Home screen",
+              "Install and create shortcut",
+            ],
+          },
+          {
+            title: "Step 3 — Install or Open the Web App",
+            description:
+              "If you are installing Print Ready Designs for the first time, select the Install option and confirm the installation. If the app is already installed, Chrome may display 'This app is already installed'—select it to open your existing web app. Once complete, look for the Print Ready Designs icon on your home screen or app launcher. If only the Create Shortcut option is available, use it to add a shortcut that opens the website in your browser.",
+          },
+        ],
+      },
+      {
+        heading: "How to Install on iPhone or iPad",
+        description: "Apple device users can add Print Ready Designs using Safari:",
+        steps: [
+          {
+            title: "Step 1 — Open Safari",
+            description: "Open Safari and visit https://www.printreadydesigns.in.",
+          },
+          {
+            title: "Step 2 — Open the Share Menu",
+            description:
+              "Locate the browser's Share option. Depending on the Safari version, this may be available directly or through the page menu.",
+          },
+          {
+            title: "Step 3 — Add to Home Screen",
+            description:
+              "Select Add to Home Screen, and enable Open as Web App if the option is available.",
+          },
+          {
+            title: "Step 4 — Confirm",
+            description:
+              "Tap Add to place the Print Ready Designs icon on your home screen. You can now access Print Ready Designs using that icon.",
+          },
+        ],
+      },
+    ],
+    benefits: {
+      heading: "Benefits of Installing Print Ready Designs",
+      items: [
+        {
+          title: "One-Tap Access",
+          description: "Open your favorite tools directly from your home screen.",
+        },
+        {
+          title: "App-Like Experience",
+          description:
+            "Enjoy a dedicated app-style interface on supported devices when web app installation is available.",
+        },
+        {
+          title: "No APK Download Required",
+          description:
+            "Install directly through your supported browser without downloading a separate APK file.",
+        },
+        {
+          title: "Free Tools in One Place",
+          description:
+            "Access photo editing, document processing, PDF conversion and printable design tools.",
+        },
+        {
+          title: "Local Document Processing",
+          description:
+            "Continue using the existing browser-based document and image processing features.",
+        },
+        {
+          title: "Convenient Access",
+          description:
+            "Avoid repeatedly typing the website address or searching for the website.",
+        },
+      ],
+    },
+    troubleshooting: {
+      heading: "Troubleshooting",
+      items: [
+        {
+          problem: "I Cannot Find the Install Option",
+          solution:
+            "Make sure you are using a supported browser. Try opening Print Ready Designs directly in Chrome on Android or Safari on iPhone instead of an embedded browser inside another application. Browser menu options may vary by version and operating system.",
+        },
+        {
+          problem: "The Browser Says the App Is Already Installed",
+          solution:
+            "Print Ready Designs may already be installed on your device. Open it from the available browser option, home screen or app launcher.",
+        },
+        {
+          problem: "I Can Only See Create Shortcut",
+          solution:
+            "Your browser may offer a website shortcut instead of a standalone web app installation. You can still create the shortcut for convenient access.",
+        },
+        {
+          problem: "The App Opens Inside My Browser",
+          solution:
+            "You may have created a regular website shortcut rather than installing a standalone web app. The exact behavior depends on your browser and device.",
+        },
+        {
+          problem: "The Website Does Not Open Without Internet",
+          solution:
+            "Some features and website resources may require an internet connection. Installing the web app does not automatically guarantee offline access.",
+        },
+      ],
+    },
+    commonMistakes: [
+      {
+        mistake: "Opening the site inside an in-app browser (such as WhatsApp or Instagram) when trying to install",
+        fix: "Open https://www.printreadydesigns.in directly in Google Chrome on Android or Safari on iPhone/iPad to see the install or Add to Home Screen option.",
+      },
+      {
+        mistake: "Searching for a third-party APK file instead of using browser installation",
+        fix: "Use your browser's built-in Install app / Add to Home Screen option—no APK download is needed.",
+      },
+      {
+        mistake: "Assuming home-screen installation automatically makes every page work offline",
+        fix: "Keep an active internet connection when loading pages or tools, as offline availability depends on browser caching.",
+      },
+    ],
+    faqs: [
+      {
+        question: "Is Print Ready Designs available as a mobile app?",
+        answer:
+          "Print Ready Designs can be added to your mobile device as a web app or home-screen shortcut using supported browsers.",
+      },
+      {
+        question: "Is installing Print Ready Designs free?",
+        answer:
+          "Yes. Users can add the website to their home screen without paying an installation fee.",
+      },
+      {
+        question: "Do I need to download an APK?",
+        answer:
+          "No. This installation method works directly through your browser.",
+      },
+      {
+        question: "Do I need Google Play Store or Apple App Store?",
+        answer:
+          "No. Browser-based installation does not require an app store.",
+      },
+      {
+        question: "Can I install Print Ready Designs on Android?",
+        answer:
+          "Yes. Compatible Android browsers provide web app installation or home-screen shortcut options.",
+      },
+      {
+        question: "Can I use Print Ready Designs on an iPhone?",
+        answer:
+          "Yes. Safari allows users to add websites to their home screen, including web app functionality on supported versions.",
+      },
+      {
+        question: "Can I access all existing tools after installation?",
+        answer:
+          "Installing the website provides convenient access to its existing tools. Individual feature availability depends on browser and device compatibility.",
+      },
+      {
+        question: "Can I use the app offline?",
+        answer:
+          "Offline functionality depends on the website's current caching implementation. An internet connection may be required to load pages and resources.",
+      },
+      {
+        question: "Will installing the app change how my documents are processed?",
+        answer:
+          "No. The installation method does not change the existing document-processing architecture.",
+      },
+      {
+        question: "Can I remove the app later?",
+        answer:
+          "Yes. You can remove the installed web app or home-screen shortcut using your device's available removal options.",
+      },
+    ],
+    relatedTool: {
+      id: "raw-image-to-pdf",
+      name: "Free WhatsApp Image to Clean PDF",
+      route: "/tools/whatsapp-image-to-clean-pdf",
+      description:
+        "Convert WhatsApp document photos into clean, straightened, printable PDFs directly in your browser.",
+      badge: "Free Web App",
+    },
+    relatedToolsList: [
+      {
+        id: "photo-studio",
+        name: "Passport Photo Maker",
+        route: "/tools/photo-studio",
+        description: "Create compliant Indian passport & visa size photos in browser memory.",
+      },
+      {
+        id: "document-studio",
+        name: "Document Studio",
+        route: "/tools/document-studio",
+        description: "Upload and process ID cards and documents locally in your browser.",
+      },
+      {
+        id: "raw-image-to-pdf",
+        name: "WhatsApp Image to Clean PDF Converter",
+        route: "/tools/whatsapp-image-to-clean-pdf",
+        description: "Crop, straighten, enhance, and combine document photos into a clean PDF.",
+      },
+      {
+        id: "image-resizer-compressor",
+        name: "Image Resize & Compressor",
+        route: "/tools/image-resizer-compressor",
+        description: "Resize and compress photos and signatures to exact KB and pixel limits.",
+      },
+      {
+        id: "project-cover-maker",
+        name: "School & College Project Cover Maker",
+        route: "/tools/project-cover-maker",
+        description: "Design customizable A4 school and college project cover pages.",
+      },
+      {
+        id: "resume-maker",
+        name: "Resume & CV Maker",
+        route: "/tools/resume-maker",
+        description: "Build clean, ATS-friendly resumes with instant PDF export.",
+      },
+      {
+        id: "question-paper-maker",
+        name: "Question Paper Maker",
+        route: "/question-paper-maker",
+        description: "Create formatted exam and test papers in 15 languages.",
+      },
+      {
+        id: "family-tree-maker",
+        name: "Family Tree Maker",
+        route: "/family-tree-maker",
+        description: "Design and print multi-generation family genealogy charts.",
+      },
+      {
+        id: "letterhead-maker",
+        name: "Letterhead Maker",
+        route: "/tools/letterhead-maker",
+        description: "Create professional school, clinic, or business letterheads.",
+      },
+      {
+        id: "design-studio",
+        name: "Design Studio",
+        route: "/tools/design-studio",
+        description: "Create visiting cards, wedding invitations, and custom print layouts.",
+      },
+    ],
+    supportingReferences: {
+      heading: "Official Supporting References",
+      note: "Browser installation wording may vary depending on operating system and browser version.",
+      links: [
+        {
+          label: "Google Chrome Help — Install & manage web apps (Android)",
+          url: "https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid",
+        },
+        {
+          label: "Apple Support — Bookmark a website or add to Home Screen (iPhone)",
+          url: "https://support.apple.com/guide/iphone/iphea86e5236/ios",
+        },
+      ],
+    },
+    relatedGuides: [
+      "whatsapp-image-to-clean-pdf",
+      "design-school-college-project-front-page",
     ],
   },
 ];

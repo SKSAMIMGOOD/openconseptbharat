@@ -2,7 +2,9 @@
 
 import React from "react";
 import type {
+  BilingualConfig,
   EmbeddedAssetMetadata,
+  LanguageId,
   QuestionRecord,
   QuestionSection,
   SectionMarksResult,
@@ -42,6 +44,13 @@ export interface SectionListProps {
   onDeleteQuestion: (sectionId: string, questionId: string) => void;
   onBulkReplaceSectionQuestions?: (sectionId: string, questions: QuestionRecord[]) => void;
   onAddQuestionsToBank?: (questions: QuestionRecord[]) => void;
+  primaryLanguage?: LanguageId;
+  bilingualConfig?: BilingualConfig;
+  translatingQuestionId?: string | null;
+  translatingSectionId?: string | null;
+  onChangeSecondaryLanguage?: (lang: LanguageId) => void;
+  onTranslateQuestion?: (sectionId: string, questionId: string) => void;
+  onTranslateSection?: (sectionId: string) => void;
 }
 
 export const SectionList: React.FC<SectionListProps> = ({
@@ -66,6 +75,13 @@ export const SectionList: React.FC<SectionListProps> = ({
   onDeleteQuestion,
   onBulkReplaceSectionQuestions,
   onAddQuestionsToBank,
+  primaryLanguage = "en",
+  bilingualConfig,
+  translatingQuestionId,
+  translatingSectionId,
+  onChangeSecondaryLanguage,
+  onTranslateQuestion,
+  onTranslateSection,
 }) => {
   if (sections.length === 0) {
     return (
@@ -112,6 +128,17 @@ export const SectionList: React.FC<SectionListProps> = ({
               : undefined
           }
           onAddQuestionsToBank={onAddQuestionsToBank}
+          primaryLanguage={primaryLanguage}
+          bilingualConfig={bilingualConfig}
+          translatingQuestionId={translatingQuestionId}
+          translatingSectionId={translatingSectionId}
+          onChangeSecondaryLanguage={onChangeSecondaryLanguage}
+          onTranslateQuestion={
+            onTranslateQuestion
+              ? (qId) => onTranslateQuestion(section.id, qId)
+              : undefined
+          }
+          onTranslateSection={onTranslateSection}
         />
       ))}
     </div>

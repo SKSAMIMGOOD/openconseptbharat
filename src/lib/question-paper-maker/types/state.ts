@@ -180,4 +180,9 @@ export type QuestionPaperAction =
     }
   | { type: "UNDO" }
   | { type: "REDO" }
-  | { type: "COMMIT_HISTORY_TRANSACTION" };
+  | { type: "COMMIT_HISTORY_TRANSACTION" }
+  | {
+      type: "APPLY_DOCUMENT_PATCH";
+      updater: (doc: QuestionPaperDocument) => QuestionPaperDocument;
+      history?: HistoryTransactionOptions;
+    };

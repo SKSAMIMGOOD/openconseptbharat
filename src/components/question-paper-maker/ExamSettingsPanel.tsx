@@ -14,6 +14,7 @@ import {
   type StudentFieldsLayoutMode,
   type StudentInfoField,
   type TemplateConfig,
+  type TranslationProgressInfo,
   type TypographyConfig,
 } from "@/lib/question-paper-maker";
 import { cn } from "@/lib/utils/cn";
@@ -52,6 +53,11 @@ export interface ExamSettingsPanelProps {
   ) => void;
   onUploadLogo: (file: File) => Promise<{ ok: boolean; error?: string }>;
   onRemoveLogo: () => void;
+  isTranslating?: boolean;
+  translationProgress?: TranslationProgressInfo | null;
+  onTranslateEntirePaper?: (mode: "all" | "missing-only") => void;
+  onCancelTranslation?: () => void;
+  onClearAllTranslations?: () => void;
 }
 
 const SETTINGS_TABS: readonly { id: SettingsTabId; label: string }[] = [
@@ -82,6 +88,11 @@ export const ExamSettingsPanel: React.FC<ExamSettingsPanelProps> = ({
   onUpdateStudentFields,
   onUploadLogo,
   onRemoveLogo,
+  isTranslating,
+  translationProgress,
+  onTranslateEntirePaper,
+  onCancelTranslation,
+  onClearAllTranslations,
 }) => {
   const ui = getUiDictionary(interfaceLanguage);
   const tabLabels: Record<SettingsTabId, string> = {
@@ -162,6 +173,11 @@ export const ExamSettingsPanel: React.FC<ExamSettingsPanelProps> = ({
             onChangeTypingLanguage={onChangeTypingLanguage}
             onUpdateDocumentLanguage={onUpdateDocumentLanguage}
             onUpdateFontFamily={onUpdateFontFamily}
+            isTranslating={isTranslating}
+            translationProgress={translationProgress}
+            onTranslateEntirePaper={onTranslateEntirePaper}
+            onCancelTranslation={onCancelTranslation}
+            onClearAllTranslations={onClearAllTranslations}
           />
         )}
         {activeTab === "layout" && (

@@ -57,6 +57,11 @@ export function getGuideArticleSchema(guide: GuideItem, baseUrl = SITE_URL) {
     "description": guide.metaDescription,
     "inLanguage": "en-IN",
     "mainEntityOfPage": `${baseUrl}/guides/${guide.slug}`,
+    ...(guide.visualGuide
+      ? {
+          "image": `${baseUrl}${guide.visualGuide.src}`,
+        }
+      : {}),
     "datePublished": guide.publishedAt,
     "dateModified": guide.updatedAt,
     "author": {

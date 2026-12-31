@@ -35,11 +35,13 @@ describe("Phase 3: Helpful Content & SEO Guides Test Suite", () => {
     "create-company-school-letterhead-online",
     "design-school-college-project-front-page",
     "create-print-family-tree-chart-online",
+    "whatsapp-image-to-clean-pdf",
+    "install-mobile-app",
   ];
 
   describe("1. Guide Registry & Content Quality", () => {
-    test("defines all 15 educational guides", () => {
-      assert.equal(GUIDES.length, 15);
+    test("defines all 17 educational guides", () => {
+      assert.equal(GUIDES.length, 17);
       const slugs = GUIDES.map((g) => g.slug);
       assert.deepEqual(slugs, expectedSlugs);
     });

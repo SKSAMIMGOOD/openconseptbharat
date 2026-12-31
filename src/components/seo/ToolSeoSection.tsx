@@ -33,8 +33,8 @@ export const TOOL_TO_GUIDE_MAP: Record<string, { slug: string; title: string }> 
     title: "How to Crop ID Cards for PVC Printing (Step-by-Step)",
   },
   "raw-image-to-pdf": {
-    slug: "straighten-crooked-document-photo",
-    title: "How to Straighten and Convert WhatsApp & Document Photos to Clean PDF",
+    slug: "whatsapp-image-to-clean-pdf",
+    title: "How to Convert WhatsApp Images to Clean, Printable PDF Online",
   },
   "design-studio": {
     slug: "crop-aadhaar-card-pvc-printing",
@@ -58,7 +58,7 @@ export const TOOL_TO_GUIDE_MAP: Record<string, { slug: string; title: string }> 
   },
   "project-cover-maker": {
     slug: "design-school-college-project-front-page",
-    title: "How to Design a School or College Project Cover Page (A4)",
+    title: "How to Create a School & College Project Cover Page Online",
   },
   "family-tree-maker": {
     slug: "create-print-family-tree-chart-online",

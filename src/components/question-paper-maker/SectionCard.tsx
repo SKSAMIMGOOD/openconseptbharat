@@ -10,11 +10,15 @@ import {
   Trash2,
   Plus,
   ListPlus,
+  Languages,
+  Loader2,
 } from "lucide-react";
 import {
   cloneQuestionWithNewId,
   formatMarksNumber,
+  type BilingualConfig,
   type EmbeddedAssetMetadata,
+  type LanguageId,
   type QuestionRecord,
   type QuestionSection,
   type SectionMarksResult,
@@ -68,6 +72,13 @@ export interface SectionCardProps {
   onDeleteQuestion: (questionId: string) => void;
   onBulkReplaceSectionQuestions?: (questions: QuestionRecord[]) => void;
   onAddQuestionsToBank?: (questions: QuestionRecord[]) => void;
+  primaryLanguage?: LanguageId;
+  bilingualConfig?: BilingualConfig;
+  translatingQuestionId?: string | null;
+  translatingSectionId?: string | null;
+  onChangeSecondaryLanguage?: (lang: LanguageId) => void;
+  onTranslateQuestion?: (questionId: string) => void;
+  onTranslateSection?: (sectionId: string) => void;
 }
 
 export const SectionCard: React.FC<SectionCardProps> = ({
@@ -95,6 +106,13 @@ export const SectionCard: React.FC<SectionCardProps> = ({
   onDeleteQuestion,
   onBulkReplaceSectionQuestions,
   onAddQuestionsToBank,
+  primaryLanguage = "en",
+  bilingualConfig,
+  translatingQuestionId,
+  translatingSectionId,
+  onChangeSecondaryLanguage,
+  onTranslateQuestion,
+  onTranslateSection,
 }) => {
   const [bulkOpen, setBulkOpen] = useState(false);
   const [selectMode, setSelectMode] = useState(false);
@@ -197,6 +215,22 @@ export const SectionCard: React.FC<SectionCardProps> = ({
 
         {/* Section structural actions */}
         <div className="flex items-center gap-0.5 shrink-0">
+          {onTranslateSection && (
+            <button
+              type="button"
+              disabled={translatingSectionId === section.id}
+              onClick={() => onTranslateSection(section.id)}
+              aria-label={`Translate ${sectionLabel}`}
+              title="Translate entire section"
+              className="p-1 rounded text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            >
+              {translatingSectionId === section.id ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Languages className="w-3.5 h-3.5" />
+              )}
+            </button>
+          )}
           <button
             type="button"
             onClick={onMoveUp}
@@ -354,6 +388,11 @@ export const SectionCard: React.FC<SectionCardProps> = ({
                     onMoveDown={() => onMoveQuestion(qIdx, qIdx + 1)}
                     onDuplicate={() => onDuplicateQuestion(question.id)}
                     onDelete={() => onDeleteQuestion(question.id)}
+                    primaryLanguage={primaryLanguage}
+                    bilingualConfig={bilingualConfig}
+                    isTranslating={translatingQuestionId === question.id}
+                    onChangeSecondaryLanguage={onChangeSecondaryLanguage}
+                    onTranslateQuestion={onTranslateQuestion}
                   />
                 </div>
               </div>

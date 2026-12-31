@@ -18,11 +18,11 @@ const WORKFLOW_STEPS = [
   "Select the education level (Pre-primary, School, Undergraduate, Postgraduate, Competitive, or Custom) and class or course.",
   "Enter institution details, optional logo, subject, paper code, date, duration, and general instructions.",
   "Add question sections using any of the 16 supported question types.",
-  "Type questions directly, paste in bulk, or use offline phonetic typing for regional languages.",
+  "Type questions directly, paste in bulk, use offline phonetic typing, or enable Bilingual Mode for on-device translation where supported.",
   "Configure section marks, attempt rules (such as Any 5 out of 7), individual overrides, and optional decimal marks.",
   "Select one of the six print-ready examination templates.",
-  "Adjust paper size (A4, A5, A3, Letter, Legal), margins, single or double-column layout, and typography.",
-  "Review the authoritative live paper preview and optional Answer Key or Exam Sets.",
+  "Adjust paper size (A4, A5, A3, Letter, Legal), margins, single or double-column layout, or switch to Manual Edit to drag images, insert text boxes, and add answer lines.",
+  "Review the live Fit Page or Fullscreen paper preview and optional Answer Key or Exam Sets.",
   "Download print-ready PDF, PNG, JPG, ZIP, print directly, or save an editable .qpaper project file.",
 ];
 
