@@ -41,5 +41,11 @@ export function isAdSenseEnabled(): boolean {
     return false;
   }
 
+  // Prevent advertising from loading on Cloudflare preview or development deployments
+  const deployEnv = process.env.NEXT_PUBLIC_DEPLOY_ENV || process.env.CF_DEPLOY_ENV;
+  if (deployEnv === "preview" || deployEnv === "development") {
+    return false;
+  }
+
   return true;
 }

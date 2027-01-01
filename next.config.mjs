@@ -3,13 +3,19 @@ import { fileURLToPath } from "url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+const isCloudflareTarget = process.env.DEPLOY_TARGET === "cloudflare";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  ...(isCloudflareTarget ? { output: "export" } : {}),
   images: {
     unoptimized: true,
   },
-  async headers() {
+  ...(isCloudflareTarget
+    ? {}
+    : {
+        async headers() {
     const isNonProdVercel =
       Boolean(process.env.VERCEL_ENV) && process.env.VERCEL_ENV !== "production";
 
@@ -120,8 +126,19 @@ const nextConfig = {
         destination: "/",
         permanent: true,
       },
+      {
+        source: "/question-paper-maker/opengraph-image",
+        destination: "/og/question-paper-maker.png",
+        permanent: true,
+      },
+      {
+        source: "/tools/project-cover-maker/opengraph-image",
+        destination: "/og/project-cover-maker.png",
+        permanent: true,
+      },
     ];
-  },
+        },
+      }),
   webpack: (config, { isServer }) => {
     config.resolve.alias = {
       ...config.resolve.alias,

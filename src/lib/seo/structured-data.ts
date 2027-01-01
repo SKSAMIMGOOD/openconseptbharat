@@ -80,11 +80,11 @@ export function getToolSoftwareApplicationData(tool: ToolMetadata, baseUrl = SIT
     },
     ...(isQuestionPaperMaker
       ? {
-          "screenshot": `${baseUrl}/question-paper-maker/opengraph-image`,
+          "screenshot": `${baseUrl}/og/question-paper-maker.png`,
         }
       : isProjectCoverMaker
         ? {
-            "screenshot": `${baseUrl}/tools/project-cover-maker/opengraph-image`,
+            "screenshot": `${baseUrl}/og/project-cover-maker.png`,
           }
         : {}),
   };

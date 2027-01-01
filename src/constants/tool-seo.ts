@@ -1544,7 +1544,7 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
     intro:
       "Create professional school, college and university examination papers with customizable templates, multilingual typing, automatic marks calculation and print-ready downloads.",
     ogImage: {
-      url: "/question-paper-maker/opengraph-image",
+      url: "/og/question-paper-maker.png",
       width: 1200,
       height: 630,
       alt: "Free Question Paper Maker Online – 15 Languages & Print-Ready PDF | Print Ready Designs",
@@ -2160,7 +2160,7 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
       },
     ],
     ogImage: {
-      url: "/tools/project-cover-maker/opengraph-image",
+      url: "/og/project-cover-maker.png",
       width: 1200,
       height: 630,
       alt: "Free School & College Project Cover Maker Online | Print Ready Designs",

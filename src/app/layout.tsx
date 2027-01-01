@@ -10,6 +10,11 @@ import "@/app/globals.css";
 
 const siteUrl = SITE_URL;
 
+const isPreviewDeployment =
+  (Boolean(process.env.VERCEL_ENV) && process.env.VERCEL_ENV !== "production") ||
+  process.env.NEXT_PUBLIC_DEPLOY_ENV === "preview" ||
+  process.env.CF_DEPLOY_ENV === "preview";
+
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
@@ -90,17 +95,26 @@ export const metadata: Metadata = {
     shortcut: "/favicon.ico",
   },
   manifest: "/site.webmanifest",
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      "max-video-preview": -1,
-      "max-image-preview": "large",
-      "max-snippet": -1,
-    },
-  },
+  robots: isPreviewDeployment
+    ? {
+        index: false,
+        follow: false,
+        googleBot: {
+          index: false,
+          follow: false,
+        },
+      }
+    : {
+        index: true,
+        follow: true,
+        googleBot: {
+          index: true,
+          follow: true,
+          "max-video-preview": -1,
+          "max-image-preview": "large",
+          "max-snippet": -1,
+        },
+      },
 };
 
 // Inline script to prevent theme flash before React hydration
