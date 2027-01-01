@@ -1,5 +1,6 @@
 import type { CategoryMetadata, ToolCategory, ToolMetadata } from "@/types/tools";
 import { FAMILY_TREE_MAKER_TOOL_METADATA } from "../lib/family-tree-maker/constants/tool-metadata.ts";
+import { RESUME_TEMPLATES } from "./resume-defaults.ts";
 
 export const TOOL_CATEGORIES: CategoryMetadata[] = [
   {
@@ -231,19 +232,17 @@ export const TOOLS: ToolMetadata[] = [
     name: "Free Resume / CV Maker",
     category: "utilities",
     categories: ["utilities", "resume", "pdf"],
-    shortDescription:
-      "Create clean, modern ATS-friendly resumes with instant browser vector PDF rendering.",
-    description:
-      "Craft professional, job-ready resumes with structured templates, real-time preview, and instant client-side vector PDF generation that never stores your personal details.",
+    shortDescription: `Create professional resumes, CVs, and biodata with ${RESUME_TEMPLATES.length} customizable templates and instant vector PDF download.`,
+    description: `Build clean, structured resumes, academic CVs, and formal biodata using ${RESUME_TEMPLATES.length} searchable templates, a resizable live preview workspace, custom fonts and colors, and client-side vector PDF export with zero data uploads.`,
     route: "/tools/resume-maker",
     status: "ready",
-    badge: "ATS Ready",
+    badge: `${RESUME_TEMPLATES.length} Templates`,
     iconName: "FileText",
     features: [
-      "Modern ATS-optimized resume templates",
-      "Live interactive side-by-side preview",
-      "Structured sections: Experience, Education, Skills",
-      "Direct vector PDF export via pdf-lib",
+      `${RESUME_TEMPLATES.length} categorized & searchable resume templates`,
+      "Resizable split-screen workspace with live preview",
+      "Custom fonts, colors, spacing & multi-page support",
+      "Client-side vector PDF export with selectable text",
     ],
     fileAccept: [],
     maxFileSizeMB: 5,

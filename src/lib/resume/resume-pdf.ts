@@ -39,6 +39,65 @@ export function hexToPdfRgb(hex: string): RGB {
   return rgb(r, g, b);
 }
 
+/**
+ * Blend an RGB color toward white (whiteRatio in [0, 1]) for soft tinted backgrounds/borders.
+ */
+function mixWithWhite(c: RGB, whiteRatio: number): RGB {
+  const w = Math.min(1, Math.max(0, whiteRatio));
+  const raw = c as unknown as { red?: number; green?: number; blue?: number };
+  const r = typeof raw.red === "number" ? raw.red : 0.2;
+  const g = typeof raw.green === "number" ? raw.green : 0.2;
+  const b = typeof raw.blue === "number" ? raw.blue : 0.2;
+  return rgb(r + (1 - r) * w, g + (1 - g) * w, b + (1 - b) * w);
+}
+
+/**
+ * Draw a vector rounded rectangle from top-left (x, yTop) downward by height.
+ */
+function drawRoundedBox(
+  page: PDFPage,
+  x: number,
+  yTop: number,
+  width: number,
+  height: number,
+  radius: number,
+  options: { fillColor?: RGB; borderColor?: RGB; borderWidth?: number }
+): void {
+  if (width <= 0 || height <= 0) return;
+  const r = Math.max(0, Math.min(radius, width / 2, height / 2));
+  if (r <= 0.2) {
+    page.drawRectangle({
+      x,
+      y: yTop - height,
+      width,
+      height,
+      color: options.fillColor,
+      borderColor: options.borderColor,
+      borderWidth: options.borderWidth,
+    });
+    return;
+  }
+  const path = [
+    `M ${r} 0`,
+    `L ${width - r} 0`,
+    `Q ${width} 0 ${width} ${r}`,
+    `L ${width} ${height - r}`,
+    `Q ${width} ${height} ${width - r} ${height}`,
+    `L ${r} ${height}`,
+    `Q 0 ${height} 0 ${height - r}`,
+    `L 0 ${r}`,
+    `Q 0 0 ${r} 0 Z`,
+  ].join(" ");
+
+  page.drawSvgPath(path, {
+    x,
+    y: yTop,
+    color: options.fillColor,
+    borderColor: options.borderColor,
+    borderWidth: options.borderWidth ?? 0.5,
+  });
+}
+
 export interface TemplateTheme {
   primaryFontName: StandardFonts;
   boldFontName: StandardFonts;
@@ -187,6 +246,134 @@ const THEMES: Record<ResumeTemplateId, TemplateTheme> = {
     uppercaseSectionTitles: true,
     headerRuleStyle: "single",
   },
+  "academic-cv": {
+    primaryFontName: StandardFonts.TimesRoman,
+    boldFontName: StandardFonts.TimesRomanBold,
+    italicFontName: StandardFonts.TimesRomanItalic,
+    primaryColor: rgb(0.12, 0.16, 0.23), // Slate 800 #1E293B
+    headingColor: rgb(0.12, 0.16, 0.23),
+    bodyColor: rgb(0.12, 0.16, 0.22),
+    mutedColor: rgb(0.28, 0.33, 0.41),
+    accentLineColor: rgb(0.20, 0.25, 0.33),
+    lineSpacing: 1.24,
+    sectionGap: 13,
+    itemGap: 7,
+    centerHeader: true,
+    uppercaseSectionTitles: true,
+    headerRuleStyle: "single",
+  },
+  "technical-pro": {
+    primaryFontName: StandardFonts.Helvetica,
+    boldFontName: StandardFonts.HelveticaBold,
+    italicFontName: StandardFonts.HelveticaOblique,
+    primaryColor: rgb(0.15, 0.39, 0.92), // Blue #2563EB
+    headingColor: rgb(0.12, 0.25, 0.69),
+    bodyColor: rgb(0.12, 0.16, 0.23),
+    mutedColor: rgb(0.28, 0.33, 0.41),
+    accentLineColor: rgb(0.15, 0.39, 0.92),
+    lineSpacing: 1.22,
+    sectionGap: 12,
+    itemGap: 7,
+    centerHeader: false,
+    uppercaseSectionTitles: true,
+    headerRuleStyle: "accent",
+  },
+  "healthcare-pro": {
+    primaryFontName: StandardFonts.Helvetica,
+    boldFontName: StandardFonts.HelveticaBold,
+    italicFontName: StandardFonts.HelveticaOblique,
+    primaryColor: rgb(0.06, 0.46, 0.43), // Medical Teal #0F766E
+    headingColor: rgb(0.07, 0.37, 0.35),
+    bodyColor: rgb(0.12, 0.16, 0.22),
+    mutedColor: rgb(0.29, 0.33, 0.39),
+    accentLineColor: rgb(0.06, 0.46, 0.43),
+    lineSpacing: 1.24,
+    sectionGap: 13,
+    itemGap: 8,
+    centerHeader: false,
+    uppercaseSectionTitles: true,
+    headerRuleStyle: "accent",
+  },
+  "graduate-starter": {
+    primaryFontName: StandardFonts.Helvetica,
+    boldFontName: StandardFonts.HelveticaBold,
+    italicFontName: StandardFonts.HelveticaOblique,
+    primaryColor: rgb(0.31, 0.27, 0.90), // Indigo #4F46E5
+    headingColor: rgb(0.22, 0.19, 0.64),
+    bodyColor: rgb(0.12, 0.16, 0.23),
+    mutedColor: rgb(0.28, 0.33, 0.41),
+    accentLineColor: rgb(0.31, 0.27, 0.90),
+    lineSpacing: 1.24,
+    sectionGap: 13,
+    itemGap: 8,
+    centerHeader: false,
+    uppercaseSectionTitles: true,
+    headerRuleStyle: "accent",
+  },
+  "premium-executive": {
+    primaryFontName: StandardFonts.Helvetica,
+    boldFontName: StandardFonts.HelveticaBold,
+    italicFontName: StandardFonts.HelveticaOblique,
+    primaryColor: rgb(0.06, 0.09, 0.16), // Dark Navy #0F172A
+    headingColor: rgb(0.06, 0.09, 0.16),
+    bodyColor: rgb(0.12, 0.16, 0.22),
+    mutedColor: rgb(0.28, 0.33, 0.41),
+    accentLineColor: rgb(0.06, 0.09, 0.16),
+    lineSpacing: 1.25,
+    sectionGap: 14,
+    itemGap: 8,
+    centerHeader: false,
+    uppercaseSectionTitles: true,
+    headerRuleStyle: "double",
+  },
+  "professional-biodata": {
+    primaryFontName: StandardFonts.TimesRoman,
+    boldFontName: StandardFonts.TimesRomanBold,
+    italicFontName: StandardFonts.TimesRomanItalic,
+    primaryColor: rgb(0.47, 0.21, 0.06), // Warm Brown #78350F
+    headingColor: rgb(0.27, 0.10, 0.01),
+    bodyColor: rgb(0.16, 0.15, 0.14),
+    mutedColor: rgb(0.34, 0.33, 0.31),
+    accentLineColor: rgb(0.47, 0.21, 0.06),
+    lineSpacing: 1.24,
+    sectionGap: 13,
+    itemGap: 7,
+    centerHeader: true,
+    uppercaseSectionTitles: true,
+    headerRuleStyle: "single",
+  },
+  "hospitality-service": {
+    primaryFontName: StandardFonts.Helvetica,
+    boldFontName: StandardFonts.HelveticaBold,
+    italicFontName: StandardFonts.HelveticaOblique,
+    primaryColor: rgb(0.01, 0.52, 0.78), // Ocean Blue #0284C7
+    headingColor: rgb(0.01, 0.41, 0.63),
+    bodyColor: rgb(0.12, 0.16, 0.23),
+    mutedColor: rgb(0.28, 0.33, 0.41),
+    accentLineColor: rgb(0.01, 0.52, 0.78),
+    lineSpacing: 1.24,
+    sectionGap: 13,
+    itemGap: 8,
+    centerHeader: false,
+    uppercaseSectionTitles: true,
+    headerRuleStyle: "accent",
+  },
+  "modern-portfolio": {
+    primaryFontName: StandardFonts.Helvetica,
+    boldFontName: StandardFonts.HelveticaBold,
+    italicFontName: StandardFonts.HelveticaOblique,
+    primaryColor: rgb(0.49, 0.23, 0.93), // Violet #7C3AED
+    headingColor: rgb(0.36, 0.13, 0.71),
+    bodyColor: rgb(0.12, 0.16, 0.22),
+    mutedColor: rgb(0.29, 0.33, 0.39),
+    accentLineColor: rgb(0.49, 0.23, 0.93),
+    lineSpacing: 1.24,
+    sectionGap: 13,
+    itemGap: 8,
+    centerHeader: false,
+    uppercaseSectionTitles: true,
+    headerRuleStyle: "accent",
+  },
 };
 
 /**
@@ -194,8 +381,9 @@ const THEMES: Record<ResumeTemplateId, TemplateTheme> = {
  */
 function wrapText(text: string, maxWidth: number, font: PDFFont, fontSize: number): string[] {
   if (!text) return [];
+  const safeText = sanitizePdfText(text);
   const lines: string[] = [];
-  const paragraphs = text.split("\n");
+  const paragraphs = safeText.split("\n");
 
   for (const para of paragraphs) {
     const trimmedPara = para.trim();
@@ -2095,6 +2283,1071 @@ function drawSectionHeader(ctx: PdfRenderContext, title: string, customAccent?: 
   ctx.currentY = lineY - 8;
 }
 
+// =========================================================================
+// TEMPLATE 9: ACADEMIC CV (CENTERED SCHOLARLY HEADER & EDUCATION FIRST)
+// =========================================================================
+function renderAcademicCv(ctx: PdfRenderContext, data: ResumeData): void {
+  const accent = ctx.theme.primaryColor;
+  renderCommonHeader(ctx, data, {
+    isCentered: !ctx.hasPhoto,
+    customTitleColor: ctx.theme.titleColor || accent,
+    customRuleThickness: 1.5,
+    customRuleColor: ctx.theme.accentLineColor,
+  });
+
+  renderSummarySection(ctx, data.summary, accent, undefined, "Research Interests & Academic Profile");
+  renderEducationSection(ctx, data.education, accent, undefined, "Education & Academic Credentials");
+  renderExperienceSection(ctx, data.experiences, accent, undefined, "Academic & Research Experience");
+  renderProjectsSection(ctx, data.projects, accent, undefined, "Publications & Research Projects");
+  renderCertificationsSection(ctx, data.certifications, accent, undefined, "Certifications & Academic Qualifications");
+  renderAwardsAchievementsSection(ctx, data.awards, data.achievements);
+  renderSkillsSection(ctx, data.skills, accent, undefined, "Research Methodologies & Technical Skills");
+  renderLanguagesSection(ctx, data.languages, accent);
+}
+
+// =========================================================================
+// TEMPLATE 10: TECHNICAL PROFESSIONAL (SKILLS-FIRST COMPACT IT LAYOUT)
+// =========================================================================
+function renderTechnicalPro(ctx: PdfRenderContext, data: ResumeData): void {
+  const blue = ctx.theme.primaryColor;
+  renderCommonHeader(ctx, data, {
+    customTitleColor: ctx.theme.titleColor || blue,
+    customRuleThickness: 1.5,
+    customRuleColor: ctx.theme.accentLineColor,
+  });
+
+  renderSummarySection(ctx, data.summary, blue, undefined, "Technical Summary");
+
+  // Prominent Tinted Box for Technical Skills & Stack (matching HTML preview)
+  const tech = data.skills?.technical || [];
+  const soft = data.skills?.soft || [];
+  if (tech.length > 0 || soft.length > 0) {
+    drawSectionHeader(ctx, "Technical Skills & Stack", blue);
+    const pad = 8;
+    const innerW = ctx.contentWidth - pad * 2;
+    const techLines = tech.length > 0 ? wrapText(`Technologies & Tools: ${tech.join(" • ")}`, innerW, ctx.fontRegular, ctx.bodyFontSize) : [];
+    const softLines = soft.length > 0 ? wrapText(`Engineering Practices: ${soft.join(" • ")}`, innerW, ctx.fontRegular, ctx.bodyFontSize) : [];
+    const lineH = ctx.bodyFontSize * ctx.lineSpacingMult;
+    const boxH = pad * 2 + techLines.length * lineH + (softLines.length > 0 ? softLines.length * lineH + (techLines.length > 0 ? 4 : 0) : 0);
+
+    ctx.ensureVerticalSpace(boxH + 6);
+    drawRoundedBox(ctx.currentPage, ctx.marginLeft, ctx.currentY, ctx.contentWidth, boxH, 4, {
+      fillColor: mixWithWhite(blue, 0.94),
+      borderColor: mixWithWhite(blue, 0.80),
+      borderWidth: 0.75,
+    });
+
+    let ty = ctx.currentY - pad;
+    for (const tl of techLines) {
+      ctx.drawTextLine(tl, ctx.marginLeft + pad, ty - ctx.bodyFontSize, ctx.fontRegular, ctx.bodyFontSize, ctx.theme.bodyColor);
+      ty -= lineH;
+    }
+    if (techLines.length > 0 && softLines.length > 0) ty -= 4;
+    for (const sl of softLines) {
+      ctx.drawTextLine(sl, ctx.marginLeft + pad, ty - ctx.bodyFontSize, ctx.fontRegular, ctx.bodyFontSize, ctx.theme.bodyColor);
+      ty -= lineH;
+    }
+    ctx.currentY -= boxH + ctx.sectionGap;
+  }
+
+  renderExperienceSection(ctx, data.experiences, blue, undefined, "Work Experience");
+  renderProjectsSection(ctx, data.projects, blue, undefined, "Technical Projects");
+  renderCertificationsSection(ctx, data.certifications, blue, undefined, "Certifications & Technical Credentials");
+  renderEducationSection(ctx, data.education, blue, undefined, "Education");
+  renderAwardsAchievementsSection(ctx, data.awards, data.achievements);
+  renderLanguagesSection(ctx, data.languages, blue);
+}
+
+// =========================================================================
+// TEMPLATE 11: HEALTHCARE PROFESSIONAL (LICENSES & QUALIFICATIONS FIRST)
+// =========================================================================
+function renderHealthcarePro(ctx: PdfRenderContext, data: ResumeData): void {
+  const teal = ctx.theme.primaryColor;
+  renderCommonHeader(ctx, data, {
+    customTitleColor: ctx.theme.titleColor || teal,
+    customRuleThickness: 1.5,
+    customRuleColor: ctx.theme.accentLineColor,
+  });
+
+  renderSummarySection(ctx, data.summary, teal, undefined, "Clinical Profile & Summary");
+
+  // Prominent Tinted Box for Licenses, Registrations & Certifications
+  if (data.certifications && data.certifications.length > 0) {
+    drawSectionHeader(ctx, "Licenses, Registrations & Certifications", teal);
+    const pad = 9;
+    const lineH = 13;
+    const boxH = pad * 2 + data.certifications.length * lineH;
+    ctx.ensureVerticalSpace(boxH + 6);
+    drawRoundedBox(ctx.currentPage, ctx.marginLeft, ctx.currentY, ctx.contentWidth, boxH, 4, {
+      fillColor: mixWithWhite(teal, 0.94),
+      borderColor: mixWithWhite(teal, 0.80),
+      borderWidth: 0.75,
+    });
+    let cy = ctx.currentY - pad;
+    for (const cert of data.certifications) {
+      const label = sanitizePdfText(`${cert.name}${cert.issuer ? ` — ${cert.issuer}` : ""}`);
+      ctx.drawTextLine(label, ctx.marginLeft + pad, cy - 9, ctx.fontBold, 9, ctx.theme.headingColor);
+      if (cert.date) {
+        const dw = ctx.fontRegular.widthOfTextAtSize(sanitizePdfText(cert.date), 8.5);
+        ctx.drawTextLine(cert.date, ctx.pageWidth - ctx.marginRight - pad - dw, cy - 9, ctx.fontRegular, 8.5, ctx.theme.mutedColor);
+      }
+      cy -= lineH;
+    }
+    ctx.currentY -= boxH + ctx.sectionGap;
+  }
+
+  renderEducationSection(ctx, data.education, teal, undefined, "Medical Education & Qualifications");
+  renderExperienceSection(ctx, data.experiences, teal, undefined, "Clinical & Professional Experience");
+
+  // Clinical Skills with template-specific labels
+  const tech = data.skills?.technical || [];
+  const soft = data.skills?.soft || [];
+  if (tech.length > 0 || soft.length > 0) {
+    drawSectionHeader(ctx, "Clinical Training & Specialized Skills", teal);
+    const drawLabeled = (txt: string) => {
+      const lines = wrapText(txt, ctx.contentWidth, ctx.fontRegular, ctx.bodyFontSize);
+      for (const l of lines) {
+        ctx.ensureVerticalSpace(13);
+        ctx.drawTextLine(l, ctx.marginLeft, ctx.currentY - ctx.bodyFontSize, ctx.fontRegular, ctx.bodyFontSize, ctx.theme.bodyColor);
+        ctx.currentY -= ctx.bodyFontSize * ctx.lineSpacingMult;
+      }
+      ctx.currentY -= 3;
+    };
+    if (tech.length > 0) drawLabeled(`Clinical & Technical Procedures: ${tech.join(", ")}`);
+    if (soft.length > 0) drawLabeled(`Patient Care & Team Skills: ${soft.join(", ")}`);
+    ctx.currentY -= ctx.sectionGap;
+  }
+
+  renderProjectsSection(ctx, data.projects, teal, undefined, "Clinical Audits & Quality Initiatives");
+  renderLanguagesSection(ctx, data.languages, teal, undefined, "Languages Spoken");
+  renderAwardsAchievementsSection(ctx, data.awards, data.achievements);
+}
+
+// =========================================================================
+// TEMPLATE 12: GRADUATE STARTER (EDUCATION & PROJECTS FIRST)
+// =========================================================================
+function renderGraduateStarter(ctx: PdfRenderContext, data: ResumeData): void {
+  const indigo = ctx.theme.primaryColor;
+  renderCommonHeader(ctx, data, {
+    customTitleColor: ctx.theme.titleColor || indigo,
+    customRuleThickness: 1.5,
+    customRuleColor: ctx.theme.accentLineColor,
+  });
+
+  renderSummarySection(ctx, data.summary, indigo, undefined, "Career Objective");
+
+  // Education Cards with tinted background & border (matching HTML preview)
+  if (data.education && data.education.length > 0) {
+    drawSectionHeader(ctx, "Education & Academic Record", indigo);
+    const pad = 9;
+    const innerW = ctx.contentWidth - pad * 2;
+    for (const edu of data.education) {
+      const degText = `${edu.degree}${edu.fieldOfStudy ? ` in ${edu.fieldOfStudy}` : ""}`;
+      const degLines = wrapText(degText, innerW - 60, ctx.fontBold, 9.5);
+      const instLines = edu.institution ? wrapText(edu.institution, innerW, ctx.fontRegular, 8.5) : [];
+      const detLines = edu.additionalDetails ? wrapText(edu.additionalDetails, innerW, ctx.fontRegular, 8.5) : [];
+      const cardH = pad * 2 + degLines.length * 12 + instLines.length * 11 + detLines.length * 11;
+
+      ctx.ensureVerticalSpace(cardH + 6);
+      drawRoundedBox(ctx.currentPage, ctx.marginLeft, ctx.currentY, ctx.contentWidth, cardH, 6, {
+        fillColor: mixWithWhite(indigo, 0.94),
+        borderColor: mixWithWhite(indigo, 0.80),
+        borderWidth: 0.75,
+      });
+
+      let ey = ctx.currentY - pad;
+      for (let i = 0; i < degLines.length; i++) {
+        ctx.drawTextLine(degLines[i], ctx.marginLeft + pad, ey - 9.5, ctx.fontBold, 9.5, ctx.theme.headingColor);
+        if (i === 0 && edu.graduationYear) {
+          const yw = ctx.fontBold.widthOfTextAtSize(sanitizePdfText(edu.graduationYear), 8.5);
+          ctx.drawTextLine(edu.graduationYear, ctx.pageWidth - ctx.marginRight - pad - yw, ey - 9, ctx.fontBold, 8.5, indigo);
+        }
+        ey -= 12;
+      }
+      for (const il of instLines) {
+        ctx.drawTextLine(il, ctx.marginLeft + pad, ey - 8.5, ctx.fontRegular, 8.5, ctx.theme.bodyColor);
+        ey -= 11;
+      }
+      for (const dl of detLines) {
+        ctx.drawTextLine(dl, ctx.marginLeft + pad, ey - 8.5, ctx.fontRegular, 8.5, ctx.theme.mutedColor);
+        ey -= 11;
+      }
+      ctx.currentY -= cardH + 7;
+    }
+    ctx.currentY -= ctx.sectionGap;
+  }
+
+  renderProjectsSection(ctx, data.projects, indigo, undefined, "Academic & Capstone Projects");
+  renderExperienceSection(ctx, data.experiences, indigo, undefined, "Internships & Work Experience");
+  renderSkillsSection(ctx, data.skills, indigo, undefined, "Skills & Competencies");
+  renderCertificationsSection(ctx, data.certifications, indigo, undefined, "Certifications & Courses");
+  renderAwardsAchievementsSection(ctx, data.awards, data.achievements);
+  renderLanguagesSection(ctx, data.languages, indigo);
+}
+
+// =========================================================================
+// TEMPLATE 13: PREMIUM EXECUTIVE (INK-FRIENDLY SENIOR LEADERSHIP)
+// =========================================================================
+function renderPremiumExecutive(ctx: PdfRenderContext, data: ResumeData): void {
+  const navy = ctx.theme.primaryColor;
+  const info = data.personalInfo;
+
+  // Header: Thick TOP rule (3pt) + Thin BOTTOM rule (0.75pt) + Pipe-separated text contacts
+  ctx.currentPage.drawLine({
+    start: { x: ctx.marginLeft, y: ctx.currentY },
+    end: { x: ctx.pageWidth - ctx.marginRight, y: ctx.currentY },
+    thickness: 3,
+    color: ctx.theme.accentLineColor,
+  });
+  ctx.currentY -= 12;
+
+  const headerTopY = ctx.currentY;
+  const headerTextW = ctx.hasPhoto ? ctx.contentWidth - ctx.photoSize.w - 16 : ctx.contentWidth;
+  const fullName = sanitizePdfText((info.fullName.trim() || "Your Full Name").toUpperCase());
+  const nameLines = wrapText(fullName, headerTextW, ctx.fontBold, ctx.nameFontSize);
+  for (const nl of nameLines) {
+    ctx.drawTextLine(nl, ctx.marginLeft, ctx.currentY - ctx.nameFontSize, ctx.fontBold, ctx.nameFontSize, ctx.theme.nameColor || ctx.theme.headingColor);
+    ctx.currentY -= ctx.nameFontSize * 1.15;
+  }
+
+  if (info.jobTitle?.trim()) {
+    const titleLines = wrapText(info.jobTitle.trim().toUpperCase(), headerTextW, ctx.fontBold, Math.max(9, ctx.titleFontSize - 1));
+    for (const tl of titleLines) {
+      ctx.drawTextLine(tl, ctx.marginLeft, ctx.currentY - 10, ctx.fontBold, 10, ctx.theme.titleColor || navy);
+      ctx.currentY -= 13;
+    }
+  }
+
+  const pipeContacts: string[] = [];
+  if (info.phone) pipeContacts.push(info.phone);
+  if (info.email) pipeContacts.push(info.email);
+  if (info.location) pipeContacts.push(info.location);
+  if (info.linkedIn) pipeContacts.push("LinkedIn");
+  if (info.portfolio) pipeContacts.push("Executive Bio");
+
+  if (pipeContacts.length > 0) {
+    ctx.currentY -= 2;
+    const cLines = wrapText(pipeContacts.join("  |  "), headerTextW, ctx.fontRegular, 8.5);
+    for (const cl of cLines) {
+      ctx.drawTextLine(cl, ctx.marginLeft, ctx.currentY - 8.5, ctx.fontRegular, 8.5, ctx.theme.mutedColor);
+      ctx.currentY -= 11;
+    }
+  }
+
+  if (ctx.hasPhoto && ctx.profileImage) {
+    const photoY = headerTopY - ctx.photoSize.h;
+    if (ctx.currentY > photoY) ctx.currentY = photoY;
+    ctx.currentPage.drawImage(ctx.profileImage, {
+      x: ctx.pageWidth - ctx.marginRight - ctx.photoSize.w,
+      y: photoY,
+      width: ctx.photoSize.w,
+      height: ctx.photoSize.h,
+    });
+  }
+
+  ctx.currentY -= 8;
+  ctx.currentPage.drawLine({
+    start: { x: ctx.marginLeft, y: ctx.currentY },
+    end: { x: ctx.pageWidth - ctx.marginRight, y: ctx.currentY },
+    thickness: 0.75,
+    color: ctx.theme.accentLineColor,
+  });
+  ctx.currentY -= ctx.sectionGap + 2;
+
+  renderSummarySection(ctx, data.summary, navy, undefined, "Executive Summary");
+
+  // 3-Column Core Competencies Grid with square bullet
+  const allCompetencies = [...(data.skills?.technical || []), ...(data.skills?.soft || [])];
+  if (allCompetencies.length > 0) {
+    drawSectionHeader(ctx, "Core Competencies", navy);
+    const colW = ctx.contentWidth / 3;
+    for (let i = 0; i < allCompetencies.length; i += 3) {
+      ctx.ensureVerticalSpace(14);
+      for (let c = 0; c < 3; c++) {
+        const item = allCompetencies[i + c];
+        if (!item) continue;
+        const lines = wrapText(`- ${item}`, colW - 8, ctx.fontRegular, 8.5);
+        ctx.drawTextLine(lines[0], ctx.marginLeft + c * colW, ctx.currentY - 8.5, ctx.fontRegular, 8.5, ctx.theme.bodyColor);
+      }
+      ctx.currentY -= 13;
+    }
+    ctx.currentY -= ctx.sectionGap;
+  }
+
+  // Leadership & Management Experience with left-accented Key Accomplishment
+  if (data.experiences && data.experiences.length > 0) {
+    drawSectionHeader(ctx, "Leadership & Management Experience", navy);
+    for (const exp of data.experiences) {
+      ctx.ensureVerticalSpace(28);
+      const dates = `${exp.startDate || ""}${exp.startDate || exp.endDate || exp.current ? " – " : ""}${exp.current ? "Present" : exp.endDate || ""}`;
+      if (dates) {
+        const dw = ctx.fontBold.widthOfTextAtSize(sanitizePdfText(dates), 8.5);
+        ctx.drawTextLine(dates, ctx.pageWidth - ctx.marginRight - dw, ctx.currentY - 9, ctx.fontBold, 8.5, ctx.theme.mutedColor);
+      }
+      ctx.drawTextLine(exp.jobTitle || "Executive Role", ctx.marginLeft, ctx.currentY - 10, ctx.fontBold, 10, ctx.theme.headingColor);
+      ctx.currentY -= 13;
+      if (exp.company) {
+        ctx.drawTextLine(`${exp.company}${exp.location ? ` — ${exp.location}` : ""}`.toUpperCase(), ctx.marginLeft, ctx.currentY - 8.5, ctx.fontBold, 8.5, ctx.theme.titleColor || navy);
+        ctx.currentY -= 12;
+      }
+      if (exp.responsibilities) {
+        const bullets = exp.responsibilities.split("\n").map((l) => l.trim()).filter(Boolean);
+        for (const b of bullets) {
+          const bLines = wrapText(b.replace(/^[•\-*]\s*/, ""), ctx.contentWidth - 12, ctx.fontRegular, ctx.bodyFontSize);
+          for (let bi = 0; bi < bLines.length; bi++) {
+            ctx.ensureVerticalSpace(13);
+            if (bi === 0) ctx.drawTextLine("•", ctx.marginLeft + 2, ctx.currentY - ctx.bodyFontSize, ctx.fontBold, ctx.bodyFontSize, navy);
+            ctx.drawTextLine(bLines[bi], ctx.marginLeft + 12, ctx.currentY - ctx.bodyFontSize, ctx.fontRegular, ctx.bodyFontSize, ctx.theme.bodyColor);
+            ctx.currentY -= ctx.bodyFontSize * ctx.lineSpacingMult;
+          }
+        }
+      }
+      if (exp.achievements) {
+        const achLines = wrapText(`Key Accomplishment: ${exp.achievements}`, ctx.contentWidth - 14, ctx.fontRegular, 8.5);
+        const achH = achLines.length * 11.5;
+        ctx.ensureVerticalSpace(achH + 4);
+        ctx.currentPage.drawLine({
+          start: { x: ctx.marginLeft + 2, y: ctx.currentY },
+          end: { x: ctx.marginLeft + 2, y: ctx.currentY - achH },
+          thickness: 2,
+          color: ctx.theme.accentLineColor,
+        });
+        for (const al of achLines) {
+          ctx.drawTextLine(al, ctx.marginLeft + 10, ctx.currentY - 8.5, ctx.fontRegular, 8.5, ctx.theme.bodyColor);
+          ctx.currentY -= 11.5;
+        }
+      }
+      ctx.currentY -= ctx.itemGap;
+    }
+    ctx.currentY -= ctx.sectionGap;
+  }
+
+  renderAwardsAchievementsSection(ctx, data.awards, data.achievements);
+  renderProjectsSection(ctx, data.projects, navy, undefined, "Strategic Initiatives");
+  renderEducationSection(ctx, data.education, navy, undefined, "Education & Executive Credentials");
+  renderCertificationsSection(ctx, data.certifications, navy, undefined, "Board & Professional Certifications");
+  renderLanguagesSection(ctx, data.languages, navy);
+}
+
+// =========================================================================
+// TEMPLATE 14: PROFESSIONAL BIODATA (FORMAL PARTICULARS & DECLARATION)
+// =========================================================================
+function renderProfessionalBiodata(ctx: PdfRenderContext, data: ResumeData): void {
+  const accent = ctx.theme.primaryColor;
+  const info = data.personalInfo;
+  const fullName = sanitizePdfText(info.fullName.trim() || "Your Full Name");
+  const jobTitle = sanitizePdfText(info.jobTitle?.trim() || "");
+
+  // Custom Biodata Header: "CURRICULUM VITAE / BIODATA" + Name + Designation (NO header contact strip)
+  const headerTopY = ctx.currentY;
+  const headerTextW = ctx.hasPhoto ? ctx.contentWidth - ctx.photoSize.w - 16 : ctx.contentWidth;
+  const isCentered = !ctx.hasPhoto;
+
+  const eyebrow = "C U R R I C U L U M   V I T A E   /   B I O D A T A";
+  const eyebrowW = ctx.fontBold.widthOfTextAtSize(eyebrow, 8);
+  const eyebrowX = isCentered ? ctx.marginLeft + (headerTextW - eyebrowW) / 2 : ctx.marginLeft;
+  ctx.drawTextLine(eyebrow, eyebrowX, ctx.currentY - 8, ctx.fontBold, 8, ctx.theme.mutedColor);
+  ctx.currentY -= 15;
+
+  const nameLines = wrapText(fullName, headerTextW, ctx.fontBold, ctx.nameFontSize);
+  for (const nl of nameLines) {
+    const nw = ctx.fontBold.widthOfTextAtSize(nl, ctx.nameFontSize);
+    const nx = isCentered ? ctx.marginLeft + (headerTextW - nw) / 2 : ctx.marginLeft;
+    ctx.drawTextLine(nl, nx, ctx.currentY - ctx.nameFontSize, ctx.fontBold, ctx.nameFontSize, ctx.theme.nameColor || ctx.theme.headingColor);
+    ctx.currentY -= ctx.nameFontSize * 1.15;
+  }
+
+  if (jobTitle) {
+    const titleLines = wrapText(jobTitle, headerTextW, ctx.fontRegular, ctx.titleFontSize);
+    for (const tl of titleLines) {
+      const tw = ctx.fontRegular.widthOfTextAtSize(tl, ctx.titleFontSize);
+      const tx = isCentered ? ctx.marginLeft + (headerTextW - tw) / 2 : ctx.marginLeft;
+      ctx.drawTextLine(tl, tx, ctx.currentY - ctx.titleFontSize, ctx.fontRegular, ctx.titleFontSize, ctx.theme.titleColor || accent);
+      ctx.currentY -= ctx.titleFontSize * 1.25;
+    }
+  }
+
+  if (ctx.hasPhoto && ctx.profileImage) {
+    const photoY = headerTopY - ctx.photoSize.h;
+    if (ctx.currentY > photoY) {
+      ctx.currentY = photoY;
+    }
+    ctx.currentPage.drawImage(ctx.profileImage, {
+      x: ctx.pageWidth - ctx.marginRight - ctx.photoSize.w,
+      y: photoY,
+      width: ctx.photoSize.w,
+      height: ctx.photoSize.h,
+    });
+  }
+
+  ctx.currentY -= 6;
+  ctx.currentPage.drawLine({
+    start: { x: ctx.marginLeft, y: ctx.currentY },
+    end: { x: ctx.pageWidth - ctx.marginRight, y: ctx.currentY },
+    thickness: 1.5,
+    color: ctx.theme.accentLineColor,
+  });
+  ctx.currentY -= ctx.sectionGap + 2;
+
+  renderSummarySection(ctx, data.summary, accent, undefined, "Career Objective");
+
+  // 2-Column Personal Particulars with Horizontal Row Separators (including LinkedIn & Portfolio)
+  const particulars: { label: string; value: string; url?: string }[] = [];
+  if (info.fullName) particulars.push({ label: "Full Name", value: info.fullName });
+  if (info.jobTitle) particulars.push({ label: "Designation", value: info.jobTitle });
+  if (info.email) particulars.push({ label: "Email Address", value: info.email, url: `mailto:${info.email}` });
+  if (info.phone) particulars.push({ label: "Contact Number", value: info.phone, url: `tel:${info.phone.replace(/\s+/g, "")}` });
+  if (info.location) particulars.push({ label: "Address", value: info.location });
+  if (info.dob) particulars.push({ label: "Date of Birth", value: info.dob });
+  if (info.nationality) particulars.push({ label: "Nationality", value: info.nationality });
+  if (info.maritalStatus) particulars.push({ label: "Marital Status", value: info.maritalStatus });
+  if (info.linkedIn) particulars.push({ label: "LinkedIn", value: info.linkedIn, url: info.linkedIn });
+  if (info.portfolio) particulars.push({ label: "Website / Portfolio", value: info.portfolio, url: info.portfolio });
+
+  if (particulars.length > 0) {
+    drawSectionHeader(ctx, "Personal Particulars", accent);
+    const colGap = 18;
+    const colW = (ctx.contentWidth - colGap) / 2;
+    const labelW = 86;
+    const valW = colW - labelW - 4;
+    const rowSepColor = mixWithWhite(ctx.theme.accentLineColor, 0.82);
+
+    for (let i = 0; i < particulars.length; i += 2) {
+      const leftItem = particulars[i];
+      const rightItem = particulars[i + 1];
+      const leftLines = wrapText(leftItem.value, valW, ctx.fontRegular, 8.5);
+      const rightLines = rightItem ? wrapText(rightItem.value, valW, ctx.fontRegular, 8.5) : [];
+      const rowLines = Math.max(1, leftLines.length, rightLines.length);
+      const rowH = rowLines * 11.5 + 5;
+
+      ctx.ensureVerticalSpace(rowH + 4);
+
+      const drawCell = (item: { label: string; value: string; url?: string }, lines: string[], startX: number) => {
+        ctx.drawTextLine(`${item.label}:`, startX, ctx.currentY - 8.5, ctx.fontBold, 8.5, ctx.theme.headingColor);
+        let ly = ctx.currentY;
+        for (const l of lines) {
+          ctx.drawTextLine(l, startX + labelW, ly - 8.5, ctx.fontRegular, 8.5, ctx.theme.bodyColor);
+          if (item.url) {
+            const lw = ctx.fontRegular.widthOfTextAtSize(sanitizePdfText(l), 8.5);
+            addHyperlink(ctx.doc, ctx.currentPage, startX + labelW, ly - 10, lw, 11, item.url);
+          }
+          ly -= 11.5;
+        }
+        ctx.currentPage.drawLine({
+          start: { x: startX, y: ctx.currentY - rowH + 2 },
+          end: { x: startX + colW, y: ctx.currentY - rowH + 2 },
+          thickness: 0.5,
+          color: rowSepColor,
+        });
+      };
+
+      drawCell(leftItem, leftLines, ctx.marginLeft);
+      if (rightItem) {
+        drawCell(rightItem, rightLines, ctx.marginLeft + colW + colGap);
+      }
+      ctx.currentY -= rowH;
+    }
+    ctx.currentY -= ctx.sectionGap;
+  }
+
+  renderEducationSection(ctx, data.education, accent, undefined, "Educational Qualifications");
+  renderExperienceSection(ctx, data.experiences, accent, undefined, "Professional Experience");
+
+  // Grouped Skills & Languages matching preview
+  const techSkills = data.skills?.technical || [];
+  const softSkills = data.skills?.soft || [];
+  const langs = data.languages || [];
+  if (techSkills.length > 0 || softSkills.length > 0 || langs.length > 0) {
+    drawSectionHeader(ctx, "Skills & Languages", accent);
+    const drawLabeledLine = (label: string, value: string) => {
+      const full = `${label} ${value}`;
+      const lines = wrapText(full, ctx.contentWidth, ctx.fontRegular, ctx.bodyFontSize);
+      for (const l of lines) {
+        ctx.ensureVerticalSpace(13);
+        ctx.drawTextLine(l, ctx.marginLeft, ctx.currentY - ctx.bodyFontSize, ctx.fontRegular, ctx.bodyFontSize, ctx.theme.bodyColor);
+        ctx.currentY -= ctx.bodyFontSize * ctx.lineSpacingMult;
+      }
+      ctx.currentY -= 2;
+    };
+    if (techSkills.length > 0) drawLabeledLine("Technical / Core Skills:", techSkills.join(", "));
+    if (softSkills.length > 0) drawLabeledLine("Interpersonal Strengths:", softSkills.join(", "));
+    if (langs.length > 0) {
+      drawLabeledLine(
+        "Languages Known:",
+        langs.map((l) => (l.proficiency ? `${l.language} (${l.proficiency})` : l.language)).join(", ")
+      );
+    }
+    ctx.currentY -= ctx.sectionGap;
+  }
+
+  renderCertificationsSection(ctx, data.certifications, accent, undefined, "Certifications & Training");
+  renderProjectsSection(ctx, data.projects, accent, undefined, "Key Projects");
+  renderAwardsAchievementsSection(ctx, data.awards, data.achievements);
+
+  // Formal Declaration Block
+  ctx.ensureVerticalSpace(64);
+  drawSectionHeader(ctx, "Declaration", accent);
+  const declLines = wrapText(
+    "I hereby declare that the information furnished above is true, complete, and accurate to the best of my knowledge and belief.",
+    ctx.contentWidth,
+    ctx.fontItalic,
+    9
+  );
+  for (const dl of declLines) {
+    ctx.ensureVerticalSpace(12);
+    ctx.drawTextLine(dl, ctx.marginLeft, ctx.currentY - 9, ctx.fontItalic, 9, ctx.theme.bodyColor);
+    ctx.currentY -= 12;
+  }
+  ctx.currentY -= 18;
+  ctx.ensureVerticalSpace(20);
+  ctx.drawTextLine("Date: ___________________", ctx.marginLeft, ctx.currentY - 9, ctx.fontRegular, 9, ctx.theme.mutedColor);
+  if (info.location) {
+    ctx.currentY -= 12;
+    ctx.drawTextLine(`Place: ${sanitizePdfText(info.location)}`, ctx.marginLeft, ctx.currentY - 9, ctx.fontRegular, 9, ctx.theme.mutedColor);
+  }
+  const sigText = `(${sanitizePdfText(info.fullName || "Signature")})`;
+  const sigWidth = ctx.fontBold.widthOfTextAtSize(sigText, 9);
+  ctx.drawTextLine(sigText, ctx.pageWidth - ctx.marginRight - sigWidth, ctx.currentY - 9, ctx.fontBold, 9, ctx.theme.headingColor);
+  ctx.currentY -= 16;
+}
+
+// =========================================================================
+// TEMPLATE 15: HOSPITALITY & SERVICE (LANGUAGES & INTERPERSONAL FOCUS)
+// =========================================================================
+function renderHospitalityService(ctx: PdfRenderContext, data: ResumeData): void {
+  const ocean = ctx.theme.primaryColor;
+  const info = data.personalInfo;
+
+  // Header with Left Thick Vertical Accent Bar (matching HTML preview)
+  const headerTopY = ctx.currentY;
+  const barX = ctx.marginLeft;
+  const textX = ctx.marginLeft + 12;
+  const headerTextW = ctx.hasPhoto ? ctx.contentWidth - ctx.photoSize.w - 28 : ctx.contentWidth - 12;
+
+  const nameLines = wrapText(info.fullName.trim() || "Your Full Name", headerTextW, ctx.fontBold, ctx.nameFontSize);
+  for (const nl of nameLines) {
+    ctx.drawTextLine(nl, textX, ctx.currentY - ctx.nameFontSize, ctx.fontBold, ctx.nameFontSize, ctx.theme.nameColor || ctx.theme.headingColor);
+    ctx.currentY -= ctx.nameFontSize * 1.15;
+  }
+  if (info.jobTitle?.trim()) {
+    const titleLines = wrapText(info.jobTitle.trim(), headerTextW, ctx.fontBold, ctx.titleFontSize);
+    for (const tl of titleLines) {
+      ctx.drawTextLine(tl, textX, ctx.currentY - ctx.titleFontSize, ctx.fontBold, ctx.titleFontSize, ctx.theme.titleColor || ocean);
+      ctx.currentY -= ctx.titleFontSize * 1.25;
+    }
+  }
+  const contacts = buildContactList(info, "hospitality-service");
+  if (contacts.length > 0) {
+    ctx.currentY -= 2;
+    const contactStr = contacts.map((c) => c.label).join("  •  ");
+    const cLines = wrapText(contactStr, headerTextW, ctx.fontRegular, 8.5);
+    for (const cl of cLines) {
+      ctx.drawTextLine(cl, textX, ctx.currentY - 8.5, ctx.fontRegular, 8.5, ctx.theme.mutedColor);
+      ctx.currentY -= 11;
+    }
+  }
+  if (ctx.hasPhoto && ctx.profileImage) {
+    const photoY = headerTopY - ctx.photoSize.h;
+    if (ctx.currentY > photoY) ctx.currentY = photoY;
+    ctx.currentPage.drawImage(ctx.profileImage, {
+      x: ctx.pageWidth - ctx.marginRight - ctx.photoSize.w,
+      y: photoY,
+      width: ctx.photoSize.w,
+      height: ctx.photoSize.h,
+    });
+  }
+  ctx.currentPage.drawLine({
+    start: { x: barX + 1.5, y: headerTopY },
+    end: { x: barX + 1.5, y: ctx.currentY - 2 },
+    thickness: 3.5,
+    color: ctx.theme.accentLineColor,
+  });
+  ctx.currentY -= ctx.sectionGap + 4;
+
+  renderSummarySection(ctx, data.summary, ocean, undefined, "Service Profile & Objective");
+  renderExperienceSection(ctx, data.experiences, ocean, undefined, "Hospitality & Customer Service Experience");
+
+  // 2-Column Tinted Box for Communication & Service Skills
+  const soft = data.skills?.soft || [];
+  const tech = data.skills?.technical || [];
+  if (soft.length > 0 || tech.length > 0) {
+    drawSectionHeader(ctx, "Communication & Service Skills", ocean);
+    const pad = 9;
+    const colGap = 14;
+    const halfW = (ctx.contentWidth - pad * 2 - colGap) / 2;
+    const softLines = soft.length > 0 ? wrapText(soft.join(" • "), halfW, ctx.fontRegular, 8.5) : [];
+    const techLines = tech.length > 0 ? wrapText(tech.join(" • "), halfW, ctx.fontRegular, 8.5) : [];
+    const maxLines = Math.max(softLines.length, techLines.length);
+    const boxH = pad * 2 + 13 + maxLines * 11.5;
+
+    ctx.ensureVerticalSpace(boxH + 6);
+    drawRoundedBox(ctx.currentPage, ctx.marginLeft, ctx.currentY, ctx.contentWidth, boxH, 6, {
+      fillColor: mixWithWhite(ocean, 0.94),
+      borderColor: mixWithWhite(ocean, 0.80),
+      borderWidth: 0.75,
+    });
+
+    const leftX = ctx.marginLeft + pad;
+    const rightX = leftX + halfW + colGap;
+    if (soft.length > 0) {
+      ctx.drawTextLine("Interpersonal & Guest Relations", leftX, ctx.currentY - pad - 8.5, ctx.fontBold, 8.5, ctx.theme.headingColor);
+      let sy = ctx.currentY - pad - 21;
+      for (const sl of softLines) {
+        ctx.drawTextLine(sl, leftX, sy, ctx.fontRegular, 8.5, ctx.theme.bodyColor);
+        sy -= 11.5;
+      }
+    }
+    if (tech.length > 0) {
+      const tx = soft.length > 0 ? rightX : leftX;
+      ctx.drawTextLine("Operations, POS & Systems", tx, ctx.currentY - pad - 8.5, ctx.fontBold, 8.5, ctx.theme.headingColor);
+      let ty = ctx.currentY - pad - 21;
+      for (const tl of techLines) {
+        ctx.drawTextLine(tl, tx, ty, ctx.fontRegular, 8.5, ctx.theme.bodyColor);
+        ty -= 11.5;
+      }
+    }
+    ctx.currentY -= boxH + ctx.sectionGap;
+  }
+
+  // Languages as Rounded Bordered Pill Badges
+  if (data.languages && data.languages.length > 0) {
+    drawSectionHeader(ctx, "Languages Spoken", ocean);
+    let lx = ctx.marginLeft;
+    const pillH = 15;
+    const padX = 7;
+    const gap = 5;
+    for (const l of data.languages) {
+      const label = sanitizePdfText(l.proficiency ? `${l.language} (${l.proficiency})` : l.language);
+      const tw = ctx.fontRegular.widthOfTextAtSize(label, 8.5);
+      const pw = tw + padX * 2;
+      if (lx + pw > ctx.pageWidth - ctx.marginRight) {
+        lx = ctx.marginLeft;
+        ctx.currentY -= pillH + 5;
+      }
+      ctx.ensureVerticalSpace(pillH + 4);
+      drawRoundedBox(ctx.currentPage, lx, ctx.currentY, pw, pillH, 4, {
+        fillColor: mixWithWhite(ocean, 0.93),
+        borderColor: mixWithWhite(ocean, 0.72),
+        borderWidth: 0.75,
+      });
+      ctx.drawTextLine(label, lx + padX, ctx.currentY - 10.5, ctx.fontRegular, 8.5, ctx.theme.bodyColor);
+      lx += pw + gap;
+    }
+    ctx.currentY -= pillH + ctx.sectionGap;
+  }
+
+  renderCertificationsSection(ctx, data.certifications, ocean, undefined, "Professional Training & Certifications");
+  renderEducationSection(ctx, data.education, ocean, undefined, "Education & Qualifications");
+  renderProjectsSection(ctx, data.projects, ocean, undefined, "Events & Service Initiatives");
+  renderAwardsAchievementsSection(ctx, data.awards, data.achievements);
+}
+
+// =========================================================================
+// TEMPLATE 16: MODERN PORTFOLIO (CONTEMPORARY TWO-COLUMN PORTFOLIO)
+// =========================================================================
+function renderModernPortfolio(ctx: PdfRenderContext, data: ResumeData): void {
+  const violet = ctx.theme.primaryColor;
+  const tintBg = mixWithWhite(violet, 0.94);
+  const tintBorder = mixWithWhite(violet, 0.80);
+  const badgeBg = mixWithWhite(violet, 0.88);
+  const badgeText = ctx.theme.headingColor;
+
+  // Header: Name, Job Title & optional Photo ONLY (contacts are in sidebar)
+  const info = data.personalInfo;
+  const headerTopY = ctx.currentY;
+  const headerTextW = ctx.hasPhoto ? ctx.contentWidth - ctx.photoSize.w - 16 : ctx.contentWidth;
+  const nameLines = wrapText(info.fullName.trim() || "Your Full Name", headerTextW, ctx.fontBold, ctx.nameFontSize);
+  for (const nl of nameLines) {
+    ctx.drawTextLine(nl, ctx.marginLeft, ctx.currentY - ctx.nameFontSize, ctx.fontBold, ctx.nameFontSize, ctx.theme.nameColor || ctx.theme.headingColor);
+    ctx.currentY -= ctx.nameFontSize * 1.15;
+  }
+  if (info.jobTitle?.trim()) {
+    const titleLines = wrapText(info.jobTitle.trim(), headerTextW, ctx.fontBold, ctx.titleFontSize);
+    for (const tl of titleLines) {
+      ctx.drawTextLine(tl, ctx.marginLeft, ctx.currentY - ctx.titleFontSize, ctx.fontBold, ctx.titleFontSize, ctx.theme.titleColor || violet);
+      ctx.currentY -= ctx.titleFontSize * 1.25;
+    }
+  }
+  if (ctx.hasPhoto && ctx.profileImage) {
+    const photoY = headerTopY - ctx.photoSize.h;
+    if (ctx.currentY > photoY) ctx.currentY = photoY;
+    ctx.currentPage.drawImage(ctx.profileImage, {
+      x: ctx.pageWidth - ctx.marginRight - ctx.photoSize.w,
+      y: photoY,
+      width: ctx.photoSize.w,
+      height: ctx.photoSize.h,
+    });
+  }
+  ctx.currentY -= 6;
+  ctx.currentPage.drawLine({
+    start: { x: ctx.marginLeft, y: ctx.currentY },
+    end: { x: ctx.pageWidth - ctx.marginRight, y: ctx.currentY },
+    thickness: 2,
+    color: ctx.theme.accentLineColor,
+  });
+  ctx.currentY -= ctx.sectionGap + 2;
+
+  const sidebarWidth = ctx.contentWidth * 0.33;
+  const sidebarPad = 10;
+  const sidebarInnerX = ctx.marginLeft + sidebarPad;
+  const sidebarInnerW = sidebarWidth - sidebarPad * 2;
+  const columnGap = 16;
+  const mainX = ctx.marginLeft + sidebarWidth + columnGap;
+  const mainWidth = ctx.contentWidth - sidebarWidth - columnGap;
+
+  let sidebarPageIdx = ctx.pages.indexOf(ctx.currentPage);
+  const sidebarStartPageIdx = sidebarPageIdx;
+  const sidebarStartY = ctx.currentY;
+  let sidebarY = ctx.currentY - sidebarPad;
+  let mainPageIdx = sidebarPageIdx;
+  let mainY = ctx.currentY;
+
+  // Defer sidebar text/badge draw operations so we can paint the rounded sidebar card BEHIND them
+  const sidebarDrawOps: (() => void)[] = [];
+
+  const ensureColSpace = (col: "sidebar" | "main", needed: number) => {
+    const curY = col === "sidebar" ? sidebarY : mainY;
+    if (curY - needed < ctx.marginBottom) {
+      let curIdx = col === "sidebar" ? sidebarPageIdx : mainPageIdx;
+      curIdx += 1;
+      while (curIdx >= ctx.pages.length) {
+        const np = ctx.doc.addPage([ctx.pageWidth, ctx.pageHeight]);
+        ctx.pages.push(np);
+      }
+      if (col === "sidebar") {
+        sidebarPageIdx = curIdx;
+        sidebarY = ctx.pageHeight - ctx.marginTop - sidebarPad;
+      } else {
+        mainPageIdx = curIdx;
+        mainY = ctx.pageHeight - ctx.marginTop;
+      }
+    }
+  };
+
+  const drawColSection = (col: "sidebar" | "main", title: string) => {
+    const x = col === "sidebar" ? sidebarInnerX : mainX;
+    const w = col === "sidebar" ? sidebarInnerW : mainWidth;
+    ensureColSpace(col, 24);
+    const page = ctx.pages[col === "sidebar" ? sidebarPageIdx : mainPageIdx];
+    const y = col === "sidebar" ? sidebarY : mainY;
+    const op = () => {
+      page.drawText(sanitizePdfText(title.toUpperCase()), {
+        x,
+        y: y - 9.5,
+        size: 9,
+        font: ctx.fontBold,
+        color: ctx.theme.headingColor,
+      });
+      page.drawLine({
+        start: { x, y: y - 13 },
+        end: { x: x + w, y: y - 13 },
+        thickness: 0.75,
+        color: tintBorder,
+      });
+    };
+    if (col === "sidebar") {
+      sidebarDrawOps.push(op);
+      sidebarY -= 20;
+    } else {
+      op();
+      mainY -= 20;
+    }
+  };
+
+  const drawColLines = (col: "sidebar" | "main", text: string, font: PDFFont, size: number, color: RGB, indent = 0, url?: string) => {
+    const x = (col === "sidebar" ? sidebarInnerX : mainX) + indent;
+    const w = (col === "sidebar" ? sidebarInnerW : mainWidth) - indent;
+    const lines = wrapText(sanitizePdfText(text), w, font, size);
+    const step = size * ctx.lineSpacingMult;
+    for (const line of lines) {
+      const cleanLine = sanitizePdfText(line);
+      if (!cleanLine) continue;
+      ensureColSpace(col, step + 2);
+      const page = ctx.pages[col === "sidebar" ? sidebarPageIdx : mainPageIdx];
+      const y = col === "sidebar" ? sidebarY : mainY;
+      const op = () => {
+        page.drawText(cleanLine, { x, y: y - size, size, font, color });
+        if (url) {
+          const lineW = font.widthOfTextAtSize(cleanLine, size);
+          addHyperlink(ctx.doc, page, x, y - size - 2, lineW, size + 4, url);
+        }
+      };
+      if (col === "sidebar") {
+        sidebarDrawOps.push(op);
+        sidebarY -= step;
+      } else {
+        op();
+        mainY -= step;
+      }
+    }
+  };
+
+  // --- SIDEBAR: Contact & Links (with Vector Icons!) ---
+  const contacts = buildContactList(data.personalInfo, "modern-portfolio");
+  if (contacts.length > 0) {
+    drawColSection("sidebar", "Contact & Links");
+    const iconSize = 8;
+    const iconScale = iconSize / 24;
+    const iconIndent = 13;
+    for (const c of contacts) {
+      const lines = wrapText(c.label, sidebarInnerW - iconIndent, ctx.fontRegular, 8);
+      const step = 8 * ctx.lineSpacingMult;
+      for (let li = 0; li < lines.length; li++) {
+        const cleanLine = sanitizePdfText(lines[li]);
+        if (!cleanLine) continue;
+        ensureColSpace("sidebar", step + 2);
+        const page = ctx.pages[sidebarPageIdx];
+        const y = sidebarY;
+        const iconType = c.icon;
+        const url = c.url;
+        sidebarDrawOps.push(() => {
+          if (li === 0 && iconType && CONTACT_ICONS[iconType]) {
+            for (const p of CONTACT_ICONS[iconType]) {
+              page.drawSvgPath(p, {
+                x: sidebarInnerX,
+                y: y - 1,
+                scale: iconScale,
+                borderColor: violet,
+                borderWidth: 1.2,
+              });
+            }
+          }
+          page.drawText(cleanLine, { x: sidebarInnerX + iconIndent, y: y - 8, size: 8, font: ctx.fontRegular, color: ctx.theme.bodyColor });
+          if (url) {
+            const lw = ctx.fontRegular.widthOfTextAtSize(cleanLine, 8);
+            addHyperlink(ctx.doc, page, sidebarInnerX + iconIndent, y - 10, lw, 10, url);
+          }
+        });
+        sidebarY -= step;
+      }
+      sidebarY -= 2.5;
+    }
+    sidebarY -= 8;
+  }
+
+  // --- SIDEBAR: Skills & Tools (Core & Creative Badges + Collaboration) ---
+  const tech = data.skills?.technical || [];
+  const soft = data.skills?.soft || [];
+  if (tech.length > 0 || soft.length > 0) {
+    drawColSection("sidebar", "Skills & Tools");
+    if (tech.length > 0) {
+      ensureColSpace("sidebar", 12);
+      const labelPage = ctx.pages[sidebarPageIdx];
+      const labelY = sidebarY;
+      sidebarDrawOps.push(() => {
+        labelPage.drawText("CORE & CREATIVE", { x: sidebarInnerX, y: labelY - 7, size: 7, font: ctx.fontBold, color: ctx.theme.mutedColor });
+      });
+      sidebarY -= 12;
+
+      let chipX = sidebarInnerX;
+      const chipH = 13.5;
+      const chipPadX = 5.5;
+      const chipGap = 4;
+      for (const sk of tech) {
+        const cleanSk = sanitizePdfText(sk);
+        if (!cleanSk) continue;
+        const tw = ctx.fontRegular.widthOfTextAtSize(cleanSk, 7.5);
+        const chipW = Math.min(sidebarInnerW, tw + chipPadX * 2);
+        if (chipX + chipW > sidebarInnerX + sidebarInnerW + 0.5) {
+          chipX = sidebarInnerX;
+          sidebarY -= chipH + 4;
+        }
+        ensureColSpace("sidebar", chipH + 4);
+        const page = ctx.pages[sidebarPageIdx];
+        const drawX = chipX;
+        const drawY = sidebarY;
+        sidebarDrawOps.push(() => {
+          drawRoundedBox(page, drawX, drawY, chipW, chipH, 3.5, { fillColor: badgeBg });
+          page.drawText(cleanSk, { x: drawX + chipPadX, y: drawY - 9.5, size: 7.5, font: ctx.fontRegular, color: badgeText });
+        });
+        chipX += chipW + chipGap;
+      }
+      sidebarY -= chipH + 8;
+    }
+
+    if (soft.length > 0) {
+      ensureColSpace("sidebar", 12);
+      const labelPage = ctx.pages[sidebarPageIdx];
+      const labelY = sidebarY;
+      sidebarDrawOps.push(() => {
+        labelPage.drawText("COLLABORATION", { x: sidebarInnerX, y: labelY - 7, size: 7, font: ctx.fontBold, color: ctx.theme.mutedColor });
+      });
+      sidebarY -= 11;
+      drawColLines("sidebar", soft.join(", "), ctx.fontRegular, 8, ctx.theme.bodyColor);
+    }
+    sidebarY -= 8;
+  }
+
+  // --- SIDEBAR: Languages ---
+  if (data.languages && data.languages.length > 0) {
+    drawColSection("sidebar", "Languages");
+    for (const l of data.languages) {
+      ensureColSpace("sidebar", 12);
+      const page = ctx.pages[sidebarPageIdx];
+      const y = sidebarY;
+      const langStr = sanitizePdfText(l.language);
+      const profStr = sanitizePdfText(l.proficiency || "");
+      sidebarDrawOps.push(() => {
+        page.drawText(langStr, { x: sidebarInnerX, y: y - 8, size: 8, font: ctx.fontBold, color: ctx.theme.bodyColor });
+        if (profStr) {
+          const pw = ctx.fontRegular.widthOfTextAtSize(profStr, 8);
+          page.drawText(profStr, { x: sidebarInnerX + sidebarInnerW - pw, y: y - 8, size: 8, font: ctx.fontRegular, color: ctx.theme.mutedColor });
+        }
+      });
+      sidebarY -= 12;
+    }
+    sidebarY -= 6;
+  }
+
+  // --- SIDEBAR: Certifications ---
+  if (data.certifications && data.certifications.length > 0) {
+    drawColSection("sidebar", "Certifications");
+    for (const c of data.certifications) {
+      drawColLines("sidebar", c.name, ctx.fontBold, 8, ctx.theme.headingColor);
+      if (c.issuer || c.date) {
+        drawColLines("sidebar", `${c.issuer || ""}${c.date ? ` (${c.date})` : ""}`, ctx.fontRegular, 7.5, ctx.theme.mutedColor);
+      }
+      sidebarY -= 3;
+    }
+  }
+
+  // Paint the rounded sidebar container(s) BEFORE executing sidebarDrawOps
+  if (sidebarDrawOps.length > 0) {
+    if (sidebarPageIdx === sidebarStartPageIdx) {
+      const boxH = Math.max(40, sidebarStartY - (sidebarY - sidebarPad));
+      drawRoundedBox(ctx.pages[sidebarStartPageIdx], ctx.marginLeft, sidebarStartY, sidebarWidth, boxH, 8, {
+        fillColor: tintBg,
+        borderColor: tintBorder,
+        borderWidth: 0.75,
+      });
+    } else {
+      for (let p = sidebarStartPageIdx; p <= sidebarPageIdx; p++) {
+        const topY = p === sidebarStartPageIdx ? sidebarStartY : ctx.pageHeight - ctx.marginTop;
+        const botY = p === sidebarPageIdx ? sidebarY - sidebarPad : ctx.marginBottom;
+        drawRoundedBox(ctx.pages[p], ctx.marginLeft, topY, sidebarWidth, Math.max(30, topY - botY), 8, {
+          fillColor: tintBg,
+          borderColor: tintBorder,
+          borderWidth: 0.75,
+        });
+      }
+    }
+    for (const op of sidebarDrawOps) op();
+  }
+
+  // --- MAIN COLUMN: Creative Profile ---
+  if (data.summary && data.summary.trim()) {
+    drawColSection("main", "Creative Profile");
+    drawColLines("main", data.summary.trim(), ctx.fontRegular, 9, ctx.theme.bodyColor);
+    mainY -= 10;
+  }
+
+  // --- MAIN COLUMN: Featured Projects & Portfolio (Styled Rounded Cards!) ---
+  if (data.projects && data.projects.length > 0) {
+    drawColSection("main", "Featured Projects & Portfolio");
+    for (const p of data.projects) {
+      const cardPad = 8;
+      const cardInnerW = mainWidth - cardPad * 2;
+      const titleLines = wrapText(sanitizePdfText(p.title), cardInnerW - 36, ctx.fontBold, 9.5);
+      const techLines = p.technologies ? wrapText(sanitizePdfText(p.technologies), cardInnerW, ctx.fontRegular, 8) : [];
+      const descLines = p.description ? wrapText(sanitizePdfText(p.description), cardInnerW, ctx.fontRegular, 8.5) : [];
+
+      const cardH =
+        cardPad * 2 +
+        titleLines.length * 12 +
+        (techLines.length > 0 ? techLines.length * 10.5 + 2 : 0) +
+        (descLines.length > 0 ? descLines.length * 11.5 + 3 : 0);
+
+      ensureColSpace("main", cardH + 6);
+      const page = ctx.pages[mainPageIdx];
+      drawRoundedBox(page, mainX, mainY, mainWidth, cardH, 6, {
+        fillColor: tintBg,
+        borderColor: tintBorder,
+        borderWidth: 0.75,
+      });
+
+      let cy = mainY - cardPad;
+      for (let ti = 0; ti < titleLines.length; ti++) {
+        page.drawText(titleLines[ti], { x: mainX + cardPad, y: cy - 9.5, size: 9.5, font: ctx.fontBold, color: ctx.theme.headingColor });
+        if (ti === 0 && p.projectUrl) {
+          const viewLabel = "View";
+          const vw = ctx.fontBold.widthOfTextAtSize(viewLabel, 8);
+          const vx = mainX + mainWidth - cardPad - vw;
+          page.drawText(viewLabel, { x: vx, y: cy - 9, size: 8, font: ctx.fontBold, color: violet });
+          addHyperlink(ctx.doc, page, vx, cy - 11, vw, 11, p.projectUrl);
+        }
+        cy -= 12;
+      }
+      if (techLines.length > 0) {
+        cy -= 1;
+        for (const tl of techLines) {
+          page.drawText(tl, { x: mainX + cardPad, y: cy - 8, size: 8, font: ctx.fontBold, color: violet });
+          cy -= 10.5;
+        }
+      }
+      if (descLines.length > 0) {
+        cy -= 2;
+        for (const dl of descLines) {
+          page.drawText(dl, { x: mainX + cardPad, y: cy - 8.5, size: 8.5, font: ctx.fontRegular, color: ctx.theme.bodyColor });
+          cy -= 11.5;
+        }
+      }
+
+      mainY -= cardH + 7;
+    }
+    mainY -= 6;
+  }
+
+  // --- MAIN COLUMN: Experience ---
+  if (data.experiences && data.experiences.length > 0) {
+    drawColSection("main", "Experience");
+    for (const exp of data.experiences) {
+      const dates = `${exp.startDate || ""}${exp.startDate || exp.endDate || exp.current ? " – " : ""}${exp.current ? "Present" : exp.endDate || ""}`;
+      drawColLines("main", `${exp.jobTitle}${dates ? ` (${dates})` : ""}`, ctx.fontBold, 9.5, ctx.theme.headingColor);
+      if (exp.company) {
+        drawColLines("main", `${exp.company}${exp.location ? ` • ${exp.location}` : ""}`, ctx.fontBold, 8.5, violet);
+      }
+      if (exp.responsibilities) {
+        const bullets = exp.responsibilities.split("\n").map((l) => l.trim()).filter(Boolean);
+        for (const b of bullets) {
+          drawColLines("main", `• ${b.replace(/^[•\-*]\s*/, "")}`, ctx.fontRegular, 8.8, ctx.theme.bodyColor, 6);
+        }
+      }
+      mainY -= 6;
+    }
+    mainY -= 6;
+  }
+
+  // --- MAIN COLUMN: Education ---
+  if (data.education && data.education.length > 0) {
+    drawColSection("main", "Education");
+    for (const edu of data.education) {
+      drawColLines("main", `${edu.degree}${edu.fieldOfStudy ? ` in ${edu.fieldOfStudy}` : ""}`, ctx.fontBold, 9.5, ctx.theme.headingColor);
+      if (edu.institution || edu.graduationYear) {
+        drawColLines("main", `${edu.institution || ""}${edu.graduationYear ? ` (${edu.graduationYear})` : ""}`, ctx.fontRegular, 8.5, ctx.theme.mutedColor);
+      }
+      mainY -= 4;
+    }
+    mainY -= 6;
+  }
+
+  // --- MAIN COLUMN: Awards & Recognition ---
+  if ((data.awards && data.awards.length > 0) || (data.achievements && data.achievements.length > 0)) {
+    drawColSection("main", "Awards & Recognition");
+    for (const a of data.awards || []) {
+      drawColLines("main", `• ${a.title}${a.issuer ? ` — ${a.issuer}` : ""}${a.date ? ` (${a.date})` : ""}`, ctx.fontRegular, 8.8, ctx.theme.bodyColor);
+    }
+    for (const ach of data.achievements || []) {
+      drawColLines("main", `• ${ach.title}${ach.description ? `: ${ach.description}` : ""}`, ctx.fontRegular, 8.8, ctx.theme.bodyColor);
+    }
+  }
+
+  const finalIdx = Math.max(sidebarPageIdx, mainPageIdx);
+  ctx.currentPage = ctx.pages[finalIdx];
+  ctx.currentY = finalIdx === sidebarPageIdx && finalIdx === mainPageIdx
+    ? Math.min(sidebarY, mainY)
+    : finalIdx === sidebarPageIdx ? sidebarY : mainY;
+}
+
 function renderSummarySection(ctx: PdfRenderContext, summary?: string, accent?: RGB, subLineCol?: RGB, customTitle = "Professional Summary"): void {
   if (!summary || !summary.trim()) return;
   drawSectionHeader(ctx, customTitle, accent, subLineCol);
@@ -2596,6 +3849,30 @@ export async function generateResumePdf(data: ResumeData): Promise<Uint8Array> {
       break;
     case "elegant-minimal":
       renderElegantMinimal(context, data);
+      break;
+    case "academic-cv":
+      renderAcademicCv(context, data);
+      break;
+    case "technical-pro":
+      renderTechnicalPro(context, data);
+      break;
+    case "healthcare-pro":
+      renderHealthcarePro(context, data);
+      break;
+    case "graduate-starter":
+      renderGraduateStarter(context, data);
+      break;
+    case "premium-executive":
+      renderPremiumExecutive(context, data);
+      break;
+    case "professional-biodata":
+      renderProfessionalBiodata(context, data);
+      break;
+    case "hospitality-service":
+      renderHospitalityService(context, data);
+      break;
+    case "modern-portfolio":
+      renderModernPortfolio(context, data);
       break;
     case "modern-professional":
     default:

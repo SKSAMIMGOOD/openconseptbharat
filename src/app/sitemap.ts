@@ -55,7 +55,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const toolRoutes: MetadataRoute.Sitemap = TOOLS.map((tool) => ({
     url: `${baseUrl}${tool.route}`,
-    lastModified: defaultLastModified,
+    lastModified:
+      tool.id === "resume-maker"
+        ? new Date("2027-01-01T00:00:00.000Z")
+        : defaultLastModified,
     changeFrequency: "weekly",
     priority: 0.9,
   }));

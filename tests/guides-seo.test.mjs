@@ -27,7 +27,7 @@ describe("Phase 3: Helpful Content & SEO Guides Test Suite", () => {
     "straighten-crooked-document-photo",
     "create-ats-friendly-resume",
     "how-to-make-question-paper-online-free",
-    "create-bengali-question-paper-english-keyboard",
+    "multilingual-question-paper-maker",
     "make-maths-question-paper-with-equations",
     "create-question-papers-with-answer-keys-multiple-sets",
     "create-bulk-id-cards-from-excel",

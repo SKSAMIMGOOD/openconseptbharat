@@ -1175,10 +1175,10 @@ export const GUIDES: GuideItem[] = [
     category: "Career Tools",
     readTime: "6 min read",
     publishedAt: "2026-10-30",
-    updatedAt: "2026-11-21",
+    updatedAt: "2027-01-01",
     author: "Print Ready Designs Editorial Team",
     summary:
-      "A complete guide to designing an ATS-compliant resume with structured job sections, standard typography, machine-readable vector PDF formatting, and zero sign-up friction.",
+      "A complete guide to creating a resume, academic CV, or biodata using 16 customizable templates, category filters, custom typography/colors, and machine-readable vector PDF export without uploading personal data.",
     introduction:
       "Over 90% of Fortune 500 companies and leading Indian recruitment platforms (including Naukri, LinkedIn, and corporate HR portals) use Applicant Tracking Systems (ATS) like Workday, Taleo, Greenhouse, and Lever to parse, filter, and score candidate resumes before a human recruiter ever sees them. Resumes created with complex multi-layered graphics, tables, text boxes, or exported as flat images fail parsing, resulting in automatic rejection. This guide teaches you how to structure an ATS-compliant resume that gets parsed cleanly and secures interviews.",
     keySpecs: [
@@ -1192,38 +1192,36 @@ export const GUIDES: GuideItem[] = [
     steps: [
       {
         stepNumber: 1,
-        title: "Start with Clean Contact Information",
+        title: "Open the Resume & CV Maker",
         description:
-          "Place your full name as the main title, followed by professional email, phone number, location (City, State/Country), and a clean link to your LinkedIn profile or portfolio.",
-        tip: "Avoid putting contact info inside header or footer margins, as some legacy ATS parsers ignore header/footer zones.",
+          "Launch the Free Resume / CV Maker in your browser—no login or account creation required. All drafts and PDF exports run locally on your device.",
       },
       {
         stepNumber: 2,
-        title: "Craft a Keyword-Rich Professional Summary",
+        title: "Choose from 16 Professional Templates & Filter by Category",
         description:
-          "Write a 2 to 4 sentence elevator pitch highlighting your title, core competencies, years of experience, and top accomplishments tailored to your target job profile.",
-        tip: "Integrate keywords directly from the target job description (e.g. 'Full-Stack Development', 'React', 'TypeScript', 'Project Management').",
+          "Use the search bar and category filters (ATS-Friendly, Modern, Corporate, Students & Academic, Industry Specific, Creative) to pick the right layout. Students and freshers can choose Graduate Starter or Student / Fresher (education-first), researchers can pick Academic CV, specialists can use Technical Professional, Healthcare Professional, or Hospitality & Service, and general applicants can choose Modern Professional, Executive, or Professional Biodata.",
+        tip: "Switching templates never deletes your entered resume details.",
       },
       {
         stepNumber: 3,
-        title: "Format Work Experience in Reverse Chronological Order",
+        title: "Enter Personal & Professional Information",
         description:
-          "List your jobs starting with the most recent. Include Job Title, Company Name, Location, and Employment Dates (Month Year – Month Year). Use bullet points starting with strong action verbs (e.g. 'Spearheaded', 'Optimized', 'Automated').",
-        tip: "Quantify achievements with metrics wherever possible (e.g. 'Reduced page load times by 40%', 'Managed budget of ₹15 Lakhs').",
+          "Fill in your contact details, summary/objective, work experience (with reverse-chronological dates and action-oriented bullet points), education, skills, projects, certifications, and optional biodata particulars.",
+        tip: "Quantify achievements with metrics wherever possible (e.g. 'Reduced page load times by 40%').",
       },
       {
         stepNumber: 4,
-        title: "Structure Education, Skills, and Projects",
+        title: "Customize Fonts, Colors & Spacing",
         description:
-          "Add your highest degrees, graduating institution, and graduation year. Group your skills into logical buckets (e.g., Programming Languages, Frameworks, Tools, Soft Skills). List 2–3 key projects with brief descriptions and technologies used.",
-        tip: "Avoid visual rating bars (e.g. 4/5 stars for Python); ATS systems cannot interpret visual rating icons.",
+          "Open Typography & Spacing Controls and Colours & Theme to select sans-serif or serif fonts, adjust font sizes and line spacing, or apply custom accent colors.",
       },
       {
         stepNumber: 5,
-        title: "Preview & Download True Vector PDF",
+        title: "Adjust the Workspace, Inspect Live Preview & Download PDF",
         description:
-          "Use the Free Resume / CV Maker to preview your layout in real time. Choose an ATS-optimized clean template and export your resume as a pure vector PDF rendered locally via pdf-lib.",
-        tip: "Test your downloaded PDF by opening it and copying text with Ctrl+A and Ctrl+C. If you can paste the text into Notepad cleanly, ATS parsers will read it flawlessly.",
+          "Drag the vertical divider between the editor and preview on desktop to adjust panel widths, use Fit Width, Fit Page, Zoom, or Fullscreen to inspect multi-page breaks, and click Download PDF to export a selectable vector PDF.",
+        tip: "Test your downloaded PDF by selecting and copying text—cleanly selectable text helps automated parsers read your resume.",
       },
     ],
     commonMistakes: [
@@ -1532,13 +1530,13 @@ export const GUIDES: GuideItem[] = [
       badge: "New",
     },
     relatedGuides: [
-      "create-bengali-question-paper-english-keyboard",
+      "multilingual-question-paper-maker",
       "make-maths-question-paper-with-equations",
       "create-question-papers-with-answer-keys-multiple-sets",
     ],
   },
   {
-    slug: "create-bengali-question-paper-english-keyboard",
+    slug: "multilingual-question-paper-maker",
     title: "How to Make a Question Paper with Multiple Languages",
     shortTitle: "Multilingual & Bilingual Question Paper Maker Guide",
     seoTitle: "Multilingual Question Paper Maker Guide | Bengali, Hindi & More | Print Ready Designs",

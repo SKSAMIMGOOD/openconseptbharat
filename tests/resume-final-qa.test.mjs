@@ -35,7 +35,7 @@ import {
 const TINY_PNG_DATA_URL =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
-describe("FINAL QA AUDIT — SECTION 1: All 8 Templates Vector PDF Validation", () => {
+describe("FINAL QA AUDIT — SECTION 1: All 16 Templates Vector PDF Validation", () => {
   const templateIds = [
     "modern-professional",
     "minimal-ats",
@@ -45,10 +45,18 @@ describe("FINAL QA AUDIT — SECTION 1: All 8 Templates Vector PDF Validation", 
     "creative",
     "student-fresher",
     "elegant-minimal",
+    "academic-cv",
+    "technical-pro",
+    "healthcare-pro",
+    "graduate-starter",
+    "premium-executive",
+    "professional-biodata",
+    "hospitality-service",
+    "modern-portfolio",
   ];
 
-  test("Registry defines exactly 8 unique professional templates", () => {
-    assert.strictEqual(RESUME_TEMPLATES.length, 8);
+  test("Registry defines exactly 16 unique professional templates", () => {
+    assert.strictEqual(RESUME_TEMPLATES.length, 16);
     const ids = RESUME_TEMPLATES.map((t) => t.id);
     for (const tid of templateIds) {
       assert.ok(ids.includes(tid), `Template ${tid} must exist in registry`);

@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import {
   ResumeData,
   WorkExperience,
@@ -11,6 +11,7 @@ import {
   Award,
   Achievement,
   ResumeTemplateId,
+  ResumeTemplateCategory,
   PhotoCropShape,
   PhotoSizePreset,
   ResumeFontFamily,
@@ -20,6 +21,7 @@ import {
 } from "@/types/resume";
 import {
   RESUME_TEMPLATES,
+  RESUME_TEMPLATE_CATEGORIES,
   SAMPLE_RESUME_DATA,
   EMPTY_RESUME_DATA,
   RESUME_FONT_FAMILIES,
@@ -69,7 +71,11 @@ import {
   Square,
   Type,
   Palette,
+  Search,
+  X,
 } from "lucide-react";
+
+const DEFAULT_VISIBLE_TEMPLATES = 8;
 
 export interface ResumeEditorProps {
   data: ResumeData;
@@ -175,6 +181,83 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({
   const [isColorsOpen, setIsColorsOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
+  const templateGridRef = useRef<HTMLDivElement>(null);
+  const [templateCols, setTemplateCols] = useState<1 | 2 | 3 | 4>(2);
+  const [selectedCategory, setSelectedCategory] = useState<ResumeTemplateCategory>("all");
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [showAllTemplates, setShowAllTemplates] = useState<boolean>(false);
+
+  const categoryLabelMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const cat of RESUME_TEMPLATE_CATEGORIES) {
+      map.set(cat.id, cat.label.toLowerCase());
+    }
+    return map;
+  }, []);
+
+  const filteredTemplates = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return RESUME_TEMPLATES.filter((tmpl) => {
+      if (selectedCategory !== "all" && !tmpl.categories.includes(selectedCategory)) {
+        return false;
+      }
+      if (!q) return true;
+      const catLabels = tmpl.categories.map((c) => categoryLabelMap.get(c) || c).join(" ");
+      const searchable = [
+        tmpl.name,
+        tmpl.badge,
+        tmpl.description,
+        catLabels,
+        ...(tmpl.keywords || []),
+      ]
+        .join(" ")
+        .toLowerCase();
+      return searchable.includes(q);
+    });
+  }, [selectedCategory, searchQuery, categoryLabelMap]);
+
+  const visibleTemplates = useMemo(() => {
+    if (showAllTemplates || filteredTemplates.length <= DEFAULT_VISIBLE_TEMPLATES) {
+      return filteredTemplates;
+    }
+    return filteredTemplates.slice(0, DEFAULT_VISIBLE_TEMPLATES);
+  }, [filteredTemplates, showAllTemplates]);
+
+  const selectedTemplateMeta = useMemo(
+    () => RESUME_TEMPLATES.find((t) => t.id === data.templateId),
+    [data.templateId]
+  );
+
+  const isSelectedTemplateVisible = useMemo(
+    () => visibleTemplates.some((t) => t.id === data.templateId),
+    [visibleTemplates, data.templateId]
+  );
+
+  const handleResetTemplateFilters = () => {
+    setSelectedCategory("all");
+    setSearchQuery("");
+  };
+
+  // Adapt template grid column count to actual panel width (not viewport width)
+  useEffect(() => {
+    const el = templateGridRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+
+    const updateCols = (width: number) => {
+      const next: 1 | 2 | 3 | 4 =
+        width >= 720 ? 4 : width >= 500 ? 3 : width >= 300 ? 2 : 1;
+      setTemplateCols((prev) => (prev === next ? prev : next));
+    };
+
+    updateCols(el.clientWidth);
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        updateCols(entry.contentRect.width);
+      }
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   // Local raw text state for skills textareas to allow natural typing (spaces, commas, editing)
   const [technicalSkillsInput, setTechnicalSkillsInput] = useState(() =>
@@ -739,25 +822,132 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({
           </div>
         </div>
 
-        {/* Template Choice Tabs with Visual Wireframes */}
-        <div>
-          <label className="block text-xs font-semibold text-surface-700 dark:text-surface-300 mb-2">
-            Select Resume Template:
-          </label>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-            {RESUME_TEMPLATES.map((tmpl) => {
-              const isSelected = data.templateId === tmpl.id;
+        {/* Template Choice Gallery: Search, Categories & Compact 8-Card Default */}
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label
+              htmlFor="resume-template-search"
+              className="text-xs font-semibold text-surface-700 dark:text-surface-300"
+            >
+              Select Resume Template:
+            </label>
+            <div className="flex items-center gap-2 text-[11px] text-surface-500 dark:text-surface-400">
+              <span>
+                Showing <strong className="text-surface-800 dark:text-surface-200">{visibleTemplates.length}</strong> of{" "}
+                <strong className="text-surface-800 dark:text-surface-200">{filteredTemplates.length}</strong>
+                {filteredTemplates.length !== RESUME_TEMPLATES.length
+                  ? ` (${RESUME_TEMPLATES.length} total)`
+                  : " templates"}
+              </span>
+              {selectedTemplateMeta && (
+                <span
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                    isSelectedTemplateVisible
+                      ? "bg-brand-50 dark:bg-brand-950/50 text-brand-700 dark:text-brand-300 border-brand-200 dark:border-brand-800"
+                      : "bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800"
+                  }`}
+                  title={
+                    isSelectedTemplateVisible
+                      ? `Currently active template: ${selectedTemplateMeta.name}`
+                      : `Active template "${selectedTemplateMeta.name}" is outside the current view`
+                  }
+                >
+                  <Check className="w-2.5 h-2.5" />
+                  <span>Active: {selectedTemplateMeta.name}</span>
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Search Input */}
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-surface-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              id="resume-template-search"
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search templates by name, role, or keyword..."
+              aria-label="Search resume templates"
+              className="w-full pl-8 pr-8 py-1.5 text-xs rounded-xl border border-surface-200 dark:border-surface-700 bg-surface-50 dark:bg-surface-800/80 text-surface-900 dark:text-surface-100 placeholder:text-surface-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Clear template search"
+                title="Clear search"
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-surface-400 hover:text-surface-700 dark:hover:text-surface-200 hover:bg-surface-200/70 dark:hover:bg-surface-700 transition-colors"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
+          </div>
+
+          {/* Category Filter Pills */}
+          <div
+            role="tablist"
+            aria-label="Template categories"
+            className="flex flex-wrap items-center gap-1.5"
+          >
+            {RESUME_TEMPLATE_CATEGORIES.map((cat) => {
+              const isActive = selectedCategory === cat.id;
               return (
                 <button
-                  key={tmpl.id}
+                  key={cat.id}
                   type="button"
-                  onClick={() => handleTemplateChange(tmpl.id)}
-                  className={`text-left p-2.5 sm:p-3 rounded-xl border text-xs transition-all relative flex flex-col justify-between ${
-                    isSelected
-                      ? "border-brand-600 bg-brand-50/70 dark:bg-brand-950/40 shadow-sm ring-1 ring-brand-500"
-                      : "border-surface-200 dark:border-surface-700 hover:border-surface-300 bg-surface-50 dark:bg-surface-800"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setSelectedCategory(cat.id)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+                    isActive
+                      ? "bg-brand-600 text-white shadow-xs"
+                      : "bg-surface-100 dark:bg-surface-800 text-surface-600 dark:text-surface-300 hover:bg-surface-200/80 dark:hover:bg-surface-700 border border-surface-200/80 dark:border-surface-700"
                   }`}
                 >
+                  {cat.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Template Grid or Empty State */}
+          {visibleTemplates.length === 0 ? (
+            <div className="p-6 rounded-xl border border-dashed border-surface-300 dark:border-surface-700 bg-surface-50 dark:bg-surface-800/40 text-center space-y-2">
+              <p className="text-xs font-semibold text-surface-700 dark:text-surface-300">
+                No templates match your current search or category filter.
+              </p>
+              <button
+                type="button"
+                onClick={handleResetTemplateFilters}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-surface-800 text-brand-600 dark:text-brand-400 border border-brand-200 dark:border-brand-800 hover:bg-brand-50 dark:hover:bg-brand-950/40 transition-colors"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>Reset Filters</span>
+              </button>
+            </div>
+          ) : (
+            <div
+              ref={templateGridRef}
+              style={{
+                gridTemplateColumns: `repeat(${templateCols}, minmax(0, 1fr))`,
+              }}
+              className="grid gap-3"
+            >
+              {visibleTemplates.map((tmpl) => {
+                const isSelected = data.templateId === tmpl.id;
+                return (
+                  <button
+                    key={tmpl.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => handleTemplateChange(tmpl.id)}
+                    className={`h-full text-left p-3 rounded-xl border text-xs transition-all relative flex flex-col justify-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+                      isSelected
+                        ? "border-brand-600 bg-brand-50/70 dark:bg-brand-950/40 shadow-sm ring-1 ring-brand-500"
+                        : "border-surface-200 dark:border-surface-700 hover:border-surface-300 dark:hover:border-surface-600 bg-surface-50 dark:bg-surface-800"
+                    }`}
+                  >
                   {/* Visual Wireframe Preview */}
                   <div className="w-full h-14 bg-white dark:bg-surface-900 rounded-lg border border-surface-200/80 dark:border-surface-700 p-1.5 mb-2 overflow-hidden flex flex-col justify-between shadow-xs pointer-events-none">
                     {tmpl.id === "modern-two-column" ? (
@@ -842,6 +1032,85 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({
                         </div>
                         <div className="h-1 w-4/5 bg-neutral-200 dark:bg-neutral-700 rounded-xs" />
                       </div>
+                    ) : tmpl.id === "academic-cv" ? (
+                      <div className="flex flex-col h-full justify-between items-center">
+                        <div className="h-1.5 w-1/2 bg-slate-800 dark:bg-slate-200 rounded-xs" />
+                        <div className="h-px w-full bg-slate-400" />
+                        <div className="w-full space-y-1">
+                          <div className="h-1 w-2/5 bg-slate-700 dark:bg-slate-300 rounded-xs" />
+                          <div className="h-1 w-full bg-surface-200 dark:bg-surface-700 rounded-xs" />
+                          <div className="h-1 w-4/5 bg-surface-200 dark:bg-surface-700 rounded-xs" />
+                        </div>
+                      </div>
+                    ) : tmpl.id === "technical-pro" ? (
+                      <div className="flex flex-col h-full justify-between">
+                        <div className="h-1.5 w-3/5 bg-blue-600 rounded-xs" />
+                        <div className="h-2.5 w-full bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 rounded-xs" />
+                        <div className="space-y-1">
+                          <div className="h-1 w-full bg-surface-300 dark:bg-surface-700 rounded-xs" />
+                          <div className="h-1 w-4/5 bg-surface-200 dark:bg-surface-700 rounded-xs" />
+                        </div>
+                      </div>
+                    ) : tmpl.id === "healthcare-pro" ? (
+                      <div className="flex flex-col h-full justify-between">
+                        <div className="h-1.5 w-2/3 bg-teal-700 rounded-xs" />
+                        <div className="h-2 w-full bg-teal-50 dark:bg-teal-950/40 border-l-2 border-teal-600 rounded-xs" />
+                        <div className="h-1 w-full bg-surface-200 dark:bg-surface-700 rounded-xs" />
+                        <div className="h-1 w-3/4 bg-surface-200 dark:bg-surface-700 rounded-xs" />
+                      </div>
+                    ) : tmpl.id === "graduate-starter" ? (
+                      <div className="flex flex-col h-full justify-between">
+                        <div className="h-1.5 w-3/5 bg-indigo-600 rounded-xs" />
+                        <div className="h-3 w-full bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 rounded-xs" />
+                        <div className="h-1 w-5/6 bg-surface-200 dark:bg-surface-700 rounded-xs" />
+                      </div>
+                    ) : tmpl.id === "premium-executive" ? (
+                      <div className="flex flex-col h-full justify-between">
+                        <div className="border-t-2 border-b border-slate-900 dark:border-slate-200 py-1">
+                          <div className="h-1.5 w-3/5 bg-slate-900 dark:bg-slate-200 rounded-xs" />
+                        </div>
+                        <div className="grid grid-cols-3 gap-1">
+                          <div className="h-1 bg-slate-300 dark:bg-slate-700 rounded-xs" />
+                          <div className="h-1 bg-slate-300 dark:bg-slate-700 rounded-xs" />
+                          <div className="h-1 bg-slate-300 dark:bg-slate-700 rounded-xs" />
+                        </div>
+                        <div className="h-1 w-full bg-surface-200 dark:bg-surface-700 rounded-xs" />
+                      </div>
+                    ) : tmpl.id === "professional-biodata" ? (
+                      <div className="flex flex-col h-full justify-between items-center">
+                        <div className="h-1.5 w-1/2 bg-amber-900 dark:bg-amber-300 rounded-xs" />
+                        <div className="grid grid-cols-2 gap-1 w-full">
+                          <div className="h-1.5 bg-stone-200 dark:bg-stone-700 rounded-xs" />
+                          <div className="h-1.5 bg-stone-200 dark:bg-stone-700 rounded-xs" />
+                          <div className="h-1.5 bg-stone-200 dark:bg-stone-700 rounded-xs" />
+                          <div className="h-1.5 bg-stone-200 dark:bg-stone-700 rounded-xs" />
+                        </div>
+                        <div className="h-1 w-full border-t border-stone-300 dark:border-stone-700" />
+                      </div>
+                    ) : tmpl.id === "hospitality-service" ? (
+                      <div className="flex flex-col h-full justify-between">
+                        <div className="border-l-2 border-sky-600 pl-1.5">
+                          <div className="h-1.5 w-3/5 bg-sky-700 dark:bg-sky-400 rounded-xs" />
+                          <div className="h-1 w-2/5 bg-sky-400 rounded-xs mt-0.5" />
+                        </div>
+                        <div className="flex gap-1">
+                          <div className="h-2 w-1/2 bg-sky-50 dark:bg-sky-950/40 rounded-xs" />
+                          <div className="h-2 w-1/2 bg-sky-50 dark:bg-sky-950/40 rounded-xs" />
+                        </div>
+                        <div className="h-1 w-full bg-surface-200 dark:bg-surface-700 rounded-xs" />
+                      </div>
+                    ) : tmpl.id === "modern-portfolio" ? (
+                      <div className="flex h-full gap-1">
+                        <div className="w-[34%] bg-violet-50 dark:bg-violet-950/50 rounded-sm p-1 flex flex-col gap-1 border border-violet-200 dark:border-violet-800">
+                          <div className="h-1 w-full bg-violet-400 rounded-xs" />
+                          <div className="h-1 w-3/4 bg-violet-300 rounded-xs" />
+                        </div>
+                        <div className="flex-1 flex flex-col gap-1 p-0.5">
+                          <div className="h-1.5 w-3/4 bg-violet-700 rounded-xs" />
+                          <div className="h-3 w-full bg-violet-50 dark:bg-violet-950/40 border border-violet-200 dark:border-violet-800 rounded-xs" />
+                          <div className="h-1 w-5/6 bg-surface-200 dark:bg-surface-700 rounded-xs" />
+                        </div>
+                      </div>
                     ) : (
                       // Modern Professional
                       <div className="flex flex-col h-full justify-between">
@@ -853,26 +1122,50 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({
                     )}
                   </div>
 
-                  <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="font-bold text-surface-900 dark:text-surface-100 truncate pr-1">
+                  <div className="flex flex-col flex-1 w-full">
+                    <div className="flex items-start justify-between gap-1.5 mb-1.5">
+                      <span className="font-bold text-xs text-surface-900 dark:text-surface-100 leading-snug break-words">
                         {tmpl.name}
                       </span>
-                      {isSelected && <Check className="w-3.5 h-3.5 text-brand-600 shrink-0" />}
+                      {isSelected && <Check className="w-3.5 h-3.5 text-brand-600 shrink-0 mt-0.5" />}
                     </div>
                     <div className="mb-1.5">
-                      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-brand-100/70 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300">
+                      <span className="inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded bg-brand-100/70 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300">
                         {tmpl.badge}
                       </span>
                     </div>
-                    <p className="text-[11px] text-surface-500 line-clamp-2">
+                    <p className="text-[11px] text-surface-500 dark:text-surface-400 leading-relaxed">
                       {tmpl.description}
                     </p>
                   </div>
                 </button>
               );
             })}
-          </div>
+            </div>
+          )}
+
+          {/* Compact Gallery Expand/Collapse Control */}
+          {filteredTemplates.length > DEFAULT_VISIBLE_TEMPLATES && (
+            <div className="flex justify-center pt-1">
+              <button
+                type="button"
+                onClick={() => setShowAllTemplates((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-surface-100 dark:bg-surface-800 text-surface-700 dark:text-surface-200 hover:bg-surface-200/80 dark:hover:bg-surface-700 border border-surface-200 dark:border-surface-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+              >
+                {showAllTemplates ? (
+                  <>
+                    <ChevronUp className="w-3.5 h-3.5" />
+                    <span>Show Fewer Templates</span>
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown className="w-3.5 h-3.5" />
+                    <span>View All Templates ({filteredTemplates.length})</span>
+                  </>
+                )}
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Collapsible Typography & Fonts Customization Panel */}

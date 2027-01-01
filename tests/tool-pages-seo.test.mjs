@@ -63,10 +63,10 @@ describe("Phase 2: Individual Tool-Page SEO Optimization Test Suite", () => {
     },
     {
       id: "resume-maker",
-      expectedH1: "Free ATS-Friendly Resume & CV Maker",
+      expectedH1: "Free Online Resume & CV Maker",
       expectedTitle:
-        "Free Resume & CV Maker – Download Vector PDF | Print Ready Designs",
-      primaryKeyword: "free ATS-friendly resume maker online India",
+        "Free Resume & CV Maker Online – 16 Professional Templates | Print Ready Designs",
+      primaryKeyword: "free resume maker online",
     },
     {
       id: "photo-editor",

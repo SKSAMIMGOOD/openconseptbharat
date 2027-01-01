@@ -129,7 +129,7 @@ export const QuestionPaperSeoContent: React.FC = () => {
               </Link>
               <span>•</span>
               <Link
-                href="/guides/create-bengali-question-paper-english-keyboard"
+                href="/guides/multilingual-question-paper-maker"
                 className="text-brand-600 dark:text-brand-400 hover:underline font-semibold"
               >
                 Multilingual &amp; Bilingual Question Paper Guide &rarr;

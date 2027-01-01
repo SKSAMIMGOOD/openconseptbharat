@@ -303,7 +303,7 @@ export default function GuidePage({ params }: GuidePageProps) {
                     ? "Convert WhatsApp Images to PDF — Free"
                     : guide.slug === "design-school-college-project-front-page"
                       ? "Create Your Project Cover — Free"
-                      : guide.slug === "create-bengali-question-paper-english-keyboard"
+                      : guide.slug === "multilingual-question-paper-maker"
                         ? "Create Multilingual Question Paper — Free"
                         : "Open Tool Now"}
                 </span>
@@ -1701,7 +1701,7 @@ export default function GuidePage({ params }: GuidePageProps) {
                     ? "Convert WhatsApp Images to PDF — Free"
                     : guide.slug === "design-school-college-project-front-page"
                       ? "Create Your Project Cover — Free"
-                      : guide.slug === "create-bengali-question-paper-english-keyboard"
+                      : guide.slug === "multilingual-question-paper-maker"
                         ? "Create Multilingual Question Paper — Free"
                         : `Launch ${guide.relatedTool.name}`}
                 </span>

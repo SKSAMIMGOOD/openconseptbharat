@@ -1,6 +1,7 @@
 import type {
   ResumeData,
   ResumeTemplateMeta,
+  ResumeTemplateCategory,
   ResumeFontFamily,
   ResumeTypography,
   ResumeThemeColors,
@@ -196,6 +197,78 @@ export const TEMPLATE_DEFAULT_COLORS: Record<ResumeTemplateId, ResumeThemeColors
     secondaryColor: "#64748B",
     dividerColor: "#CBD5E1",
   },
+  "academic-cv": {
+    primaryAccent: "#1E293B",
+    nameColor: "#0F172A",
+    titleColor: "#334155",
+    headingColor: "#1E293B",
+    bodyColor: "#1F2937",
+    secondaryColor: "#475569",
+    dividerColor: "#334155",
+  },
+  "technical-pro": {
+    primaryAccent: "#2563EB",
+    nameColor: "#0F172A",
+    titleColor: "#2563EB",
+    headingColor: "#1E40AF",
+    bodyColor: "#1E293B",
+    secondaryColor: "#475569",
+    dividerColor: "#2563EB",
+  },
+  "healthcare-pro": {
+    primaryAccent: "#0F766E",
+    nameColor: "#0F172A",
+    titleColor: "#0F766E",
+    headingColor: "#115E59",
+    bodyColor: "#1F2937",
+    secondaryColor: "#4B5563",
+    dividerColor: "#0F766E",
+  },
+  "graduate-starter": {
+    primaryAccent: "#4F46E5",
+    nameColor: "#0F172A",
+    titleColor: "#4F46E5",
+    headingColor: "#3730A3",
+    bodyColor: "#1E293B",
+    secondaryColor: "#475569",
+    dividerColor: "#4F46E5",
+  },
+  "premium-executive": {
+    primaryAccent: "#0F172A",
+    nameColor: "#020617",
+    titleColor: "#1E293B",
+    headingColor: "#0F172A",
+    bodyColor: "#1F2937",
+    secondaryColor: "#475569",
+    dividerColor: "#0F172A",
+  },
+  "professional-biodata": {
+    primaryAccent: "#78350F",
+    nameColor: "#1C1917",
+    titleColor: "#78350F",
+    headingColor: "#451A03",
+    bodyColor: "#292524",
+    secondaryColor: "#57534E",
+    dividerColor: "#78350F",
+  },
+  "hospitality-service": {
+    primaryAccent: "#0284C7",
+    nameColor: "#0F172A",
+    titleColor: "#0284C7",
+    headingColor: "#0369A1",
+    bodyColor: "#1E293B",
+    secondaryColor: "#475569",
+    dividerColor: "#0284C7",
+  },
+  "modern-portfolio": {
+    primaryAccent: "#7C3AED",
+    nameColor: "#1E1B4B",
+    titleColor: "#7C3AED",
+    headingColor: "#5B21B6",
+    bodyColor: "#1F2937",
+    secondaryColor: "#4B5563",
+    dividerColor: "#7C3AED",
+  },
 };
 
 export const DEFAULT_RESUME_COLORS: ResumeThemeColors = {
@@ -260,6 +333,19 @@ export const DEFAULT_TYPOGRAPHY: ResumeTypography = {
   paragraphSpacing: 6,
 };
 
+export const RESUME_TEMPLATE_CATEGORIES: {
+  id: ResumeTemplateCategory;
+  label: string;
+}[] = [
+  { id: "all", label: "All Templates" },
+  { id: "ats-friendly", label: "ATS-Friendly" },
+  { id: "modern", label: "Modern" },
+  { id: "corporate", label: "Corporate" },
+  { id: "students-academic", label: "Students & Academic" },
+  { id: "industry-specific", label: "Industry Specific" },
+  { id: "creative", label: "Creative" },
+];
+
 export const RESUME_TEMPLATES: ResumeTemplateMeta[] = [
   {
     id: "modern-professional",
@@ -272,18 +358,22 @@ export const RESUME_TEMPLATES: ResumeTemplateMeta[] = [
       "Subtle primary accents",
       "Balanced multi-section spacing",
     ],
+    categories: ["ats-friendly", "modern"],
+    keywords: ["general", "clean", "single-column", "contemporary"],
   },
   {
     id: "minimal-ats",
     name: "Minimal ATS",
     description:
       "Strict single-column monochrome design engineered specifically for applicant tracking systems.",
-    badge: "100% ATS Friendly",
+    badge: "ATS-Oriented",
     features: [
       "Zero complex tables or columns",
       "High-contrast monochrome",
       "Standard semantic headings",
     ],
+    categories: ["ats-friendly"],
+    keywords: ["ats", "minimal", "monochrome", "plain", "parser"],
   },
   {
     id: "classic-corporate",
@@ -296,6 +386,8 @@ export const RESUME_TEMPLATES: ResumeTemplateMeta[] = [
       "Formal horizontal dividers",
       "Traditional corporate alignment",
     ],
+    categories: ["ats-friendly", "corporate"],
+    keywords: ["classic", "serif", "finance", "legal", "traditional"],
   },
   {
     id: "modern-two-column",
@@ -308,6 +400,8 @@ export const RESUME_TEMPLATES: ResumeTemplateMeta[] = [
       "Compact space efficiency",
       "Clear visual division",
     ],
+    categories: ["modern"],
+    keywords: ["sidebar", "two-column", "compact"],
   },
   {
     id: "executive",
@@ -320,6 +414,8 @@ export const RESUME_TEMPLATES: ResumeTemplateMeta[] = [
       "Core leadership competencies",
       "Distinguished deep navy tone",
     ],
+    categories: ["corporate"],
+    keywords: ["director", "vp", "c-level", "manager", "leadership"],
   },
   {
     id: "creative",
@@ -332,6 +428,8 @@ export const RESUME_TEMPLATES: ResumeTemplateMeta[] = [
       "Highlighted project cards",
       "Contemporary accent rules",
     ],
+    categories: ["creative"],
+    keywords: ["designer", "vibrant", "tags", "portfolio"],
   },
   {
     id: "student-fresher",
@@ -344,6 +442,8 @@ export const RESUME_TEMPLATES: ResumeTemplateMeta[] = [
       "Project & coursework focus",
       "Fresh approachable palette",
     ],
+    categories: ["ats-friendly", "students-academic"],
+    keywords: ["fresher", "intern", "college", "entry-level", "student"],
   },
   {
     id: "elegant-minimal",
@@ -356,6 +456,120 @@ export const RESUME_TEMPLATES: ResumeTemplateMeta[] = [
       "Soft-blue contact card",
       "Dynamic education timeline",
     ],
+    categories: ["modern"],
+    keywords: ["editorial", "minimal", "timeline", "two-column"],
+  },
+  {
+    id: "academic-cv",
+    name: "Academic CV",
+    description:
+      "Formal single-column scholarly curriculum vitae with center-aligned header, serif typography, and education-first order.",
+    badge: "Academic & Research",
+    features: [
+      "Education-first scholarly flow",
+      "Formal centered header",
+      "Multi-page friendly structure",
+    ],
+    categories: ["ats-friendly", "students-academic"],
+    keywords: ["professor", "researcher", "phd", "publications", "university"],
+  },
+  {
+    id: "technical-pro",
+    name: "Technical Professional",
+    description:
+      "Structured, compact IT and engineering resume highlighting technical stack, projects, and measurable impact.",
+    badge: "Tech & IT",
+    features: [
+      "Prominent technical stack",
+      "Project & portfolio links",
+      "Clean ATS-readable layout",
+    ],
+    categories: ["ats-friendly", "industry-specific"],
+    keywords: ["software", "developer", "engineer", "it", "devops", "stack"],
+  },
+  {
+    id: "healthcare-pro",
+    name: "Healthcare Professional",
+    description:
+      "Clean clinical resume prioritizing medical qualifications, licenses, certifications, and clinical experience.",
+    badge: "Medical & Clinical",
+    features: [
+      "Qualifications & licenses first",
+      "Clear clinical timelines",
+      "Subtle medical teal rules",
+    ],
+    categories: ["ats-friendly", "industry-specific"],
+    keywords: ["doctor", "nurse", "medical", "clinical", "hospital", "healthcare"],
+  },
+  {
+    id: "graduate-starter",
+    name: "Graduate Starter",
+    description:
+      "Fresh, education-first layout designed for students and graduates, balanced even without prior work history.",
+    badge: "Students & Freshers",
+    features: [
+      "Education & project focus",
+      "Graceful empty-experience flow",
+      "Coursework & achievements",
+    ],
+    categories: ["ats-friendly", "students-academic", "modern"],
+    keywords: ["graduate", "campus", "internship", "fresher", "beginner"],
+  },
+  {
+    id: "premium-executive",
+    name: "Premium Executive",
+    description:
+      "Restrained, ink-friendly senior leadership layout with refined typography hierarchy and core competencies.",
+    badge: "Senior Leadership",
+    features: [
+      "Print-friendly executive rules",
+      "Leadership & accomplishments",
+      "Strong typographic hierarchy",
+    ],
+    categories: ["corporate"],
+    keywords: ["executive", "ceo", "senior", "management", "board"],
+  },
+  {
+    id: "professional-biodata",
+    name: "Professional Biodata",
+    description:
+      "Traditional, print-friendly formal biodata with optional personal particulars, qualifications, and declaration.",
+    badge: "Formal Biodata",
+    features: [
+      "Optional personal particulars",
+      "Centered traditional heading",
+      "Optional declaration block",
+    ],
+    categories: ["corporate"],
+    keywords: ["biodata", "cv", "formal", "declaration", "particulars"],
+  },
+  {
+    id: "hospitality-service",
+    name: "Hospitality & Service",
+    description:
+      "Approachable service-industry resume emphasizing customer experience, communication skills, languages, and training.",
+    badge: "Service & Retail",
+    features: [
+      "Interpersonal & language focus",
+      "Clear service experience",
+      "Ocean blue accent header",
+    ],
+    categories: ["industry-specific"],
+    keywords: ["hotel", "hospitality", "retail", "customer service", "front desk"],
+  },
+  {
+    id: "modern-portfolio",
+    name: "Modern Portfolio",
+    description:
+      "Contemporary two-column layout with customizable sidebar for contact, skills, and prominent project showcase.",
+    badge: "Creative & Freelance",
+    features: [
+      "Two-column portfolio layout",
+      "Customizable accent sidebar",
+      "Featured project showcase",
+    ],
+    categories: ["modern", "creative"],
+    keywords: ["freelance", "designer", "ux", "ui", "portfolio", "projects"],
   },
 ];
 

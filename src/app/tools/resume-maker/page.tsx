@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { ModuleLayout } from "@/components/layout/ModuleLayout";
 import { TOOLS } from "@/constants/tools";
 import { ResumeData } from "@/types/resume";
@@ -16,7 +16,15 @@ import { ResumeEditor } from "@/components/resume/ResumeEditor";
 import { ResumePreview } from "@/components/resume/ResumePreview";
 import { NotificationBanner } from "@/components/common/NotificationBanner";
 import { useNotification } from "@/hooks/useNotification";
-import { Edit3, Eye } from "lucide-react";
+import { Edit3, Eye, GripVertical, RotateCcw } from "lucide-react";
+
+const DEFAULT_LEFT_WIDTH_PCT = 45;
+const MIN_LEFT_WIDTH_PCT = 32;
+const MAX_LEFT_WIDTH_PCT = 62;
+
+function clampPanelWidth(pct: number): number {
+  return Math.min(MAX_LEFT_WIDTH_PCT, Math.max(MIN_LEFT_WIDTH_PCT, Math.round(pct * 10) / 10));
+}
 
 export default function ResumeMakerPage() {
   const tool = TOOLS.find((t) => t.id === "resume-maker")!;
@@ -28,6 +36,76 @@ export default function ResumeMakerPage() {
 
   // Mobile view switcher: "edit" vs "preview"
   const [mobileTab, setMobileTab] = useState<"edit" | "preview">("edit");
+
+  // Desktop split-panel width percentage (default 45% Editor / 55% Preview)
+  const [leftWidthPct, setLeftWidthPct] = useState<number>(DEFAULT_LEFT_WIDTH_PCT);
+  const [isDraggingDivider, setIsDraggingDivider] = useState<boolean>(false);
+  const workspaceRef = useRef<HTMLDivElement>(null);
+  const liveLeftWidthRef = useRef<number>(DEFAULT_LEFT_WIDTH_PCT);
+
+  const applyPanelWidthCss = useCallback((pct: number) => {
+    const clamped = clampPanelWidth(pct);
+    liveLeftWidthRef.current = clamped;
+    if (workspaceRef.current) {
+      workspaceRef.current.style.setProperty("--resume-left-width", `${clamped}%`);
+    }
+    return clamped;
+  }, []);
+
+  const handleResetSplit = useCallback(() => {
+    const reset = applyPanelWidthCss(DEFAULT_LEFT_WIDTH_PCT);
+    setLeftWidthPct(reset);
+  }, [applyPanelWidthCss]);
+
+  const handleDividerPointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      const container = workspaceRef.current;
+      if (!container) return;
+
+      setIsDraggingDivider(true);
+      const startRect = container.getBoundingClientRect();
+
+      const onPointerMove = (moveEvent: PointerEvent) => {
+        if (startRect.width <= 0) return;
+        const rawPct = ((moveEvent.clientX - startRect.left) / startRect.width) * 100;
+        applyPanelWidthCss(rawPct);
+      };
+
+      const onPointerUp = () => {
+        window.removeEventListener("pointermove", onPointerMove);
+        window.removeEventListener("pointerup", onPointerUp);
+        window.removeEventListener("pointercancel", onPointerUp);
+        setIsDraggingDivider(false);
+        setLeftWidthPct(liveLeftWidthRef.current);
+      };
+
+      window.addEventListener("pointermove", onPointerMove);
+      window.addEventListener("pointerup", onPointerUp);
+      window.addEventListener("pointercancel", onPointerUp);
+    },
+    [applyPanelWidthCss]
+  );
+
+  const handleDividerKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLDivElement>) => {
+      const step = e.shiftKey ? 5 : 2;
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        const next = applyPanelWidthCss(liveLeftWidthRef.current - step);
+        setLeftWidthPct(next);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        const next = applyPanelWidthCss(liveLeftWidthRef.current + step);
+        setLeftWidthPct(next);
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        handleResetSplit();
+      }
+    },
+    [applyPanelWidthCss, handleResetSplit]
+  );
 
   // Load saved resume from browser storage on mount
   useEffect(() => {
@@ -133,11 +211,11 @@ export default function ResumeMakerPage() {
   );
 
   return (
-    <ModuleLayout tool={tool}>
+    <ModuleLayout tool={tool} fullWidth>
       <NotificationBanner notifications={notifications} onDismiss={removeNotification} />
 
       {/* Mobile Tab Switcher (< lg screens) */}
-      <div className="lg:hidden flex items-center justify-center p-1 bg-surface-200/80 dark:bg-surface-800 rounded-xl mb-6 max-w-sm mx-auto">
+      <div className="lg:hidden flex items-center justify-center p-1 bg-surface-200/80 dark:bg-surface-800 rounded-xl mb-5 max-w-sm mx-auto">
         <button
           type="button"
           onClick={() => setMobileTab("edit")}
@@ -165,11 +243,21 @@ export default function ResumeMakerPage() {
         </button>
       </div>
 
-      {/* Main Responsive Grid Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left Panel: Resume Editor Form (Desktop: 6 cols, sticky & scrollable) */}
+      {/* Main Responsive Split-Panel Workspace (Desktop: 45% / 55% resizable, Mobile: stacked/tabbed) */}
+      <div
+        ref={workspaceRef}
+        style={
+          {
+            "--resume-left-width": `${leftWidthPct}%`,
+          } as React.CSSProperties
+        }
+        className={`flex flex-col lg:flex-row lg:items-start w-full min-w-0 ${
+          isDraggingDivider ? "select-none cursor-col-resize" : ""
+        }`}
+      >
+        {/* Left Panel: Resume Editor Form */}
         <div
-          className={`lg:col-span-6 space-y-6 lg:sticky lg:top-20 ${
+          className={`w-full min-w-0 lg:w-[calc(var(--resume-left-width)-0.5rem)] lg:shrink-0 space-y-6 lg:sticky lg:top-20 ${
             mobileTab === "edit" ? "block" : "hidden lg:block"
           }`}
         >
@@ -185,9 +273,61 @@ export default function ResumeMakerPage() {
           )}
         </div>
 
-        {/* Right Panel: Live Resume Preview (Desktop: 6 cols, sticky & viewport-constrained) */}
+        {/* Draggable Vertical Divider (Desktop lg+ only) */}
         <div
-          className={`lg:col-span-6 lg:sticky lg:top-20 lg:h-[calc(100vh-6.5rem)] ${
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize editor and preview panels. Use Left and Right arrow keys to adjust, or Home to reset."
+          aria-valuemin={MIN_LEFT_WIDTH_PCT}
+          aria-valuemax={MAX_LEFT_WIDTH_PCT}
+          aria-valuenow={Math.round(leftWidthPct)}
+          tabIndex={0}
+          onPointerDown={handleDividerPointerDown}
+          onKeyDown={handleDividerKeyDown}
+          onDoubleClick={handleResetSplit}
+          title="Drag to resize panels • Double-click or press Home to reset (45% / 55%)"
+          className="hidden lg:flex lg:w-4 lg:shrink-0 lg:self-stretch lg:items-center lg:justify-center group cursor-col-resize focus:outline-none relative py-4"
+        >
+          {/* Subtle vertical guide line */}
+          <div
+            className={`w-0.5 h-full max-h-[calc(100vh-9rem)] rounded-full transition-colors ${
+              isDraggingDivider
+                ? "bg-brand-500"
+                : "bg-surface-200 dark:bg-surface-800 group-hover:bg-brand-400 group-focus-visible:bg-brand-500"
+            }`}
+          />
+          {/* Minimal central grip handle */}
+          <div
+            className={`absolute top-1/2 -translate-y-1/2 flex flex-col items-center justify-center w-4 h-10 rounded-full border shadow-xs transition-all ${
+              isDraggingDivider
+                ? "bg-brand-600 border-brand-600 text-white scale-110"
+                : "bg-white dark:bg-surface-800 border-surface-300 dark:border-surface-700 text-surface-400 group-hover:border-brand-400 group-hover:text-brand-600 group-focus-visible:ring-2 group-focus-visible:ring-brand-500"
+            }`}
+          >
+            <GripVertical className="w-3 h-3" />
+          </div>
+
+          {/* Quick reset pill when customized */}
+          {Math.abs(leftWidthPct - DEFAULT_LEFT_WIDTH_PCT) >= 1 && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleResetSplit();
+              }}
+              onPointerDown={(e) => e.stopPropagation()}
+              title="Restore default 45% / 55% split"
+              aria-label="Restore default panel split"
+              className="absolute top-3 left-1/2 -translate-x-1/2 z-10 p-1 rounded-full bg-white dark:bg-surface-800 border border-surface-200 dark:border-surface-700 text-surface-500 hover:text-brand-600 hover:border-brand-300 shadow-sm opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity"
+            >
+              <RotateCcw className="w-3 h-3" />
+            </button>
+          )}
+        </div>
+
+        {/* Right Panel: Live Resume Preview */}
+        <div
+          className={`w-full min-w-0 lg:flex-1 lg:sticky lg:top-20 lg:h-[calc(100vh-6.5rem)] ${
             mobileTab === "preview" ? "block" : "hidden lg:block"
           }`}
         >

@@ -63,7 +63,7 @@ test("metadata & SEO config provide canonical URL, OG, Twitter, and no fabricate
 test("four Question Paper Maker guides exist and sitemap/robots expose canonical URLs", () => {
   const expectedSlugs = [
     "how-to-make-question-paper-online-free",
-    "create-bengali-question-paper-english-keyboard",
+    "multilingual-question-paper-maker",
     "make-maths-question-paper-with-equations",
     "create-question-papers-with-answer-keys-multiple-sets",
   ];

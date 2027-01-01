@@ -132,6 +132,14 @@ export function sanitizeResumeData(input: unknown): ResumeData {
     "creative",
     "student-fresher",
     "elegant-minimal",
+    "academic-cv",
+    "technical-pro",
+    "healthcare-pro",
+    "graduate-starter",
+    "premium-executive",
+    "professional-biodata",
+    "hospitality-service",
+    "modern-portfolio",
   ];
   const templateId =
     raw.templateId && validTemplates.includes(raw.templateId)

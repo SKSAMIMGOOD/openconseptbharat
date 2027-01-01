@@ -6,7 +6,15 @@ export type ResumeTemplateId =
   | "executive"
   | "creative"
   | "student-fresher"
-  | "elegant-minimal";
+  | "elegant-minimal"
+  | "academic-cv"
+  | "technical-pro"
+  | "healthcare-pro"
+  | "graduate-starter"
+  | "premium-executive"
+  | "professional-biodata"
+  | "hospitality-service"
+  | "modern-portfolio";
 
 export type PhotoCropShape = "circle" | "rectangle" | "square";
 export type PhotoSizePreset = "small" | "standard" | "large";
@@ -148,10 +156,21 @@ export interface ResumeData {
   colors?: ResumeThemeColors;
 }
 
+export type ResumeTemplateCategory =
+  | "all"
+  | "ats-friendly"
+  | "modern"
+  | "corporate"
+  | "students-academic"
+  | "industry-specific"
+  | "creative";
+
 export interface ResumeTemplateMeta {
   id: ResumeTemplateId;
   name: string;
   description: string;
   badge: string;
   features: string[];
+  categories: Exclude<ResumeTemplateCategory, "all">[];
+  keywords?: string[];
 }

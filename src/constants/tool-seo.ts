@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RESUME_TEMPLATES } from "./resume-defaults.ts";
 
 /**
  * Tool SEO Configuration & Educational Content for Print Ready Designs.
@@ -739,68 +740,104 @@ export const TOOL_SEO_MAP: Record<string, ToolSeoData> = {
 
   "resume-maker": {
     toolId: "resume-maker",
-    h1: "Free ATS-Friendly Resume & CV Maker",
-    seoTitle: "Free Resume & CV Maker – Download Vector PDF | Print Ready Designs",
-    metaDescription:
-      "Create clean, structured resumes and CVs online without sign-up. Live side-by-side preview, ATS-friendly linear layouts, local draft saving, and instant vector PDF download.",
-    primaryKeyword: "free ATS-friendly resume maker online India",
+    h1: "Free Online Resume & CV Maker",
+    seoTitle: `Free Resume & CV Maker Online – ${RESUME_TEMPLATES.length} Professional Templates | Print Ready Designs`,
+    metaDescription: `Create a professional resume or CV online for free. Choose from ${RESUME_TEMPLATES.length} customizable templates, edit with live preview and download a high-quality PDF without uploading your personal data.`,
+    primaryKeyword: "free resume maker online",
     keywords: [
-      "free ATS-friendly resume maker online India",
-      "ats friendly resume builder free",
-      "free online cv maker india",
-      "vector pdf resume generator",
-      "ats resume template for freshers",
-      "privacy first resume builder",
-      "job ready cv maker no signup",
+      "free resume maker online",
+      "free cv maker",
+      "online resume builder",
+      "professional resume templates",
+      "resume maker with pdf download",
+      "resume maker for freshers",
+      "student resume maker",
+      "ats-friendly resume templates",
+      "biodata maker online",
+      "academic cv maker",
+      "resume maker without login",
+      "resume maker without uploading personal data",
     ],
-    intro:
-      "Craft professional, ATS-compliant resumes with structured sections for education, skills, work experience, and projects. Preview changes live and export crisp, selectable-text vector PDFs rendered directly in your browser without account signups, subscriptions, or data storage.",
+    intro: `Build a polished resume, academic CV, or formal biodata directly in your browser. Choose from ${RESUME_TEMPLATES.length} customizable templates across ATS-oriented, modern, corporate, student, and industry-specific categories, edit in a resizable split-screen workspace with live preview, and download a crisp vector PDF without login or data uploads.`,
     howToUse: [
       {
         step: 1,
-        title: "Enter Your Career Details",
-        description:
-          "Fill in your contact information, professional summary, work experience, education history, technical skills, and projects in structured forms.",
+        title: "Choose from 16 Professional Templates",
+        description: `Browse ${RESUME_TEMPLATES.length} templates using category filters (ATS-Friendly, Modern, Corporate, Students & Academic, Industry Specific, Creative) or instant keyword search.`,
       },
       {
         step: 2,
-        title: "Select ATS-Friendly Template",
+        title: "Enter Your Career & Personal Details",
         description:
-          "Choose from clean single-column or dual-column ATS-tested layouts optimized for applicant tracking systems used by Indian and international recruiters.",
+          "Fill in your contact details, summary, work experience, education, skills, projects, certifications, and optional biodata particulars in the resizable editor.",
       },
       {
         step: 3,
-        title: "Inspect Real-Time Preview",
+        title: "Customize Fonts, Colors & Preview",
         description:
-          "Review your resume layout side-by-side with real-time typography, spacing, and page-break adjustments to ensure a polished visual balance.",
+          "Adjust typography, spacing, and accent colors while inspecting your document in the live A4 preview with Fit Width, Fit Page, Zoom, and Fullscreen controls.",
       },
       {
         step: 4,
-        title: "Download True Vector PDF",
+        title: "Download Selectable Vector PDF",
         description:
-          "Export your resume as a clean vector PDF with fully selectable, machine-readable text and zero third-party branding.",
+          "Export your completed resume or CV as a clean, multi-page vector PDF rendered locally in your browser with zero watermarks or account sign-ups.",
       },
     ],
     faqs: [
       {
-        question: "What makes a resume ATS-friendly?",
+        question: "Is the Resume & CV Maker free?",
         answer:
-          "Applicant Tracking Systems (ATS) scan resumes for keywords and parse text hierarchically. Our templates use standard heading tags, clean linear formatting, and true vector text (not flattened images) so parsers can easily extract your qualifications without errors.",
+          "Yes. All 16 templates, customization controls, live preview, and vector PDF downloads are completely free with no account registration, watermarks, or subscription limits.",
       },
       {
-        question: "Do I need to create an account or pay to download?",
-        answer:
-          "No. Print Ready Designs requires zero sign-up, no credit card, and no subscription. You can create and download as many resumes as you need completely free.",
+        question: "How many resume templates are available?",
+        answer: `There are ${RESUME_TEMPLATES.length} professional templates covering ATS-oriented single-column layouts, modern two-column portfolios, executive and corporate designs, academic CVs, student/fresher layouts, healthcare, technical, hospitality, and formal biodata formats.`,
       },
       {
-        question: "Can I save my resume progress and edit later?",
+        question: "Can students and freshers create a resume?",
         answer:
-          "Yes. Your resume data is saved automatically in your browser's private local storage, so when you return from the same device, your work is right where you left it.",
+          "Yes. Dedicated layouts such as Student / Fresher and Graduate Starter place education, coursework, academic projects, and skills first so the resume looks complete even without prior full-time work experience.",
       },
       {
-        question: "Is my personal contact and career information kept private?",
+        question: "Can I download my resume as a PDF?",
         answer:
-          "Yes, completely. Unlike other resume builders that store resumes in remote databases, your personal data stays 100% inside your own web browser.",
+          "Yes. Click Download PDF at any time to generate a true vector A4 PDF directly in your browser with selectable, searchable text and clickable links.",
+      },
+      {
+        question: "Can I customize resume colors and fonts?",
+        answer:
+          "Yes. You can choose from multiple sans-serif and serif font families, adjust font sizes, line spacing, and section spacing, and apply color presets or custom HEX colors that update both the live preview and exported PDF.",
+      },
+      {
+        question: "Can I create a multi-page resume or academic CV?",
+        answer:
+          "Yes. Both the live preview and PDF exporter support multi-page resumes and academic CVs, automatically flowing long work histories, publications, and qualifications across A4 pages.",
+      },
+      {
+        question: "Are ATS-oriented resume templates available?",
+        answer:
+          "Yes. You can filter by the ATS-Friendly category to find clean single-column templates with standard section headings and logical top-to-bottom PDF text extraction order. While clean structure helps automated parsers read your text, no template can guarantee ATS acceptance.",
+      },
+      {
+        question: "Can I change templates without losing my information?",
+        answer:
+          "Yes. All 16 templates share the same underlying resume data model, so switching templates or filtering the gallery preserves all your entered details.",
+      },
+      {
+        question: "Is my personal resume data uploaded to a server?",
+        answer:
+          "No. Your resume details, optional photo, JSON backups, and PDF generation stay 100% inside your web browser with zero server uploads.",
+      },
+      {
+        question: "Can I use the resume maker on a mobile phone?",
+        answer:
+          "Yes. On mobile and tablet screens, the workspace provides a dedicated Edit Details and Live Preview tab switcher so you can edit and export comfortably on smaller devices.",
+      },
+      {
+        question: "Can I create a professional biodata?",
+        answer:
+          "Yes. The Professional Biodata template provides a traditional centered heading, optional personal particulars, qualifications, experience, and a formal declaration block.",
       },
     ],
     relatedTools: [

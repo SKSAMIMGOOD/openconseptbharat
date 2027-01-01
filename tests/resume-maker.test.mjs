@@ -90,8 +90,8 @@ class MockLocalStorage {
 }
 
 describe("PHASE 06 — Resume Data Model & Template Registry", () => {
-  test("template registry defines 8 professional templates", () => {
-    assert.equal(RESUME_TEMPLATES.length, 8);
+  test("template registry defines 16 professional templates", () => {
+    assert.equal(RESUME_TEMPLATES.length, 16);
     const templateIds = RESUME_TEMPLATES.map((t) => t.id);
     assert.deepEqual(templateIds, [
       "modern-professional",
@@ -102,6 +102,14 @@ describe("PHASE 06 — Resume Data Model & Template Registry", () => {
       "creative",
       "student-fresher",
       "elegant-minimal",
+      "academic-cv",
+      "technical-pro",
+      "healthcare-pro",
+      "graduate-starter",
+      "premium-executive",
+      "professional-biodata",
+      "hospitality-service",
+      "modern-portfolio",
     ]);
 
     for (const tmpl of RESUME_TEMPLATES) {

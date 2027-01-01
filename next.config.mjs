@@ -111,6 +111,11 @@ const nextConfig = {
         permanent: true,
       },
       {
+        source: "/guides/create-bengali-question-paper-english-keyboard",
+        destination: "/guides/multilingual-question-paper-maker",
+        permanent: true,
+      },
+      {
         source: "/dashboard",
         destination: "/",
         permanent: true,
