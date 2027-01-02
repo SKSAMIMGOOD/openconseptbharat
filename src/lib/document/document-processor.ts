@@ -201,6 +201,7 @@ export interface PdfJsLibInstance {
     data: Uint8Array;
     stopAtErrors?: boolean;
     password?: string;
+    isEvalSupported?: boolean;
   }) => PdfJsLoadingTask;
 }
 
@@ -521,6 +522,7 @@ export async function openPdfDocumentSession(
   loadingTask = pdfjs.getDocument({
     data: new Uint8Array(arrayBuffer),
     stopAtErrors: false,
+    isEvalSupported: false,
   });
 
   loadingTask.onPassword = (updatePassword, reason) => {
